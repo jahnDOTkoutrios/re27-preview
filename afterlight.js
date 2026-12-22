@@ -2,6 +2,7 @@
   const stage = document.querySelector('.stage')
   const canvas = stage.querySelector('canvas')
   const toggle = document.querySelector('.toggle')
+  const scale = document.querySelector('.scale')
   const next = document.querySelector('.next')
   const range = document.querySelector('.scale input')
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
@@ -42,15 +43,19 @@
       vec2 p = (uv-.5)*crop+.5;
       float t = progress;
       float pulse = sin(3.14159265*t);
-      vec2 source = mix(focusA,focusB,smoothstep(.04,.84,t));
+      // Reframe the subject on narrow screens before applying the light field.
+      float follow = 1.-smoothstep(.27,1.,crop.x);
+      vec2 offsetA = vec2((focusA.x-.5)*follow,0.);
+      vec2 offsetB = vec2((focusB.x-.5)*follow,0.);
+      vec2 source = mix(focusA-offsetA,focusB-offsetB,smoothstep(.04,.84,t));
       vec2 delta = p-source;
       float distanceToLight = length(delta*vec2(1.77778,1.));
       float falloff = exp(-3.6*distanceToLight);
       float spread = 1.-smoothstep(.15,.95,distanceToLight);
 
       // Focus breathes towards the filament, then settles on the new surface.
-      vec2 a = p-(p-focusA)*(.19*t*t);
-      vec2 b = p+(p-focusB)*(.19*(1.-t)*(1.-t));
+      vec2 a = p+offsetA-(p+offsetA-focusA)*(.19*t*t);
+      vec2 b = p+offsetB+(p+offsetB-focusB)*(.19*(1.-t)*(1.-t));
       vec3 oldLight = readLight(fromShot,a);
       vec3 newLight = readLight(toShot,b);
       float incoming = sqrt(luminance(newLight));
@@ -131,8 +136,8 @@
       }
     }
     return (left,right,t,intro) => {
-      const scale = Math.min(devicePixelRatio || 1, Math.sqrt(1600000/(stage.clientWidth*stage.clientHeight)))
-      const w = Math.round(stage.clientWidth*scale), h = Math.round(stage.clientHeight*scale)
+      const resolution = Math.min(devicePixelRatio || 1, Math.sqrt(1600000/(stage.clientWidth*stage.clientHeight)))
+      const w = Math.round(stage.clientWidth*resolution), h = Math.round(stage.clientHeight*resolution)
       if (canvas.width!==w || canvas.height!==h) {
         canvas.width=w; canvas.height=h
         gl.viewport(0,0,w,h)
@@ -149,7 +154,8 @@
 
   let render = null
   try { render=renderer() } catch (error) { console.warn('Light study fallback',error) }
-  let running = !reduced.matches && !saveData, covered = false, position = 0
+  const held = location.hash === '#petals'
+  let running = !held && !reduced.matches && !saveData, covered = false, position = held ? 1.50 : 0
   let intro = running ? .03 : 1, lastTime = 0, request = 0, jump = null
   const active = () => !document.hidden && !covered
   const clamp = t => Math.max(0,Math.min(1,t))
@@ -180,7 +186,7 @@
     if (next.firstElementChild.textContent!==label) next.firstElementChild.textContent=label
     const progress = String(Math.round(position*1000))
     if (range.value!==progress) range.value=progress
-    range.style.setProperty('--light',position/shots.length*100+'%')
+    scale.style.setProperty('--light',position/shots.length*100+'%')
     range.setAttribute('aria-valuetext',visible.name+' · '+Math.round(t*100)+'%')
     toggle.setAttribute('aria-label',running?'Pause':'Play')
     if (render && left.image.naturalWidth && right.image.naturalWidth) {
