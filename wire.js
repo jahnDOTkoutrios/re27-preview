@@ -21,7 +21,7 @@
  // Frame 029 includes the fasteners between the lens and LED board.
  // Each letter targets the center of that module's visible bounds.
  const centers=[12.9939,33.17318,41.36449,55.19991,73.7748,89.67036]
- const renderCenters=[11.9,27.6,35.8,49.8,69.5,88]
+ const renderCenters=[13.003,33.173,41.364,55.2,73.775,89.67]
  const frames=new Map(), loaded=new WeakSet(), last=29
  const reduce=matchMedia('(prefers-reduced-motion:reduce)')
  let active=false, current=null, requested=-1, broken=false, near=false

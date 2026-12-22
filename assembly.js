@@ -8,7 +8,8 @@
   const scrub=root.querySelector('.scrub'), cycle=root.querySelector('.cycle')
   const bench=root.querySelector('.bench'), ruler=root.querySelector('.travel i')
   const ends=[...root.querySelectorAll('[data-frame]')]
-  const end=Number(slider.max), base=bitmap.getAttribute('src').slice(0,-8)
+  const [file,release]=bitmap.getAttribute('src').split('?')
+  const end=Number(slider.max), base=file.slice(0,-8), suffix=release?'?'+release:''
   const reduce=matchMedia('(prefers-reduced-motion:reduce)')
   const memory=new Map()
   let value=0, moving=0, drag=null, warm=false, failed=false
@@ -20,7 +21,7 @@
     memory.set(i,image)
     image.onload=()=>{if(i===value&&!bitmap.hidden)bitmap.src=image.src}
     image.onerror=()=>{if(i===end||i===0)fallback()}
-    image.src=base+String(i).padStart(3,'0')+'.webp'
+    image.src=base+String(i).padStart(3,'0')+'.webp'+suffix
     return image
   }
   function preload(){
@@ -39,7 +40,7 @@
       pin.setAttribute('aria-hidden',String(!located))
     }else pin.hidden=!located
     if(!located)return
-    pin.style.top=(bitmap.hidden?[10,31,44,60,78,91]:[11.9,27.6,35.8,49.8,69.5,88])[i]+'%'
+    pin.style.top=(bitmap.hidden?[10,31,44,60,78,91]:[13.003,33.173,41.364,55.2,73.775,89.67])[i]+'%'
     pin.textContent=String.fromCharCode(65+i)
   }
   function sync(){

@@ -1,0 +1,29 @@
+/* Compact annotations for technical content. Leave the text of controls and
+   the narrative alone, and keep relative sizes responsive to browser zoom. */
+@media screen{
+  :root{--fact-size:.75rem;--label-size:.6875rem}
+  @media(min-width:1680px){:root{--fact-size:.8125rem;--label-size:.75rem}}
+  @media(max-width:760px),(pointer:coarse){:root{--fact-size:.8125rem;--label-size:.75rem}}
+  #specifications dl,#specifications details p,#specifications>p,
+  .chapter .legend details p,.study .annotations .part-text,
+  .inspection-foot p,.proof>p,.proof li,.part p,.parts details p,
+  .facts .letters div,.leaf .evidence p,.intertitle ol li,
+  #exploded .part-list .part-body p{
+    font-size:var(--fact-size);line-height:1.38;letter-spacing:.012em;
+    font-variant-numeric:tabular-nums;text-wrap:pretty
+  }
+  #preorder .proof>p{font-size:inherit;letter-spacing:normal}
+  .study .proof h3,.facts .letters span,.leaf .evidence span,.intertitle ol li span,
+  #specifications .spec-figures span,#exploded .model-note,.pair figcaption{
+    font-size:var(--label-size);line-height:1.35;letter-spacing:.025em;
+    font-variant-numeric:tabular-nums
+  }
+  #specifications>p{margin-top:2rem}
+  #specifications .register dl div{padding-block:.85rem}
+  #specifications .register dt,#specifications .register dd{font:inherit;letter-spacing:inherit}
+  .study .proof p,.proof>p,.facts .letters p,.leaf .evidence p{max-width:30em}
+  #exploded .part-list .part-body p{max-width:26em}
+  .annotations .part-text{max-width:28em}
+  .facts .letters span{padding-top:0}
+  .legend details p{max-width:33em}
+}

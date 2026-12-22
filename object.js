@@ -4,14 +4,15 @@
   const endpoints=all('.slide [data-frame]')
   const pins=all('.pins button'), parts=all('.part'), chapters=all('[data-chapter]')
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-  const base=image.src.slice(0,-8), frames=[]
+  const [source,release]=image.src.split('?')
+  const base=source.slice(0,-8), frames=[]
   let value=0, frameId=0, drag, part=0, section=-1, beat=0, active
   let paused=reduced.matches||!!navigator.connection?.saveData, reviewing=false, visible=true
   function load(i){
     if(!frames[i]){
       const next=frames[i]=new Image()
       next.onload=()=>{if(value===i)image.src=next.src}
-      next.src=base+String(i).padStart(3,'0')+'.webp'
+      next.src=base+String(i).padStart(3,'0')+'.webp'+(release?'?'+release:'')
     }
     return frames[i]
   }
