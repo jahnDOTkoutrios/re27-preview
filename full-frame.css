@@ -1,0 +1,159 @@
+/* Full Frame pairs the four-shot film with drawings at reading distance. */
+:root{
+  --pad:clamp(20px,5vw,100px);
+  --title:clamp(32px,3.22vw,56px);
+  --copy:clamp(19px,1.43vw,24px);
+  --reserve:calc(76px + env(safe-area-inset-bottom));
+  --rule:1px solid #fff6;
+  color-scheme:dark
+}
+[hidden]{display:none!important}
+.cover h1{width:88%;font-size:clamp(42px,4.5vw,72px)}
+.cover .film::before{background:linear-gradient(90deg,#0003,transparent 34% 66%,#0003)}
+.order{background:#0009;box-shadow:inset 0 0 0 1px #fff4;white-space:nowrap}
+.chapters button{background:#000b}
+.chapters img[src*="/assembly/"]{object-fit:contain}
+.full-frame .film-control{background:#0009}
+.full-frame .transport:focus:not(:focus-visible){outline:none}
+.down{transition:transform .4s var(--ease)}
+@media(hover:hover){.down:hover{transform:translateY(5px)}}
+
+/* Small running numbers and the split wordmark use the same outer edges. */
+.chapter{padding:0}
+.chapter-lead,.caption{margin-inline:var(--pad);display:grid;align-items:start}
+.chapter-lead{grid-template-columns:36% 1fr;padding-block:clamp(100px,11vw,205px)}
+.chapter+.chapter .chapter-lead{border-top:var(--rule)}
+.folio{display:flex;gap:2.1em;font-size:var(--fact-size);line-height:1.4;padding-block:.46em;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.chapter h2,#preorder h2,.model-head h3{font-size:var(--title);line-height:1.09;letter-spacing:-.012em}
+.chapter h2{margin:0;max-width:25ch;text-align:left;padding:0;text-wrap:balance}
+.chapter .film{height:100svh;min-height:360px}
+.caption{
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  column-gap:12vw;padding:clamp(64px,6vw,108px) 0 clamp(90px,9vw,158px)
+}
+.caption-copy{text-align:left;max-width:32em}
+.caption-copy>p{font-size:var(--copy);line-height:1.28;max-width:42ch;text-wrap:pretty}
+.caption-copy details{margin-top:clamp(32px,3vw,60px);border-top:var(--rule)}
+.caption-copy summary,.to-model{min-height:56px}
+.caption-copy details p{font-size:var(--fact-size);line-height:1.42;letter-spacing:.012em;margin:.64em 0 0}
+.to-model{display:flex;align-items:center;justify-content:space-between;border-top:var(--rule)}
+.to-model span{font-size:20px;transition:transform .32s var(--ease)}
+@media(hover:hover){.to-model:hover span{transform:translateY(4px)}}
+
+/* A drawing can be enlarged, switched, or located on the physical model. */
+.caption .study{display:block;padding:0;min-width:0}
+.caption .plate-art{width:100%;height:clamp(235px,23vw,420px);min-height:0}
+.caption .line-art,.magnify{display:grid;place-items:center}
+.caption .line-art:after{border:var(--rule);right:24px;bottom:24px;font-size:18px}
+.caption .line-art img{height:87%;width:72%}
+.caption .annotations{padding:0;margin-top:28px}
+.caption .annotations p{margin:14px 0 0;min-height:2.8em;max-width:42ch;font-size:var(--fact-size)}
+.caption .figure-switch{width:min(100%,302px);box-shadow:inset 0 0 0 1px #fff3;background:#fff1}
+.caption .figure-switch span{inset:4px 50% 4px 4px}
+.caption .figure-switch button{min-height:38px;font-size:14px;isolation:auto;transition:color .32s var(--ease)}
+.caption .figure-switch button:hover{opacity:1}
+.caption .figure-switch button:focus-visible{outline-offset:4px}
+.inspection-head h2{text-align:left;margin:0;font-size:var(--copy)}
+.inspection-head button,.inspection-foot button{min-height:46px}
+.inspection-foot p{font-size:var(--fact-size);max-width:42ch;text-wrap:pretty}
+.locate{display:inline-flex;align-items:center;min-height:44px;margin-top:10px;padding:0 19px;border:1px solid #fff5;border-radius:40px}
+#inspection .magnify img{inset:0}
+@keyframes appear{from{opacity:0}}
+
+/* Scrubbing follows the sticky bench until someone takes control. */
+#exploded.assembly{display:block;border:0;min-height:0}
+.bench{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);column-gap:8vw;row-gap:16px;align-items:center;padding:32px var(--pad) var(--reserve)}
+.model-head{grid-column:1/-1}
+.model-head h3{margin:0}
+.model-head button,.part-list summary{cursor:pointer}
+#exploded .bench .wire-view{box-shadow:inset 0 0 0 1px #fff5}
+#exploded .part-list details{border-color:#fff7}
+#exploded .part-list summary{justify-content:flex-start;text-align:left}
+#exploded .part-list summary:hover{opacity:1}
+#exploded .part-list .part-body{animation:none}
+.render{position:relative;aspect-ratio:1;width:min(100%,64svh);margin:auto;cursor:ew-resize;touch-action:pan-y}
+.render img{width:100%;height:100%;position:absolute;inset:0;object-fit:contain;pointer-events:none}
+.drawing{filter:invert(1)}
+.pin{position:absolute;left:72%;color:#000;background:#fff;display:grid;place-items:center;width:2em;height:2em;border-radius:100%}
+.model-note{grid-column:1;text-align:center;text-wrap:balance}
+#exploded :is(.scrub button,.wire-view button):hover{opacity:1}
+@media(min-width:901px) and (min-height:700px) and (prefers-reduced-motion:no-preference){
+  html:not(.save-data) #exploded.assembly .bench{
+    padding-block:clamp(26px,5svh,74px) var(--reserve);
+    grid-template-rows:auto minmax(0,1fr) auto;row-gap:12px
+  }
+  #exploded .bench .render{width:min(100%,calc(100svh - 288px),66svh)}
+}
+@media(max-width:900px){
+  .bench{grid-template-columns:minmax(0,1fr);padding-top:22px}
+  .model-note{grid-row:3}
+  .part-list{margin-top:14px}
+  #exploded .bench .render{width:min(90%,49svh)}
+}
+
+/* Fold the printing controls and complete table into a single disclosure. */
+@media screen{
+  #specifications{margin:0 var(--pad);width:auto;padding:0;border-block:var(--rule)}
+  #specifications summary{font-size:var(--copy);min-height:78px}
+  .sheet-title{margin-top:6px}
+  #print-sheet{font-size:14px;min-height:44px}
+  .spec-figures{margin:3vw 0 6vw}
+  #specifications .register dl div{border-color:#fff5}
+  #specifications .register h3{margin:0}
+  #specifications details>p{margin-block:32px}
+}
+.spec-figures button{display:flex;align-items:center;min-width:0;gap:18px}
+.spec-figures button span{font-size:var(--fact-size)}
+#specifications .spec-figures button:hover img{transform:translateY(-4px)}
+#preorder{padding-bottom:8vw}
+footer{padding-bottom:calc(var(--reserve) + 38px)}
+@media(max-width:800px){
+  .cover h1{align-self:start;margin-top:max(28px,env(safe-area-inset-top));width:calc(100% - 2*var(--pad));font-size:clamp(32px,8.8vw,46px)}
+  .cover .film:before{background:linear-gradient(180deg,#0007,transparent 21%)}
+  .chapter-lead,.caption{grid-template-columns:minmax(0,1fr)}
+  .chapter-lead{gap:26px;padding-block:82px}
+  .folio{padding:0}
+  .chapter .film{height:82svh}
+  .caption{padding-block:42px 74px;gap:34px}
+  .caption-copy,.caption-copy>p{max-width:100%}
+  .caption .plate-art{height:min(75vw,38svh)}
+  .caption .figure-switch{width:100%;max-width:360px}
+  .caption .annotations{margin-top:22px}
+  .caption .line-art:after{right:14px;bottom:14px}
+  #assembly .caption{gap:0}
+  .model-head h3{font-size:clamp(23px,5vw,30px)}
+  #exploded .model-head{gap:8px}
+  .spec-figures{margin-block:28px 54px;gap:34px 12px}
+  .spec-figures button{gap:8px}
+  #preorder{padding-bottom:72px}
+  #inspection{padding-inline:16px}
+}
+@media(max-width:380px){
+  #exploded .bench .wire-view button{width:5em;font-size:13px}
+  #exploded .scrub{font-size:13px}
+  .inspection-foot{gap:4px}
+  .locate{font-size:14px}
+}
+@media(hover:hover) and (min-width:621px) and (max-width:800px){
+  .full-frame .film-control{--open-width:196px}
+}
+@media(prefers-reduced-motion:no-preference){
+  @supports (animation-timeline:view()){
+    .caption-copy,.caption .plate-art,.caption .annotations,.folio{
+      animation:read-in linear both;animation-timeline:view();animation-range:entry 0% entry 65%
+    }
+    @keyframes read-in{from{opacity:.16;translate:0 14px}}
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .full-frame *, .full-frame *::before, .full-frame *::after{animation:none!important;transition:none!important}
+}
+@media print{
+  body::after,body::before{display:none!important}
+  #specifications{width:100%;margin:0;border:none;padding:0}
+  #specifications summary{font-size:20pt;min-height:0}
+  #specifications summary::after{display:none}
+  #specifications h3,#specifications details p{margin:0}
+  #specifications .spec-figures button{gap:3mm}
+  #specifications .spec-figures button span{font-size:8pt}
+}

@@ -45,6 +45,15 @@
     dialog.showModal()
     notify(true)
   }
+  const locate=dialog.querySelector('.locate')
+  if(locate)locate.onclick=()=>{
+    const entry=document.querySelectorAll('#exploded .part-list details')[part]
+    dialog.close()
+    // A previous manual scrub can have collapsed an already selected part.
+    if(entry.open)document.querySelector('#exploded [data-frame="32"]').click()
+    else entry.open=true
+    entry.querySelector('summary').focus({preventScroll:true})
+  }
   dialog.querySelector('[data-dismiss]').onclick=()=>dialog.close()
   dialog.onclose=()=>notify(false)
   for(const b of dialog.querySelectorAll('[data-step]'))b.onclick=()=>select(part+Number(b.dataset.step),Number(b.dataset.step))

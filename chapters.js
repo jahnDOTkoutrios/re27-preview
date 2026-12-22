@@ -45,8 +45,8 @@
       const section=sections[i]
       if(section.id==='specifications')section.querySelector('details').open=true
       setOpen(false)
-      const target=section.querySelector('h2,summary')
-      if(target.tagName==='H2')target.tabIndex=-1
+      const target=section.querySelector('h2,.model-head h3,summary')
+      if(target.tagName!=='SUMMARY')target.tabIndex=-1
       target.focus({preventScroll:true})
     }
     link.onkeydown=e=>{
