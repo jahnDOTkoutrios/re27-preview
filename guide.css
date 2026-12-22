@@ -1,11 +1,10 @@
-@font-face{font-family:Selecta;src:local("Selecta Medium"),local("Selecta-Medium"),url("https://iiode.com/assets/fonts/Selecta/Selecta-Medium.woff2") format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:Selecta;src:local("Selecta Medium"),local("Selecta-Medium");font-weight:500;font-display:swap}
 *{box-sizing:border-box}
 body{margin:0 auto;padding:0 clamp(18px,3vw,76px) 72px;max-width:2000px;color:#fff;background:#000;--gap:clamp(18px,2.3vw,42px);--large:clamp(26px,2.24vw,46px);font:500 clamp(16px,1.15vw,23px)/1.24 Selecta,"Helvetica Neue",Arial,sans-serif}
 h1,h2,p{font:inherit;margin:0}
 header{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap)}
 header{align-items:center;padding:clamp(30px,4.3vw,70px) 0 clamp(42px,5vw,82px)}
 h1{font-size:clamp(32px,3.4vw,72px);line-height:1;display:flex;gap:.5em}
-header p:last-child{text-align:right;justify-self:end}
 main a{display:grid;align-items:center;text-decoration:none;color:inherit}
 main a:focus-visible{outline:2px solid;outline-offset:4px}
 .label{display:flex;align-items:baseline;font-size:var(--large);line-height:1.12;gap:1em}
@@ -21,9 +20,8 @@ h2,.arrow{font-size:var(--large);line-height:1.1}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){main a:hover .arrow,.more a:hover span{transform:translate(3px,-3px)}}
 @media(max-width:930px){.more div{grid-template-columns:1fr 1fr}.more{grid-template-columns:1fr 3fr}.label{gap:.4em}}
 @media(max-width:735px){
-  header{grid-template-columns:1fr auto;gap:22px 10px;padding-bottom:42px}
-  header p:nth-child(2){text-align:right}
-  header p:last-child{grid-column:1/-1;text-align:left;justify-self:start}
+  header{grid-template-columns:minmax(min-content,1fr) 1fr;gap:22px 14px;padding-bottom:42px}
+  header p:last-child{grid-column:1/-1}
   .list .study{grid-template-columns:25% 1fr auto;gap:6px 14px}
   .list .study p{grid-column:2/-1;min-height:2.48em;text-wrap:pretty}
   .list .arrow{grid-area:1/3}

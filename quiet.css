@@ -1,4 +1,4 @@
-@font-face{font-family:Selecta;src:local("Selecta Medium"),local("Selecta-Medium"),url("https://iiode.com/assets/fonts/Selecta/Selecta-Medium.woff2") format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:Selecta;src:local("Selecta Medium"),local("Selecta-Medium");font-weight:500;font-display:swap}
 *{box-sizing:border-box}
 :root{--edge:clamp(20px,3vw,64px);--space:clamp(90px,15vw,220px);--ease:cubic-bezier(.22,.75,.22,1)}
 body,h1,h2,h3,p,figure,dl,dd{margin:0}
@@ -42,9 +42,8 @@ details p{margin-top:1em}
 #specifications{margin-top:calc(var(--space)*.7);border-block:1px solid}
 #specifications summary,#exploded{min-height:68px}
 #exploded{border-top:1px solid}
-.columns{display:grid;grid-template-columns:repeat(3,1fr);gap:4%;margin:2em 0}
-dl>div{display:flex;justify-content:space-between;gap:12px;margin-top:.7em}
-dd{text-align:right}
+.columns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4%;margin:2em 0}
+dl>div{margin-top:.7em}
 h3{margin-bottom:1.4em}
 #specifications details p{margin-bottom:2em}
 #preorder{text-align:center;padding:var(--space) var(--edge)}

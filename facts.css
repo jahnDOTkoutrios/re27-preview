@@ -1,3 +1,10 @@
+/* Keep the same value stop across a group, including the printed sheet. */
+#specifications dl>div{
+  display:grid;grid-template-columns:min(40%,12em) minmax(0,1fr);
+  align-items:baseline;column-gap:1em
+}
+#specifications :is(dt,dd){margin:0;min-width:0;text-align:left;overflow-wrap:anywhere}
+
 /* Compact annotations for technical content. Leave the text of controls and
    the narrative alone, and keep relative sizes responsive to browser zoom. */
 @media screen{

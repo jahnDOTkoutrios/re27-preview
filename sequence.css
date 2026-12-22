@@ -37,7 +37,7 @@
 .folio .plate{min-height:max(510px,100svh)}
 .folio .legend{padding:10svh var(--pad) var(--pad);flex-direction:column;align-items:stretch;gap:32px;justify-content:space-between}
 .folio .type{max-width:100%;font-size:clamp(31px,2.92vw,76px);line-height:1.09;letter-spacing:-.018em;text-wrap:pretty}
-.folio-mark{display:flex;justify-content:space-between;align-items:center}
+.folio-mark{display:grid;grid-template-columns:1fr 1fr;align-items:center}
 .folio .film-tools{justify-content:space-between;gap:0}
 .folio .play{margin-left:-14px}
 .folio .advance{margin-right:-10px}

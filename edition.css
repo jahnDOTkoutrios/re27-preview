@@ -1,4 +1,4 @@
-@font-face{font-family:Selecta;src:local("Selecta Medium"),local("Selecta-Medium"),url("https://iiode.com/assets/fonts/Selecta/Selecta-Medium.woff2") format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:Selecta;src:local("Selecta Medium"),local("Selecta-Medium");font-weight:500;font-display:swap}
 *{box-sizing:border-box}
 :root{--pad:max(16px,1.85vw);--display:14.15vw;--small:clamp(15px,1.12vw,24px);--curve:cubic-bezier(.2,.84,.25,1)}
 body{font:500 var(--small)/1.14 Selecta,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.012em;color:#000;background:white}
@@ -36,7 +36,6 @@ a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible{o
 .display,.model-head h3{font-size:var(--display);letter-spacing:-.038em;line-height:.965;font-weight:500}
 h2.display,.continuation span{margin-left:-.043em}
 .continuation span{display:block}
-.continuation span:nth-child(odd){text-align:right;margin-right:-.025em}
 .cover>.picture{height:clamp(320px,53svh,56vw);margin-top:2.5vw;clip-path:inset(0 var(--inset,20%));background:#000}
 .cover>.picture .still{right:calc(var(--inset,20%) + 9px)}
 .picture{position:relative;overflow:hidden;background:#000}
@@ -63,13 +62,12 @@ figcaption{max-width:23em;margin-top:.72em}
 footer{padding:1em var(--pad) 0}
 .assembly{padding:80px 0 4vw;display:grid;grid-template-columns:2fr 1fr 1fr;align-items:center;gap:1.25vw}
 .model-head{grid-column:1/-1;display:block}
-.model-head button{float:right}
 .model .render{position:relative;aspect-ratio:1;width:min(100%,65svh);margin:auto;cursor:ew-resize;touch-action:pan-y;user-select:none}
 .render img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
 .pin{position:absolute;left:72%;transform:translateY(-50%);color:white;background:black;display:grid;place-items:center;width:2em;height:2em;border-radius:50%}
 .scrub{gap:1em;margin:1.3em auto 0;max-width:36em}
 .scrub input{flex:1;min-width:0;height:44px;accent-color:#000;cursor:ew-resize}
-.model-note{align-self:end;margin-bottom:1em;justify-self:end;max-width:14em}
+.model-note{align-self:end;margin-bottom:1em;max-width:14em}
 .part-list details{border-top:1px solid currentColor}
 .part-list summary{display:flex;list-style:none;gap:2em}
 .part-list summary::-webkit-details-marker{display:none}
@@ -97,9 +95,8 @@ footer{padding:1em var(--pad) 0}
  .turn p{max-width:18em;padding-top:.7em}
  #preorder h2{padding:25vw 0 0}
  .assembly{grid-template-columns:1fr;gap:1em}
- .model-head button{float:none}
  .render{max-height:54svh}
- .model-note{order:3;justify-self:start;max-width:none}
+ .model-note{order:3;max-width:none}
 }
 @media(max-width:359px){.rail{inset-inline:10px}.indexer{width:6.7em}#contents{padding:0 .55em}#contents i{display:none}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}

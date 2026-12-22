@@ -1,4 +1,4 @@
-@font-face{font-family:Selecta;font-weight:500;font-display:swap;src:local("Selecta Medium"),local("Selecta-Medium"),url("https://iiode.com/assets/fonts/Selecta/Selecta-Medium.woff2") format("woff2")}
+@font-face{font-family:Selecta;font-weight:500;font-display:swap;src:local("Selecta Medium"),local("Selecta-Medium")}
 *{box-sizing:border-box}
 :root{--pad:2.5vw;--size:min(80svh,54vw);--ease:cubic-bezier(.17,.79,.19,1)}
 body{margin:0;background:#fff;color:#000;font:500 clamp(16px,1.25vw,28px)/1.2 Selecta,Helvetica,Arial,sans-serif;letter-spacing:-.012em}
@@ -72,7 +72,7 @@ main .proof button{font-size:clamp(16px,1.25vw,26px);letter-spacing:-.015em;marg
 #versions h2,#versions div a{font-size:3.7vw;letter-spacing:-.033em;line-height:1.03}
 #versions p{margin-top:1.5em;max-width:23em}
 #versions div a{display:flex;justify-content:space-between;border-top:1px solid currentColor;padding:.25em 0}
-#versions>a{justify-self:end}
+#versions>a{justify-self:start}
 @media(max-width:850px){
  :root{--pad:16px;--size:min(49svh,99vw)}
  main{min-height:690px}

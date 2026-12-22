@@ -21,15 +21,15 @@
   #material-proof{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
   #material-proof .plate-art{grid-column:2;grid-row:1}
 }
-.sheet-title,.inspection-head,.inspection-foot{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.inspection-head,.inspection-foot{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.sheet-title{display:flex;align-items:center;gap:clamp(18px,4vw,68px)}
 .spec-figures,.register{display:grid;gap:1.55vw}
 .spec-figures{grid-template-columns:repeat(6,minmax(0,1fr));margin:5vw 0 6vw}
 .spec-figures button{flex-direction:column;gap:1.6em;justify-content:flex-start;cursor:zoom-in;line-height:1.2}
 .spec-figures img{width:92%;height:10vw;object-fit:contain;transition:transform .48s var(--ease)}
 .register{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:4vw}
 .register dl{margin:1.5em 0 0}
-.register dl div{display:flex;align-items:baseline;justify-content:space-between;gap:.6em;border-top:1px solid;padding:.97em 0}
-.register dd{margin:0;text-align:right;max-width:60%;text-wrap:balance}
+.register dl div{border-top:1px solid;padding:.97em 0}
 html:has(#inspection[open]){overflow:hidden}
 #inspection{background:#000;color:#fff;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;border:0;padding:12px var(--pad) max(var(--pad),env(safe-area-inset-bottom))}
 #inspection::backdrop{background:#000}
