@@ -143,3 +143,18 @@ html:has(#rev-drawer[open]) {overflow:hidden}
 #rev-drawer .rev-new:hover img{object-position:50% 57%}
 #rev-drawer .rev-new .rev-note{text-align:right}
 @media(max-width:780px){#rev-drawer .rev-new{grid-template-columns:1fr 1fr 1fr;font-size:1.08em}#rev-drawer .rev-new .rev-note{display:none}}
+
+/* Keep the archive tab's touch area clear of controls while the assembly scrolls past. */
+@media(max-width:900px) {
+  body:has(#rev-switch:not([hidden])) #exploded .scrub {
+    padding-inline:calc(34px + env(safe-area-inset-right));
+    gap:clamp(6px,2.5vw,16px);
+  }
+  body:has(#rev-switch:not([hidden])) #exploded .part-list summary {
+    padding-right:calc(34px + env(safe-area-inset-right));
+  }
+  #rev-switch:is(:hover,:focus-visible) {width:calc(26px + env(safe-area-inset-right))}
+}
+@media(max-width:365px) {
+  body:has(#rev-switch:not([hidden])) #exploded .scrub {padding-inline-start:0}
+}
