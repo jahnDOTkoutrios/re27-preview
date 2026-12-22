@@ -29,7 +29,7 @@
 .chapter .reel{height:100svh;min-height:330px;touch-action:pan-y pinch-zoom}
 .chapter .reel .shot{cursor:grab}
 .chapter .reel .shot:active{cursor:grabbing}
-.splice,.dock,.learn,.menu-key,.dismiss,.more-info,.reserve,.locate,.choice,#print-sheet,.page-body .studio-sheet{
+.splice,.dock,.learn,.menu-key,.dismiss,.more-info,.reserve,.locate,.choice,.page-body .studio-sheet{
   display:inline-flex;align-items:center;justify-content:center;
   font-size:var(--controls);line-height:1.15;border-radius:100px;white-space:nowrap
 }
@@ -66,7 +66,7 @@
 .dock:has(:focus-visible){outline:var(--line) solid #fff;outline-offset:3px}
 html:has(:is(.panel,#menu)[open]){overflow:hidden}
 .frame-ten:has(dialog[open]) .dock{opacity:0;scale:.94;pointer-events:none}
-.reserve,.menu-key,.more-info,.locate,#print-sheet{
+.reserve,.menu-key,.more-info,.locate{
   min-height:44px;padding:0 19px;gap:10px;transition:scale .3s var(--ease),background .25s,color .25s
 }
 .reserve{background:#fff;color:#000;padding:0 22px}
@@ -226,7 +226,6 @@ html:has(:is(.panel,#menu)[open]){overflow:hidden}
   .frame-ten #specifications{border-block:var(--rule);padding:clamp(48px,7vw,116px) 0 0}
   #specifications .sheet-title{justify-content:space-between;margin:0}
   .frame-ten #specifications h2{margin:0;font-size:var(--title)}
-  .frame-ten #specifications #print-sheet{background:var(--surface);font-size:var(--controls)}
   .frame-ten .spec-figures{gap:3vw;margin:5vw 0}
   .frame-ten #specifications .register dl div{border-top:var(--rule);margin:0}
   .frame-ten #specifications .register{gap:4vw;margin:0}
@@ -337,7 +336,6 @@ html:has(:is(.panel,#menu)[open]){overflow:hidden}
   .splice button{width:42px}
   .frame-ten #specifications .sheet-title{gap:12px;flex-direction:row}
   .frame-ten #specifications h2{font-size:clamp(24px,7vw,32px)}
-  .frame-ten #specifications #print-sheet{padding-inline:16px}
   .frame-ten #exploded .scrub [data-frame]{padding-inline:8px}
   .frame-ten #menu nav :is(a,span){font-size:clamp(15px,4.1vw,18px)}
   .frame-ten #menu nav :first-child{font-size:var(--fact-size)}
@@ -351,7 +349,6 @@ html:has(:is(.panel,#menu)[open]){overflow:hidden}
 }
 @media(max-width:365px){
   .frame-ten #specifications h2{font-size:23px}
-  .frame-ten #specifications #print-sheet{padding-inline:11px;font-size:13px}
   .frame-ten footer{grid-template-columns:1fr;gap:24px}
 }
 @media(prefers-reduced-motion:reduce){

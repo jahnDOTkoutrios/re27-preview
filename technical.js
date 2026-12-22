@@ -87,6 +87,7 @@
   }
   const printImages=[...document.querySelectorAll('.spec-figures img')]
   const ready=()=>Promise.allSettled(printImages.map(img=>{img.loading='eager';return img.decode()}))
-  document.querySelector('#print-sheet').onclick=async()=>{await ready();window.print()}
+  const print=document.querySelector('#print-sheet')
+  if(print)print.onclick=async()=>{await ready();window.print()}
   addEventListener('beforeprint',ready)
 })()
