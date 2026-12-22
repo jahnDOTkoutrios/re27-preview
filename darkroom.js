@@ -79,6 +79,7 @@
 
   function update(){
     scheduled=false
+    if(document.body?.matches('.dissolve'))document.dispatchEvent(new Event('re27tick'))
     const h=innerHeight
     const chapter=chapters.filter(el=>el.getBoundingClientRect().top<h*.34).at(-1)||chapters[0]
     if(name.textContent!==chapter.dataset.chapter){
@@ -89,7 +90,7 @@
     for(const shot of shots){
       const r=shot.frame.getBoundingClientRect()
       const visible=Math.min(h,r.bottom)-Math.max(0,r.top)
-      if(visible<20 || shot.failed){if(prefer===shot)prefer=null;continue}
+      if(shot.el.inert||visible<20 || shot.failed){if(prefer===shot)prefer=null;continue}
       if(prefer===shot && visible<Math.min(h,r.height)*.18)prefer=null
       const score=visible/h+(selected === shot ? .05 : 0)+(prefer === shot ? .45 : 0)
       if(score>best){best=score;winner=shot}

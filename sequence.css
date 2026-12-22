@@ -1,0 +1,59 @@
+/* Keep the first viewport legible on load. Subsequent images open to their final crop. */
+@media(prefers-reduced-motion:no-preference){
+ @supports (animation-timeline:view()){
+  .darkroom .detail .plate,.darkroom .wide .plate,.margin .folio:not(:first-child) .plate{
+    animation:open-frame linear both;animation-timeline:view();animation-range:entry 0% entry 78%
+  }
+  .study .plate-art img{animation:expose linear both;animation-timeline:view();animation-range:entry 0% entry 92%}
+ }
+}
+@keyframes open-frame{from{clip-path:inset(8% 6% 0);translate:0 3svh}to{clip-path:inset(0);translate:0 0}}
+@keyframes expose{from{clip-path:inset(0 0 100%)}to{clip-path:inset(0)}}
+.cue{display:block}
+.exposure{height:max(100svh,450px);display:grid;align-items:end;background:#000}
+.exposure .plate{position:absolute;inset:0;z-index:-1}
+.exposure .plate:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 38%,#0006 62%,#000e)}
+.exposure .legend{flex-direction:column;align-items:center;text-align:center;gap:clamp(24px,4svh,72px);padding:var(--pad) var(--pad) max(24px,5svh)}
+.exposure .legend .type{max-width:17em;font-size:clamp(32px,3.8vw,88px);text-wrap:balance}
+.exposure .film-tools{width:auto;gap:12px}
+.exposure .film-tools :is(.advance,.play){margin:0}
+.exposure .film-tools .strip{gap:0}
+.exposure .film-tools .strip a{width:40px;justify-content:center}
+.exposure .film-tools .strip a[aria-current]{width:68px}
+.exposure .strip a img{display:none}
+.exposure .strip a:before{content:'';width:8px;height:8px;border:1px solid;border-radius:8px;transition:transform .25s}
+.exposure .strip a:hover:before{transform:scale(1.2)}
+.exposure .strip a[aria-current]:before{width:56px;transform:none}
+.exposure .strip a[aria-current]:after{inset:auto auto auto 5px;width:58px;height:10px;border-radius:8px;transform:none;clip-path:inset(0 calc(100% - var(--progress,1)*100%) 0 0 round 8px)}
+.blend .reel{display:grid;grid-template:100% / 100%;height:300svh;position:relative}
+.blend .cue{position:absolute;top:0;left:0;width:1px;height:1px}
+.blend .cue:nth-of-type(2){top:calc(100% / 3)}
+.blend .cue:nth-of-type(3){top:calc(200% / 3)}
+.blend .exposure{grid-area:1/1;align-self:start;position:sticky;top:0;height:100svh}
+.blend .exposure[inert]{pointer-events:none}
+.blend .exposure .type{opacity:var(--caption,1);translate:0 var(--travel,0px)}
+.blend .exposure[inert] .film-tools{visibility:hidden}
+.folio{display:grid;grid-template-columns:minmax(0,1fr) max(352px,32.5vw);min-height:100svh}
+.folio .plate{min-height:max(510px,100svh)}
+.folio .legend{padding:10svh var(--pad) var(--pad);flex-direction:column;align-items:stretch;gap:32px;justify-content:space-between}
+.folio .type{max-width:100%;font-size:clamp(31px,2.92vw,76px);line-height:1.09;letter-spacing:-.018em;text-wrap:pretty}
+.folio-mark{display:flex;justify-content:space-between;align-items:center}
+.folio .film-tools{justify-content:space-between;gap:0}
+.folio .play{margin-left:-14px}
+.folio .advance{margin-right:-10px}
+.folio .strip a:not([aria-current]){width:clamp(46px,4.2vw,92px)}
+.folio .strip a:not([aria-current]):hover{transform:translateY(-3px)}
+.folio .strip a{transition:transform .28s var(--ease)}
+@media(min-width:801px){
+ .margin .chapter:nth-child(2) .folio{grid-template-columns:max(352px,32.5vw) minmax(0,1fr)}
+ .margin .chapter:nth-child(2) .folio .legend{grid-area:1/1}
+}
+@media(max-width:800px){
+ .exposure .legend .type{font-size:var(--display)}
+ .folio{display:flex;flex-direction:column;min-height:100svh}
+ .folio .plate{min-height:0;height:61svh;flex:1 0 max(320px,61svh)}
+ .folio .legend{padding:20px var(--pad);gap:16px;min-height:39svh}
+ .folio .type{font-size:clamp(27px,7.5vw,40px)}
+ .folio-mark{padding-right:8px}
+}
+@media(max-height:465px){.exposure .legend .type{font-size:26px}.exposure .legend{gap:12px;padding-bottom:12px}}

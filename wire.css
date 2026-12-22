@@ -1,0 +1,12 @@
+#exploded .model-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#exploded .wire-view{display:flex;flex:none;align-items:center;isolation:isolate;position:relative;padding:3px;border-radius:26px;box-shadow:inset 0 0 0 1px currentColor}
+#exploded .wire-view:before{content:"";background:currentColor;position:absolute;inset:3px 50% 3px 3px;border-radius:22px;transition:transform .35s cubic-bezier(.19,.85,.22,1)}
+#exploded .wire-view.lines:before{transform:translateX(100%)}
+#exploded .wire-view button{position:relative;display:grid;place-items:center;float:none;width:6.15em;height:39px;min-height:39px;padding:0;border:0;background:none;color:inherit;font-size:clamp(14px,1.04vw,16px);line-height:1;text-decoration:none;translate:none;transition:color .24s}
+#exploded .wire-view button[aria-pressed=true]{color:#fff}
+#exploded .bench .wire-view button[aria-pressed=true]{color:#000}
+#exploded .wire-view:has(:focus-visible){outline:1px solid currentColor;outline-offset:4px}
+#exploded .render>.wire-art{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block;object-fit:contain;filter:invert(1)}
+#exploded .bench .render>.wire-art{filter:none}
+@media(max-width:400px){#exploded .model-head h3{font-size:25px}#exploded .wire-view button{width:5.4em}}
+@media(prefers-reduced-motion:reduce){#exploded .wire-view:before,#exploded .wire-view button{transition:none}}

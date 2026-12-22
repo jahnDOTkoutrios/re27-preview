@@ -2,31 +2,34 @@
 :root{color-scheme:dark;--x:max(32px,env(safe-area-inset-left),env(safe-area-inset-right));--base:calc(36px + env(safe-area-inset-bottom));--top:calc(18px + env(safe-area-inset-top));--ease:cubic-bezier(.23,.76,.24,1)}
 *{box-sizing:border-box}
 body,h1,h2,ol{margin:0}
-body{background:#000;color:#fff;font:500 18px/1.16 Selecta,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.02em}
+body{background:#000;color:#fff;font:500 18px/1.16 Selecta,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.014em}
 main button,main a,header a,h1,h2{font:inherit;color:inherit;letter-spacing:inherit}
 main button,main a,header a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;background:none;border:0;padding:0;cursor:pointer;text-decoration:none;touch-action:manipulation}
 main button:focus-visible,main a:focus-visible,header a:focus-visible,input:focus-visible{outline:2px solid white;outline-offset:2px}
 header{position:fixed;z-index:5;inset:var(--top) var(--x) auto;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
 header a{pointer-events:auto;gap:.35em}
-h1{font-size:23px;letter-spacing:-.04em}
+h1{font-size:23px;letter-spacing:-.031em}
 header span,.finale a span{font-family:Arial,sans-serif;transition:transform .26s var(--ease)}
 header a:hover span,.finale a:hover span{transform:translate(2px,-2px)}
 .transport,video{display:none}
 .image{position:relative;aspect-ratio:16/9}
 .image :is(img,video){position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--position)}
-.sentence{display:flex;max-width:90%;margin:18px auto;line-height:1.15;letter-spacing:-.024em;text-wrap:balance}
+.sentence{display:flex;max-width:90%;margin:18px auto;line-height:1.15;letter-spacing:-.018em;text-wrap:balance}
 .intertitle{padding:92px var(--x) 110px;display:grid;place-items:center}
 .intertitle>div{width:min(100%,34em);margin-block:auto}
-.intertitle h2{font-size:clamp(26px,2.25vw,44px);line-height:1.08;letter-spacing:-.035em;margin-bottom:1.15em}
+.intertitle h2{font-size:clamp(26px,2.25vw,44px);line-height:1.08;letter-spacing:-.026em;margin-bottom:1.15em}
 ol{padding:0;list-style:none}
 .intertitle :is(li,a){display:flex;align-items:baseline;border-top:1px solid currentColor;padding-block:14px;gap:22px;font-size:clamp(18px,1.54vw,32px);line-height:1.2}
 .intertitle li span{width:1em;flex-shrink:0;font-size:.77em;color:#fff}
 .finale a{justify-content:space-between}
 .finale p{font-size:16px;color:#fff;line-height:1.3;margin:1.25em 0 0;max-width:50ch}
 .intertitle a.inside{float:right;border:none;font-size:16px;margin-top:22px;padding:0;align-items:center}
-.inside:hover{text-decoration:underline;text-underline-offset:.2em}
 .continue{margin-top:22px}
-.continue:hover,.sentence:hover{text-decoration:underline;text-underline-offset:.2em;text-decoration-thickness:1px}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ :is(.continue,.sentence,.inside,#play,header h1 a){transition:transform .24s var(--ease)}
+ :is(.continue,.inside):hover{transform:translateX(3px)}
+ :is(.sentence,#play,header h1 a):hover{transform:translateY(-2px)}
+}
 .watch{overflow:hidden}
 .watch main{position:fixed;inset:0;isolation:isolate}
 .watch .transport,.watch video{display:block}
@@ -53,7 +56,6 @@ nav button{position:relative;color:#fff}
 nav button:after{content:'';width:5px;height:5px;border-radius:50%;position:absolute;bottom:1px;background:white;transform:scale(0);transition:transform .24s var(--ease)}
 nav button[aria-current]:after,nav button:hover:after{transform:scale(1)}
 #play{right:var(--x);justify-content:flex-end}
-#play:hover{text-decoration:underline;text-underline-offset:.2em}
 .rail{position:absolute;z-index:3;inset:auto var(--x) calc(var(--base) - 34px);height:44px;display:flex;align-items:center}
 .segments{display:flex;gap:4px;width:100%;height:1px;transition:height .16s ease}
 .segments i{position:relative;background:#ffffff59;flex:1}

@@ -1,12 +1,16 @@
 @font-face{font-family:Selecta;src:local("Selecta Medium"),local("Selecta-Medium"),url("https://iiode.com/assets/fonts/Selecta/Selecta-Medium.woff2") format("woff2");font-weight:500;font-display:swap}
 *{box-sizing:border-box}
-:root{--pad:max(16px,1.85vw);--display:14.65vw;--small:clamp(15px,1.12vw,24px);--curve:cubic-bezier(.2,.84,.25,1)}
-body{font:500 var(--small)/1.14 Selecta,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.018em;color:#000;background:white}
+:root{--pad:max(16px,1.85vw);--display:14.15vw;--small:clamp(15px,1.12vw,24px);--curve:cubic-bezier(.2,.84,.25,1)}
+body{font:500 var(--small)/1.14 Selecta,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.012em;color:#000;background:white}
 body,h1,h2,h3,figure,p{margin:0}
 h1,h2,h3,a,button,summary{font:inherit;letter-spacing:inherit;color:inherit}
 a,button,summary{cursor:pointer;padding:0;background:none;border:0;min-height:44px;touch-action:manipulation;text-decoration:none;display:inline-flex;align-items:center}
 a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid currentColor;outline-offset:3px}
-a:hover,button:hover{text-decoration:underline;text-underline-offset:.18em}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ :is(.rail,.turn,.caption,.tiny,.offers,.chapter-link) a:not(:has(img)),.still{transition:translate .24s var(--curve)}
+ :is(.rail,.turn,.caption,.tiny,.offers,.chapter-link) a:not(:has(img)):hover,.still:hover{translate:0 -2px}
+ #contents[aria-expanded=false]:hover i{transform:rotate(90deg)}
+}
 [hidden]{display:none!important}
 .sr{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
 .rail,.turn,.caption,.tiny,.model-head,.scrub{display:flex;justify-content:space-between;align-items:center}
@@ -29,7 +33,7 @@ a:hover,button:hover{text-decoration:underline;text-underline-offset:.18em}
 .story{padding:0 var(--pad);position:relative}
 #material,#preorder{color:white;background:black}
 .cover{padding-top:calc(64px + 1.6vw)}
-.display,.model-head h3{font-size:var(--display);letter-spacing:-.056em;line-height:.902;font-weight:500}
+.display,.model-head h3{font-size:var(--display);letter-spacing:-.038em;line-height:.965;font-weight:500}
 h2.display,.continuation span{margin-left:-.043em}
 .continuation span{display:block}
 .continuation span:nth-child(odd){text-align:right;margin-right:-.025em}
@@ -73,7 +77,7 @@ footer{padding:1em var(--pad) 0}
 .part-list [open] summary:after{transform:rotate(45deg)}
 .part-list p{margin:.3em 0 1em;max-width:16em}
 @media(max-width:760px){
- :root{--display:14.1vw;--pad:14px}
+ :root{--display:13.6vw;--pad:14px}
  .indexer{width:9.3em}
  #contents{padding:0 .75em}
  .chapter-link img{height:44px}

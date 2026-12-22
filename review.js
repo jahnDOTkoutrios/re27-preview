@@ -1,5 +1,4 @@
 (() => {
-  const tab = document.querySelector('#rev-switch')
   const drawer = document.querySelector('#rev-drawer')
   if (!drawer?.showModal) return
   const media = drawer.querySelector('[data-rev-local]')
@@ -16,8 +15,6 @@
     drawer.scrollTop = 0
     notify(true)
   }
-  tab.hidden = false
-  tab.addEventListener('click', open)
   drawer.addEventListener('close', () => notify(false))
   drawer.addEventListener('click', event => {
     // The inner wrapper covers the entire sheet. A direct hit is the backdrop.

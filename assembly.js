@@ -5,10 +5,14 @@
   const drawing=root.querySelector('.drawing'), button=root.querySelector('[data-diagram]')
   const pin=root.querySelector('.pin'), slider=root.querySelector('input')
   const details=[...root.querySelectorAll('details')], note=root.querySelector('.model-note')
+  const scrub=root.querySelector('.scrub'), cycle=root.querySelector('.cycle')
+  const bench=root.querySelector('.bench'), ruler=root.querySelector('.travel i')
+  const ends=[...root.querySelectorAll('[data-frame]')]
   const end=Number(slider.max), base=bitmap.getAttribute('src').slice(0,-8)
   const reduce=matchMedia('(prefers-reduced-motion:reduce)')
   const memory=new Map()
   let value=0, moving=0, drag=null, warm=false, failed=false
+  let playing=false, controlled=false, reviewing=false, direction=1, pending=0
   const clamp=n=>Math.round(Math.max(0,Math.min(end,n)))
   function load(i){
     if(memory.has(i))return memory.get(i)
@@ -28,38 +32,69 @@
   }
   function mark(){
     const i=details.findIndex(d=>d.open)
-    pin.hidden=i<0||(!bitmap.hidden&&value<end)
-    if(pin.hidden)return
+    const located=i>=0&&(bitmap.hidden||value===end)
+    if(cycle){
+      if(located)pin.hidden=false
+      pin.classList.toggle('is-located',located)
+      pin.setAttribute('aria-hidden',String(!located))
+    }else pin.hidden=!located
+    if(!located)return
     pin.style.top=(bitmap.hidden?[10,31,44,60,78,91]:[11.9,27.6,35.8,49.8,69.5,88])[i]+'%'
     pin.textContent=String.fromCharCode(65+i)
   }
-  function render(n){
-    value=clamp(n)
+  function sync(){
     slider.value=value
     slider.setAttribute('aria-valuetext',value===0?'Assembled':value===end?'Separated':Math.round(value/end*100)+'% separated')
+    for(const el of ends)el.classList.toggle('reached',+el.dataset.frame===value)
+    if(ruler)ruler.style.setProperty('--progress',100*value/end+'%')
+  }
+  function render(n){
+    value=clamp(n)
+    sync()
     const next=load(value)
     if(next.complete&&next.naturalWidth)bitmap.src=next.src
     mark()
   }
-  function finish(){cancelAnimationFrame(moving);moving=0}
-  function go(to){
+  function setPlaying(state){
+    playing=state
+    if(!cycle)return
+    cycle.setAttribute('aria-pressed',String(state))
+    cycle.setAttribute('aria-label',state?'Pause assembly':'Play assembly')
+  }
+  function finish(){
+    cancelAnimationFrame(moving)
+    moving=0
+    if(playing)setPlaying(false)
+  }
+  function control(){
+    controlled=true
     finish()
+  }
+  function go(to,loop=false){
     if(bitmap.hidden)return
     preload()
     const from=value, start=performance.now()
-    if(reduce.matches||from===to||navigator.connection?.saveData){render(to);return}
+    if(!loop&&(reduce.matches||from===to||navigator.connection?.saveData)){render(to);return}
+    const duration=loop?1850:680
+    // Starting at the inverse eased position avoids a jump after a mid-stroke pause.
+    const offset=loop?Math.acos(1-2*(to===end?from:end-from)/end)/Math.PI:0
     function step(now){
-      const t=Math.min(1,(now-start)/680)
-      render(from+(to-from)*t*t*(3-2*t))
-      if(t<1)moving=requestAnimationFrame(step)
+      const progress=offset+Math.max(0,now-start)/duration
+      const t=Math.min(1,progress)
+      const eased=(1-Math.cos(Math.PI*t))*.5
+      const frame=clamp(loop?(to===end?eased:1-eased)*end:from+(to-from)*eased)
+      if(frame!==value)render(frame)
+      if(t<1||(loop&&progress<1.22))moving=requestAnimationFrame(step)
+      else if(loop&&playing){direction*=-1;go(to===end?0:end,true)}
+      else moving=0
     }
     moving=requestAnimationFrame(step)
   }
   function mode(flat){
-    finish()
+    control()
     bitmap.hidden=flat
     drawing.hidden=!flat
-    root.querySelector('.scrub').hidden=flat
+    scrub.hidden=flat
     button.setAttribute('aria-pressed',String(flat))
     button.textContent=flat?'Rendered view':'Line drawing'
     note.textContent=flat?'Select a part to locate it in the drawing.':'Illustrative model · Drag sideways or select a part'
@@ -72,17 +107,20 @@
   bitmap.onerror=fallback
   if(bitmap.complete&&!bitmap.naturalWidth&&bitmap.loading!=='lazy')fallback()
   for(const el of details)el.addEventListener('toggle',()=>{
+    // A named details group emits both close and open on a part swap.
     if(el.open){
-      for(const other of details) if(other!==el)other.open=false
+      control()
+      for(const other of details)if(other!==el)other.open=false
       go(end)
-    }
+    }else if(!details.some(d=>d.open))control()
     mark()
   })
-  for(const el of root.querySelectorAll('[data-frame]'))el.onclick=()=>go(+el.dataset.frame)
-  slider.oninput=()=>{finish();render(+slider.value)}
+  for(const el of ends)el.onclick=()=>{control();go(+el.dataset.frame)}
+  slider.onpointerdown=control
+  slider.oninput=()=>{control();render(+slider.value)}
   model.onpointerdown=event=>{
     if(bitmap.hidden||!event.isPrimary||event.button!==0)return
-    finish();preload()
+    control();preload()
     drag={start:event.clientX,initial:value,id:event.pointerId}
     model.setPointerCapture(event.pointerId)
   }
@@ -91,6 +129,60 @@
     render(drag.initial+end*(event.clientX-drag.start)/(model.offsetWidth*.44))
   }
   model.onpointerup=model.onpointercancel=model.onlostpointercapture=()=>{drag=null}
+
+  sync()
+  if(cycle){
+    cycle.onclick=()=>{
+      const wasPlaying=playing
+      control()
+      if(wasPlaying||bitmap.hidden||document.hidden||reviewing)return
+      if(value===0)direction=1
+      if(value===end)direction=-1
+      setPlaying(true)
+      go(direction>0?end:0,true)
+    }
+    const visible=new IntersectionObserver(entries=>{
+      for(const entry of entries){
+        if(entry.target===scrub&&entry.isIntersecting){
+          scrub.classList.add('arrived')
+          visible.unobserve(scrub)
+        }
+        if(entry.target===model&&!entry.isIntersecting)finish()
+      }
+    })
+    visible.observe(model)
+    visible.observe(scrub)
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)finish();else schedule()})
+    document.addEventListener('reviewchange',event=>{
+      reviewing=event.detail.open
+      if(reviewing)finish()
+      else schedule()
+    })
+    addEventListener('pagehide',finish)
+    reduce.addEventListener?.('change',()=>{finish();schedule()})
+  }
+
+  // Only the pinned, desktop Darkroom sequence follows native page movement.
+  // Manual input takes ownership until the visitor leaves this page.
+  function follow(){
+    pending=0
+    if(controlled||reviewing||document.hidden||reduce.matches||navigator.connection?.saveData)return
+    const rect=root.getBoundingClientRect()
+    if(rect.bottom<0||rect.top>innerHeight||getComputedStyle(bench).position!=='sticky')return
+    const travel=rect.height-bench.getBoundingClientRect().height
+    if(travel<=0)return
+    const next=clamp(-rect.top/travel*end)
+    if(next!==value)render(next)
+  }
+  function schedule(){
+    if(bench&&!controlled&&!pending)pending=requestAnimationFrame(follow)
+  }
+  if(bench){
+    addEventListener('scroll',schedule,{passive:true})
+    addEventListener('resize',schedule)
+    addEventListener('pageshow',schedule)
+    schedule()
+  }
   const near=new IntersectionObserver(entries=>{
     if(entries.some(e=>e.isIntersecting)){if(!reduce.matches)preload();near.disconnect()}
   },{rootMargin:'450px'})

@@ -1,6 +1,7 @@
 (() => {
   const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)]
   const orb=$('.orb'), image=$('.orb img'), slider=$('.slide input'), mode=$('[data-mode]')
+  const endpoints=all('.slide [data-frame]')
   const pins=all('.pins button'), parts=all('.part'), chapters=all('[data-chapter]')
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   const base=image.src.slice(0,-8), frames=[]
@@ -34,6 +35,7 @@
     if(next.complete && next.naturalWidth)image.src=next.src
     slider.value=value
     slider.setAttribute('aria-valuetext',value===0?'Assembled':value===32?'Separated':Math.round(value/32*100)+'% separated')
+    for(const button of endpoints)button.setAttribute('aria-pressed',String(value===Number(button.dataset.frame)))
     mark()
   }
   function move(target){
@@ -48,6 +50,8 @@
     }
     frameId=requestAnimationFrame(step)
   }
+  endpoints.forEach(button=>button.onclick=()=>move(Number(button.dataset.frame)))
+  slider.onpointerdown=()=>{cancelAnimationFrame(frameId);warm()}
   slider.oninput=()=>{cancelAnimationFrame(frameId);render(+slider.value)}
   orb.onpointerdown=e=>{
     if(!e.isPrimary||e.button!==0||e.target.closest('button'))return

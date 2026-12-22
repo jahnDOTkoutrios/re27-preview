@@ -3,19 +3,11 @@
 body :is(textarea,input:not([type=range]),[contenteditable=true]){-webkit-user-select:text;user-select:text}
 img,video{-webkit-user-drag:none}
 html:has(#rev-drawer[open]){overflow:hidden}
-#rev-switch,#rev-drawer{
+#rev-drawer{
   box-sizing:border-box;border:0;border-radius:0;padding:0;margin:0;
-  color:#fff;background:#000;font:500 16px/1.1 Selecta,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.02em
+  color:#fff;background:#000;font:500 16px/1.1 Selecta,"Helvetica Neue",Arial,sans-serif;letter-spacing:normal
 }
-#rev-switch[hidden],#rev-drawer [hidden],#rev-drawer:not([open]){display:none!important}
-#rev-switch{
-  position:fixed;inset:50% 0 auto auto;transform:translateY(-50%);z-index:100;
-  display:grid;place-items:center;cursor:pointer;min-height:0;min-width:0;
-  width:calc(26px + env(safe-area-inset-right));padding-right:env(safe-area-inset-right);
-  height:32px;font-size:14px;text-decoration:none;transition:color .15s,background .15s
-}
-#rev-switch:before{content:"";position:absolute;inset:-6px 0 -6px -18px}
-#rev-switch:is(:hover,:focus-visible){background:#fff;color:#000}
+#rev-drawer [hidden],#rev-drawer:not([open]){display:none!important}
 #rev-drawer{
   position:fixed;inset:0 0 auto auto;width:min(274px,100vw);max-width:none;
   height:auto;max-height:100dvh;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin
@@ -28,24 +20,24 @@ html:has(#rev-drawer[open]){overflow:hidden}
   box-sizing:border-box;display:flex;align-items:center;justify-content:start;gap:0;position:relative;
   margin:0;border:0;padding:0 0 0 18px;width:100%;min-height:40px;cursor:pointer;text-align:left;
   color:#fff;background:none;text-decoration:none;font:inherit;letter-spacing:inherit;
-  transition:padding-left .2s cubic-bezier(.2,.8,.25,1)
+  transition:translate .2s cubic-bezier(.2,.8,.25,1)
 }
 #rev-drawer a:before{content:"";position:absolute;left:0;width:6px;height:6px;border-radius:50%;background:#fff;transform:scale(0)}
 #rev-drawer a[aria-current]:before{transform:scale(1)}
-#rev-drawer a:is(:hover,:focus-visible){padding-left:24px}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  #rev-drawer a:hover{translate:5px 0}
+  #rev-drawer #rev-close{transition:scale .2s}
+  #rev-drawer #rev-close:hover{scale:1.1}
+  #rev-drawer summary:hover:after{scale:1.2}
+}
 #rev-drawer :is(a,button,summary):focus-visible{outline:1px solid;outline-offset:1px}
 #rev-drawer #rev-close{justify-content:center;width:44px;height:44px;padding:0;margin-right:-15px;font-size:22px}
 #rev-drawer details{margin-top:8px}
 #rev-drawer summary{list-style:none;justify-content:space-between;padding:0}
 #rev-drawer summary::-webkit-details-marker{display:none}
-#rev-drawer summary:after{content:"+";transition:transform .2s}
+#rev-drawer summary:after{content:"+";transition:transform .2s,scale .2s}
 #rev-drawer details[open] summary:after{transform:rotate(45deg)}
 @keyframes showSketches{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:translateY(0)}}
 @media(pointer:coarse){#rev-drawer :is(a,button,summary){min-height:44px}}
-@media(prefers-reduced-motion:reduce){#rev-drawer[open],#rev-drawer *,#rev-switch{transition:none;animation:none}}
-@media print{#rev-switch,#rev-drawer{display:none!important}}
-@media(max-width:900px){
-  body:has(#rev-switch:not([hidden])) #exploded .scrub{padding-inline:calc(34px + env(safe-area-inset-right));gap:clamp(6px,2.5vw,16px)}
-  body:has(#rev-switch:not([hidden])) #exploded .part-list summary{padding-right:calc(34px + env(safe-area-inset-right))}
-}
-@media(max-width:365px){body:has(#rev-switch:not([hidden])) #exploded .scrub{padding-inline-start:0}}
+@media(prefers-reduced-motion:reduce){#rev-drawer[open],#rev-drawer *,#rev-drawer summary:after{transition:none;animation:none}}
+@media print{#rev-drawer{display:none!important}}

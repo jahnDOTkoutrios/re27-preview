@@ -6,7 +6,14 @@ body{background:var(--paper);color:var(--ink);font:var(--weight) var(--small)/1.
 button,a,summary{color:inherit;font:inherit;letter-spacing:inherit;cursor:pointer;text-decoration:none;background:none;border:0;padding:0;touch-action:manipulation}
 a,button{align-content:center}
 h1,h2,h3{font:inherit;letter-spacing:inherit}
-a:hover,button:hover,summary:hover{text-decoration:underline;text-underline-offset:.17em}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ header a:not(.order),.order span,#menu a,.pause,.baseline>a,.continue a:not(.order),.contact a span,.doors a img,footer a,.parts summary:after,#toggle span{transition:translate .24s ease,rotate .24s ease}
+ header a:not(.order):hover,.pause:hover,.doors a:hover img,footer a:hover{translate:0 -2px}
+ .order:hover span{translate:2px -2px}
+ #menu a:hover,.continue a:not(.order):hover,.contact a:hover span{translate:3px 0}
+ .baseline>a:hover{translate:0 3px}
+ .parts details:not([open]) summary:hover:after,#toggle[aria-expanded=false]:hover span{rotate:90deg}
+}
 :focus-visible{outline:2px solid currentColor;outline-offset:4px}
 ol,ul,li{list-style:none;padding:0}
 [hidden]{display:none!important}
@@ -17,7 +24,7 @@ header,.baseline,.continue,footer,#menu,.options,.doors a>div{display:flex;align
 header{position:fixed;z-index:6;top:0;left:0;right:0;height:var(--head);padding:0 var(--pad);background:linear-gradient(#00000088,transparent);color:white}
 header.scrolled,.menu-open header{background:#000000f5}
 header a,header button,footer a,.continue a,.pause,.options a{min-height:44px;display:inline-flex;align-items:center}
-.brand{font-size:1.54em;letter-spacing:-.046em;line-height:1;white-space:nowrap}
+.brand{font-size:1.54em;letter-spacing:-.034em;line-height:1;white-space:nowrap}
 nav,.utilities{display:flex;align-items:center;gap:clamp(22px,2.4vw,60px)}
 nav{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}
 nav a{position:relative;gap:.38em}
@@ -29,7 +36,7 @@ nav a[aria-current]:before{opacity:1}
 #toggle span{position:relative;width:14px;height:14px}
 #toggle span:before,#toggle span:after{content:'';position:absolute;top:6px;left:0;height:1.5px;width:14px;background:currentColor}
 #toggle[aria-expanded=false] span:after{transform:rotate(90deg)}
-#menu{position:fixed;inset:var(--head) 0 auto;z-index:5;padding:var(--pad);color:white;background:var(--ink);align-items:start;font-size:clamp(24px,2.75vw,50px);line-height:1.08;letter-spacing:-.035em;max-height:calc(100svh - var(--head));overflow:auto}
+#menu{position:fixed;inset:var(--head) 0 auto;z-index:5;padding:var(--pad);color:white;background:var(--ink);align-items:start;font-size:clamp(24px,2.75vw,50px);line-height:1.08;letter-spacing:-.026em;max-height:calc(100svh - var(--head));overflow:auto}
 #menu>div:not(.options){display:grid;gap:8px}
 .options{gap:24px;font-size:var(--small);letter-spacing:-.01em}
 .opener,.cover,.plate,.diagram{position:relative;isolation:isolate;overflow:hidden}
@@ -41,7 +48,7 @@ nav a[aria-current]:before{opacity:1}
 .first .media img,.first .media video{object-fit:cover;max-width:222svh;margin:auto}
 .opener:before,.cover:before{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#000a,transparent 22%);z-index:-1}
 .opener.later:before,.cover:before{background:linear-gradient(0deg,#000d,rgba(0,0,0,.53) 38%,transparent 75%),linear-gradient(90deg,#0003,transparent 80%)}
-.first h1,.later :is(h1,h2),.cover h1{font-size:calc(var(--displayVW)*1vw);line-height:.97;letter-spacing:-.043em;position:absolute;left:var(--pad);right:var(--pad);text-wrap:balance}
+.first h1,.later :is(h1,h2),.cover h1{font-size:calc(var(--displayVW)*1vw);line-height:1.015;letter-spacing:-.031em;position:absolute;left:var(--pad);right:var(--pad);text-wrap:balance}
 .first h1{top:49%;transform:translateY(-50%);display:flex;align-items:center;justify-content:space-between}
 .first h1 span:last-child{text-align:right}
 .later :is(h1,h2),.cover h1{bottom:120px;max-width:15em}
@@ -57,7 +64,7 @@ nav a[aria-current]:before{opacity:1}
 .plate{min-height:40vw;background:#000}
 .plate>img,#preorder>img{position:absolute;inset:0}
 .text{display:flex;flex-direction:column;justify-content:space-between;gap:clamp(90px,10vw,220px);padding:var(--pad)}
-.lines,.contact h2{font-size:var(--big);line-height:1.025;letter-spacing:-.037em;text-wrap:pretty}
+.lines,.contact h2{font-size:var(--big);line-height:1.05;letter-spacing:-.028em;text-wrap:pretty}
 .proof h3,.proof p{margin-bottom:1.2em}
 .proof li,.contact a,details{border-top:1px solid var(--rule);padding:.8em 0;display:flex}
 .proof li:last-child{padding-bottom:0}
@@ -77,7 +84,7 @@ details[open] summary:after{content:'−'}
 #preorder>img{width:50%;left:50%}
 #preorder .proof{max-width:29em}
 #preorder li{border-color:currentColor}
-#preorder .order{display:inline-flex;align-items:center;margin-top:1.2em;font-size:1.7em;letter-spacing:-.035em}
+#preorder .order{display:inline-flex;align-items:center;margin-top:1.2em;font-size:1.7em;letter-spacing:-.026em}
 .contact{padding:var(--pad);column-gap:calc(2 * var(--pad));min-height:45vh}
 .contact h2{max-width:12em}
 .contact a{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -87,7 +94,7 @@ footer{padding:0 var(--pad)}
 .cover .pause{position:absolute;right:var(--pad);bottom:var(--pad)}
 .doors{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--pad);padding:var(--pad) var(--pad) calc(var(--pad) * 2)}
 .doors a{display:flex;flex-direction:column;gap:16px}
-.doors a>div{font-size:1.35em;letter-spacing:-.025em}
+.doors a>div{font-size:1.35em;letter-spacing:-.016em}
 .doors img{aspect-ratio:4/3;height:auto}
 .doors p{max-width:23em}
 @media(max-width:900px){

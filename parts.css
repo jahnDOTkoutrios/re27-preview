@@ -1,0 +1,178 @@
+/* Keep the native disclosure controls and their shared name group. */
+#exploded {
+  --parts-ease:cubic-bezier(.18,.8,.22,1);
+  --parts-time:460ms;
+}
+#exploded .part-list {
+  --indent:clamp(34px,3.2vw,56px);
+  --row:clamp(52px,3.6vw,68px);
+  min-width:0;
+  container-type:inline-size;
+}
+#exploded .part-list details {
+  border:0;
+  border-block-start:1px solid currentColor;
+  overflow-anchor:none;
+}
+#exploded .part-list summary {
+  display:flex;
+  position:relative;
+  align-items:center;
+  gap:0;
+  width:100%;
+  min-height:calc(var(--row) - 1px);
+  padding-block:.45em;
+  line-height:1.18;
+  list-style:none;
+  scroll-margin-top:120px;
+}
+#exploded :is(.part-list summary,[data-diagram]),
+#exploded :is(.part-list summary,[data-diagram]):hover {
+  text-decoration:none;
+}
+#exploded .part-list summary::-webkit-details-marker {display:none}
+#exploded .part-list summary > span {
+  min-width:0;
+  font-size:inherit;
+  transition:transform .32s var(--parts-ease),opacity .22s;
+}
+#exploded .part-list summary > span:first-child {
+  flex:0 0 var(--indent);
+  font-size:1rem;
+  letter-spacing:-.015em;
+}
+#exploded .bench .part-list summary > span:first-child {font-size:inherit}
+#exploded .part-list summary > span + span {padding-inline-end:10px}
+#exploded .part-list summary::after {
+  content:"";
+  width:13px;
+  height:13px;
+  flex:none;
+  margin-left:auto;
+  background:
+    linear-gradient(currentColor,currentColor) center/100% 1.5px no-repeat,
+    linear-gradient(currentColor,currentColor) center/1.5px 100% no-repeat;
+  transform:rotate(0);
+  transition:transform var(--parts-time) var(--parts-ease);
+}
+#exploded .part-list details[open] summary::after {transform:rotate(135deg)}
+#exploded .part-list summary:focus {outline:none}
+#exploded .part-list summary::before {
+  position:absolute;
+  content:"";
+  width:8px;
+  height:8px;
+  inset-inline-start:0;
+  border-radius:50%;
+  background:currentColor;
+  transform:scale(0);
+  transition:transform .26s var(--parts-ease);
+}
+#exploded .part-list summary:focus-visible::before {transform:scale(1)}
+#exploded .part-list summary:focus-visible > span:first-child {transform:translateX(13px)}
+@media(hover:hover) and (pointer:fine) {
+  #exploded .part-list details:not([open]) summary:hover > span + span {transform:translateX(6px)}
+  #exploded .part-list details:not([open]) summary:hover::after {transform:rotate(12deg) scale(1.1)}
+}
+
+/* Reserve space for the illustration even when the SVG is still loading. */
+#exploded .part-body {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) min(24%,112px);
+  align-items:center;
+  gap:clamp(12px,1.3vw,24px);
+  padding-inline-start:var(--indent);
+  min-block-size:0;
+  overflow:hidden;
+}
+#exploded .part-list .part-body p {
+  animation:none;
+  margin:0 0 16px;
+  max-width:21em;
+  text-wrap:pretty;
+  line-height:1.21;
+}
+#exploded .part-body img {
+  display:block;
+  width:100%;
+  height:clamp(64px,5vw,92px);
+  object-fit:contain;
+  margin:0 0 16px;
+  /* Reinforce subpixel white strokes at thumbnail size before inverting. */
+  --line-weight:drop-shadow(0 0 0 white) drop-shadow(0 0 0 white);
+  filter:var(--line-weight) invert(1);
+  pointer-events:none;
+}
+#exploded .bench .part-body img {filter:var(--line-weight)}
+@media(max-width:900px) {
+  #exploded .part-list {--row:45px}
+  #exploded .part-body img {height:58px}
+}
+@container (max-width:295px) {
+  #exploded .part-list details {--indent:29px}
+  #exploded .part-body {padding-inline-start:0;gap:8px}
+  #exploded .part-body p {overflow-wrap:anywhere}
+}
+
+/* Delay native hiding until the closing motion has finished. Browsers without
+   keyword interpolation can animate the equivalent one-row grid instead. */
+@supports selector(details::details-content) and (transition-behavior:allow-discrete) {
+  #exploded .part-list details::details-content {
+    display:grid;
+    grid-template-rows:0fr;
+    overflow:clip;
+    transition:
+      grid-template-rows var(--parts-time) var(--parts-ease),
+      content-visibility var(--parts-time) allow-discrete;
+  }
+  #exploded .part-list details[open]::details-content {grid-template-rows:1fr}
+  @supports(interpolate-size:allow-keywords) {
+    #exploded .part-list details::details-content {
+      display:block;
+      interpolate-size:allow-keywords;
+      block-size:0;
+      transition:
+        block-size var(--parts-time) var(--parts-ease),
+        content-visibility var(--parts-time) allow-discrete;
+    }
+    #exploded .part-list details[open]::details-content {block-size:auto}
+  }
+  #exploded .part-body p,
+  #exploded .part-body img {
+    opacity:0;
+    transform:translateY(-6px);
+    transition:opacity .17s ease-out,transform .25s var(--parts-ease);
+  }
+  #exploded .part-body img {transform:translateY(-8px) scale(.83)}
+  #exploded details[open] .part-body :is(p,img) {
+    opacity:1;
+    transform:none;
+    transition:opacity .28s ease-out 55ms,transform .48s var(--parts-ease) 35ms;
+  }
+  #exploded details[open] .part-body img {transition-delay:95ms,60ms}
+}
+@supports not (selector(details::details-content) and (transition-behavior:allow-discrete)) {
+  #exploded details[open] .part-body {animation:part-reveal .32s var(--parts-ease)}
+  @keyframes part-reveal {from{opacity:0;transform:translateY(-5px)}}
+}
+
+/* assembly.js updates the pin in place when the selected part changes. */
+#exploded .pin {
+  pointer-events:none;
+  opacity:0;
+  transform:translateY(-50%) scale(.65);
+  transition:top .46s var(--parts-ease),transform .3s var(--parts-ease),opacity .18s;
+}
+#exploded .pin.is-located {transform:translateY(-50%);opacity:1}
+@starting-style {
+  #exploded .pin.is-located {transform:translateY(-50%) scale(.65);opacity:0}
+}
+@media(forced-colors:active) {
+  #exploded .part-list summary:focus-visible {outline:2px solid Highlight;outline-offset:-2px}
+  #exploded .part-list summary::after {content:"+";background:none;line-height:13px;font-size:18px}
+}
+@media(prefers-reduced-motion:reduce) {
+  #exploded .part-list details::details-content {transition:none}
+  #exploded .part-list *,#exploded .part-list summary::before,
+  #exploded .part-list summary::after,#exploded .pin {animation:none!important;transition:none!important}
+}
