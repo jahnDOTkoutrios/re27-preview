@@ -3,7 +3,7 @@
   const drawer = document.querySelector('#rev-drawer')
   if (!drawer?.showModal) return
   const media = drawer.querySelector('[data-rev-local]')
-  if (location.protocol === 'file:') {
+  if (media && location.protocol === 'file:') {
     media.href = media.dataset.revLocal
     media.hidden = false
   }

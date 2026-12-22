@@ -12,7 +12,7 @@ a:hover,button:hover{text-decoration:underline;text-underline-offset:.18em}
 .rail,.turn,.caption,.tiny,.model-head,.scrub{display:flex;justify-content:space-between;align-items:center}
 .rail{position:fixed;z-index:7;inset:10px var(--pad) auto;color:white;mix-blend-mode:difference;pointer-events:none}
 .rail a{pointer-events:auto}
-.indexer{position:fixed;z-index:9;left:50%;top:10px;transform:translateX(-50%);background:#fefefeb8;-webkit-backdrop-filter:blur(28px) saturate(155%);backdrop-filter:blur(28px) saturate(155%);border-radius:22px;box-shadow:inset 0 0 0 1px #0001,0 3px 22px #0000000c;width:9.3em;max-width:calc(100vw - 18px);transition:width .35s var(--curve),background .3s}
+.indexer{position:fixed;z-index:9;left:50%;top:10px;transform:translateX(-50%);background:#ffffffb8;-webkit-backdrop-filter:blur(28px) saturate(155%);backdrop-filter:blur(28px) saturate(155%);border-radius:22px;box-shadow:inset 0 0 0 1px #0001,0 3px 22px #0000000c;width:9.3em;max-width:calc(100vw - 18px);transition:width .35s var(--curve),background .3s}
 #contents{width:100%;padding:0 1.1em;justify-content:space-between;white-space:nowrap;text-decoration:none}
 #contents i{display:block;flex-shrink:0;position:relative;width:.86em;height:.86em;transition:transform .36s var(--curve)}
 #contents i:before,#contents i:after{content:"";background:currentColor;height:1.4px;top:49%;position:absolute;inset-inline:0}
@@ -21,7 +21,7 @@ a:hover,button:hover{text-decoration:underline;text-underline-offset:.18em}
 #contents[aria-expanded=true] i{transform:rotate(135deg)}
 #directory{padding:0 1.1em .22em;animation:come .28s var(--curve)}
 @keyframes come{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
-.chapter-link{display:grid;grid-template-columns:1fr 18% 18% 18%;gap:4px;padding:5px 0;border-top:1px solid #0002}
+.chapter-link{display:grid;grid-template-columns:1fr 18% 18% 18%;gap:4px;padding:5px 0;border-top:1px solid currentColor}
 .chapter-link a{white-space:nowrap}
 .chapter-link img{width:100%;height:3.3em;object-fit:cover;transition:transform .36s var(--curve)}
 .chapter-link a:is(:hover,:focus-visible) img{transform:scale(1.08)}
@@ -66,7 +66,7 @@ footer{padding:1em var(--pad) 0}
 .scrub{gap:1em;margin:1.3em auto 0;max-width:36em}
 .scrub input{flex:1;min-width:0;height:44px;accent-color:#000;cursor:ew-resize}
 .model-note{align-self:end;margin-bottom:1em;justify-self:end;max-width:14em}
-.part-list details{border-top:1px solid #0002}
+.part-list details{border-top:1px solid currentColor}
 .part-list summary{display:flex;list-style:none;gap:2em}
 .part-list summary::-webkit-details-marker{display:none}
 .part-list summary:after{content:"+";margin-left:auto}

@@ -1,6 +1,6 @@
 @font-face{font-family:Selecta;font-style:normal;font-weight:500;font-display:swap;src:local("Selecta Medium"),local("Selecta-Medium"),url("https://iiode.com/assets/fonts/Selecta/Selecta-Medium.woff2") format("woff2")}
 *{box-sizing:border-box}
-:root{--paper:#f5f5f2;--ink:#151514;--pad:2.45vw;--top:clamp(68px,5.8vw,115px);--ease:cubic-bezier(.19,.77,.22,1)}
+:root{--paper:#fff;--ink:#000;--pad:2.45vw;--top:clamp(68px,5.8vw,115px);--ease:cubic-bezier(.19,.77,.22,1)}
 body{margin:0;background:var(--paper);font:500 clamp(16px,1.26vw,28px)/1.14 Selecta,"Helvetica Neue",Arial,sans-serif;color:var(--ink);letter-spacing:-.02em}
 h1,h2,p,button,dialog{font:inherit;letter-spacing:inherit;margin:0}
 a,button{font:inherit;color:inherit;letter-spacing:inherit;text-decoration:none;background:none;border:none;padding:0;cursor:pointer;touch-action:manipulation}
@@ -22,21 +22,21 @@ a,button{font:inherit;color:inherit;letter-spacing:inherit;text-decoration:none;
 .insert:is(:hover,:focus-visible) :is(img,video){transform:scale(1.13)}
 .insert video,#lens video{opacity:0}
 .insert video.is-active,#lens video.is-active{opacity:1}
-.insert:after{content:"+";font-size:.3em;color:white;position:absolute;right:.36em;bottom:.17em;line-height:1;opacity:0;transition:opacity .22s;filter:drop-shadow(0 0 6px #111)}
+.insert:after{content:"+";font-size:.3em;color:white;position:absolute;right:.36em;bottom:.17em;line-height:1;opacity:0;transition:opacity .22s;filter:drop-shadow(0 0 6px #000)}
 .insert:is(:hover,:focus-visible):after{opacity:1}
 .evidence{display:grid;grid-template-columns:repeat(3,1fr);gap:3vw;padding-bottom:2em}
 .evidence p{display:flex;align-items:baseline;gap:1.25em;max-width:21em;text-wrap:pretty}
 .evidence span{font-size:.83em}
-.leaf-foot{border-top:1px solid #1616143d;padding-top:.3em}
-#versions{background:#171716;color:white}
-#versions .leaf-foot{border-color:#ffffff66}
+.leaf-foot{border-top:1px solid currentColor;padding-top:.3em}
+#versions{background:#000;color:white}
+#versions .leaf-foot{border-color:currentColor}
 #versions h2{font-size:7.5vw}
 #versions .evidence{font-size:2.7vw;letter-spacing:-.04em}
-footer{align-items:start;flex-wrap:wrap;background:#171716;color:white;padding:3em var(--pad)}
+footer{align-items:start;flex-wrap:wrap;background:#000;color:white;padding:3em var(--pad)}
 footer div{flex-wrap:wrap;gap:.2em 2vw}
 footer p{margin-top:12px}
 html:has(#lens[open]){overflow:hidden}
-#lens{width:100%;height:100dvh;max-height:none;max-width:none;padding:0;inset:0;background:#080807;border:0;color:white}
+#lens{width:100%;height:100dvh;max-height:none;max-width:none;padding:0;inset:0;background:#000;border:0;color:white}
 #lens::backdrop{background:none}
 #lens img,#lens video{object-fit:contain;transition:opacity .25s}
 .lens-top,.lens-bottom{position:absolute;left:0;right:0;padding:1.1em var(--pad);background:linear-gradient(#000b,transparent)}
