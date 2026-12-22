@@ -19,7 +19,7 @@
       for(const b of buttons)b.setAttribute('aria-pressed',String(b===button))
       for(const art of study.querySelectorAll('.line-art')){
         art.hidden=art.dataset.inspect!==index
-        if(!art.hidden)enter(art,button===buttons[0]?-24:24)
+        if(!art.hidden&&!document.querySelector('#linework'))enter(art,button===buttons[0]?-24:24)
       }
       text.textContent=pictures[index].dataset.copy
       enter(text,button===buttons[0]?-8:8)

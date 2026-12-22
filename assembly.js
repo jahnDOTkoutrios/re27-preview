@@ -34,7 +34,7 @@
   function mark(){
     const i=details.findIndex(d=>d.open)
     const located=i>=0&&(bitmap.hidden||value===end)
-    if(cycle){
+    if(cycle||bench){
       if(located)pin.hidden=false
       pin.classList.toggle('is-located',located)
       pin.setAttribute('aria-hidden',String(!located))
@@ -132,8 +132,8 @@
   model.onpointerup=model.onpointercancel=model.onlostpointercapture=()=>{drag=null}
 
   sync()
-  if(cycle){
-    cycle.onclick=()=>{
+  if(cycle||bench){
+    if(cycle)cycle.onclick=()=>{
       const wasPlaying=playing
       control()
       if(wasPlaying||bitmap.hidden||document.hidden||reviewing)return
@@ -163,7 +163,7 @@
     reduce.addEventListener?.('change',()=>{finish();schedule()})
   }
 
-  // Only the pinned, desktop Darkroom sequence follows native page movement.
+  // Only a pinned desktop sequence follows native page movement.
   // Manual input takes ownership until the visitor leaves this page.
   function follow(){
     pending=0
