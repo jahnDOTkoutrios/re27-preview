@@ -1,4 +1,4 @@
-/* Full Frame IV through VI. A dark diffuse surface works over black,
+/* Full Frame IV onwards. A dark diffuse surface works over black,
    stills and panels. Live film optics replace it only where a reel overlaps. */
 /* Preserve the film and dock centre when a dialog locks page scrolling. */
 html{scrollbar-gutter:stable}
@@ -40,6 +40,17 @@ html{scrollbar-gutter:stable}
     from{opacity:0;transform:translateY(clamp(12px,.36em,22px))}
     to{opacity:1;transform:none}
   }
+  /* The two words arrive together. Match the travel, even though their
+     widths differ. The final positions still come from the cover grid. */
+  :is(.frame-six,.frame-seven) .cover h1 span{
+    --word-travel:clamp(16px,2.3vw,36px);--inset-x:var(--word-travel);
+    animation:wordmark-outward 1.04s .08s cubic-bezier(.21,.66,.24,1) backwards
+  }
+  :is(.frame-six,.frame-seven) .cover h1 span+span{--inset-x:calc(-1 * var(--word-travel));animation-delay:.08s}
+  @keyframes wordmark-outward{
+    from{opacity:0;transform:translateX(var(--inset-x))}
+    to{opacity:1;transform:none}
+  }
 }
 .frame-tour nav.dock{
   padding:0;gap:0;max-width:calc(100% - 16px);background:none;
@@ -78,10 +89,7 @@ html{scrollbar-gutter:stable}
   margin:0;height:100%;border-radius:inherit;touch-action:manipulation;
   font:inherit;color:inherit;flex:none
 }
-.frame-tour nav.dock .nav-pair .chapter-label{padding:0 var(--inset) 0 .96em}
-.frame-tour nav.dock .nav-pair .chapter-label:before{
-  content:"";position:absolute;left:3px;width:1px;height:1.02em;background:#fff3
-}
+.frame-tour nav.dock .nav-pair .chapter-label{padding:0 var(--inset) 0 .35em}
 .frame-tour:has(#menu[data-rail=wave][open]:is(:not(.leaving),.into-card)) .nav-pair [data-glass]{width:var(--key)}
 @media(max-width:350px){
   .frame-tour nav.dock{--inset:.86em}
@@ -228,7 +236,7 @@ html{scrollbar-gutter:stable}
     opacity:0;transition:opacity .32s var(--rail-ease)
   }
   .frame-tour #menu[data-rail] nav a:hover:after,.frame-tour .dock :is(.menu-key,.chapter-label):not(.has-film-glass):hover:after{opacity:1}
-  .frame-tour .dock .nav-pair:has(.has-film-glass) button:after{content:none}
+  .frame-tour .dock .nav-pair button:after{content:none}
   .frame-tour #menu[data-rail] nav a:hover,.frame-tour #menu[data-rail] .dismiss:hover,
   .frame-tour .dock>:is(.menu-key,.chapter-label):not(.has-film-glass):hover,
   .frame-tour .dock .tour-index button:hover{
@@ -254,6 +262,32 @@ html{scrollbar-gutter:stable}
 }
 @media(hover:hover){
   .frame-tour nav.dock a.reserve:hover:after{opacity:.72}
+}
+/* VI and VII share a single reflection across the icon and title. Let the
+   film light the bevel. The softer spot also works on the black chapters. */
+:is(.frame-six,.frame-seven) :is(.nav-pair [data-glass],.learn){overflow:clip}
+:is(.frame-six,.frame-seven) nav.dock a.reserve:after,
+:is(.frame-six,.frame-seven) .versions a.reserve:after{
+  opacity:.72;z-index:-1;box-shadow:none;
+  background:radial-gradient(ellipse 80px 42px at 50% 20%,#fff9,transparent);
+  transition:opacity .34s var(--rail-ease)
+}
+@media(hover:hover){
+  :is(.frame-six,.frame-seven) nav.dock a.reserve:hover:after,
+  :is(.frame-six,.frame-seven) .versions a.reserve:hover:after{opacity:0}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference) and (prefers-reduced-transparency:no-preference){
+  .frame-tour .nav-pair [data-glass]:after,
+  :is(.frame-six,.frame-seven) .learn:after{
+    content:"";position:absolute;inset:0 auto 0 -64px;width:128px;pointer-events:none;
+    translate:var(--ray,64px) 0;opacity:0;box-shadow:none;border-radius:0;
+    background:radial-gradient(ellipse 52px 2px at 50% 0,#fffa,transparent),
+      radial-gradient(ellipse 64px 49px at 50% 28%,#fff3,transparent);
+    transition:translate .2s var(--rail-ease),opacity .38s ease-out
+  }
+  .frame-tour .nav-pair:hover [data-glass]:after,
+  :is(.frame-six,.frame-seven) .learn:hover:after{opacity:.88;transition-duration:.2s,.22s}
+  .frame-tour .nav-pair:hover .has-film-glass:after{opacity:.52}
 }
 .frame-tour nav.dock a.reserve:active{scale:.965}
 .frame-tour #menu[data-rail] :is(a,.dismiss):active{scale:.955}
@@ -307,13 +341,13 @@ html{scrollbar-gutter:stable}
   }
   @media(prefers-reduced-motion:no-preference){
     .frame-tour .dock.keys-fit>:not(.tour-index){
-      clip-path:inset(0 round 99px);
+      clip-path:inset(var(--key-bleed,0px) round var(--key-radius,99px));
       transition:opacity .1s .145s,transform .34s var(--rail-ease) .18s,
         clip-path .34s var(--rail-ease) .18s,color .17s .27s,background-color .24s .18s,
         scale .24s var(--ease),padding .46s var(--ease),margin .46s var(--ease)
     }
     .frame-tour .dock.show-parts>:not(.tour-index){
-      color:transparent;clip-path:inset(0 calc(50% - var(--key) / 2) round 99px);
+      color:transparent;clip-path:inset(0 calc(50% - var(--key) / 2) round var(--key-radius,99px));
       transition:color .085s,background-color .19s,opacity .1s .145s,
         transform .24s var(--rail-ease),clip-path .21s .035s var(--rail-ease)
     }
@@ -634,4 +668,39 @@ html{scrollbar-gutter:stable}
 }
 @media(prefers-reduced-motion:reduce){
   #studio :is(nav a,nav a:after,.studio-files a:after,.studio-email:after),.frame-tour #sections a{transition:none}
+}
+
+/* The studio pages group related items with space and type. */
+:is(.frame-six,.frame-seven) #studio,
+:is(.frame-six,.frame-seven) #studio .studio-line{border:0}
+:is(.frame-six,.frame-seven) #studio :is(.studio-files a,.studio-email):after,
+:is(.frame-six,.frame-seven) #studio .panel-bar:before{content:none}
+
+/* End on the lamp. Use the same margins as the opening words, keeping
+   both lines clear of the flower and its pool of light. */
+.frame-tour footer#finale{
+  display:block;padding:0;margin:0;border:0;isolation:isolate
+}
+#finale .sign-off{
+  position:absolute;inset:0 var(--pad);z-index:2;pointer-events:none;
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:clamp(20px,2.28vw,40px);line-height:1.12
+}
+#finale .sign-off h2,#finale .sign-off p{
+  margin:0;padding:0;font:inherit;letter-spacing:0;max-width:38%;text-wrap:balance
+}
+#finale .sign-off p{text-align:right}
+@media(max-aspect-ratio:6/5),(max-width:820px){
+  #finale .sign-off{
+    top:37%;bottom:auto;translate:0 -50%;flex-direction:column;
+    gap:.25em;font-size:clamp(17px,4.85vw,28px)
+  }
+  #finale .sign-off h2,#finale .sign-off p{max-width:100%;text-align:center}
+}
+@media(prefers-reduced-motion:no-preference){
+  #finale .sign-off.waiting.entered{animation:none}
+  #finale .sign-off{
+    opacity:1;transition:opacity .88s cubic-bezier(.22,.61,.29,1) .16s
+  }
+  #finale.unlit .sign-off{opacity:0;transition:none}
 }

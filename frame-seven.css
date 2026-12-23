@@ -1,0 +1,54 @@
+/* Full Frame VII. The reference corner is just under a third of the
+   control height. Keep the glass, the moving masks and the hit areas in step. */
+.frame-seven{
+  --key-radius:15px;--key-bleed:-8px;
+  --cast:0 1px 5px #0005,0 0 2px #0002;
+  --lip:inset 0 1px 1.5px #ffffff21,inset 0 -1px 1px #ffffff12,var(--cast)
+}
+@media not (prefers-reduced-transparency:reduce){
+  .frame-seven{
+    --smoke:linear-gradient(180deg,#ffffff06,#ffffff19),rgb(34 34 34 / .78);
+    --opal:linear-gradient(180deg,#ffffff70,#ffffff21),rgb(255 255 255 / .86);
+    --opal-rim:inset 0 1px 1.5px #fffa,inset 0 -1px 1px #0002
+  }
+}
+.frame-seven .dock>:not(.tour-index),
+.frame-seven #menu[data-rail] :is(nav a,.dismiss),
+.frame-seven .tour-index :is(button,i),
+.frame-seven :is(.learn,.choice,.versions .reserve){
+  border-radius:var(--key-radius)
+}
+.frame-seven .dock [data-glass].has-film-glass,
+.frame-seven .reel .splice,
+.frame-seven .reel .splice.has-film-glass{
+  box-shadow:var(--cast)
+}
+.frame-seven nav.dock a.reserve,.frame-seven .versions .reserve{
+  box-shadow:var(--opal-rim),var(--cast)
+}
+.frame-seven .panel-bar .dismiss,.frame-seven #inspection .dismiss,
+.frame-seven #rev-drawer #rev-close,.frame-seven #sections a{border-radius:14px}
+.frame-seven #sections{border-radius:21px}
+.frame-seven #menu[data-rail=index] .menu-inner{border-radius:23px}
+
+/* Subtract the inset from the outer corner so nested rims are concentric. */
+.frame-seven .learn i{border-radius:calc(var(--key-radius) - 5px)}
+.frame-seven .choice button,.frame-seven .choice.tracked:before{
+  border-radius:calc(var(--key-radius) - 4px)
+}
+.frame-seven .page-body .studio-sheet{border-radius:11px}
+.frame-seven .drawing-pager{border-radius:16px}
+.frame-seven .drawing-pager button{border-radius:13px}
+.frame-seven .reel .splice{
+  border-radius:11px;--seed-radius:4.5px;--open-radius:16px
+}
+.frame-seven .splice button{border-radius:11px}
+
+/* Translate a rounded aperture between neighbours without painting the gaps.
+   Only the markers inside the film and drawing controls stay circular. */
+@media(min-height:568px){
+  .frame-seven .dock .tour-index button:before{
+    clip-path:inset(0 calc(-100% * var(--side)) 0 calc(100% * var(--side)) round var(--key-radius))
+  }
+  .frame-seven .dock .tour-index button span+span{border-radius:11px}
+}

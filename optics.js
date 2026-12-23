@@ -3,6 +3,7 @@
   const menu=document.querySelector('#menu .menu-inner')
   const split=menu.closest('[data-rail]')
   const quiet=matchMedia('(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce)')
+  const pair=document.querySelector('.nav-pair')
   const selector='.dock,.learn,.more-info,.splice,.choice,.figure-switch,.wire-view,.menu-inner,.tour-index button,.panel-bar button,.reserve'
   function light(el,event){
     const r=el.getBoundingClientRect()
@@ -16,6 +17,9 @@
     const el=event.target.closest(selector)
     if(!el||menu.contains(el)||el.matches('.dismiss'))return
     if(split&&el.matches('.dock,.has-film-glass'))return
+    // The continuous hover already supplies the light on these surfaces.
+    // A second flash on pointerdown would only appear as the dialog opens.
+    if(pair&&el.matches('.learn,.reserve'))return
     light(el,event.type==='keydown'?null:event)
     el.classList.remove('lit')
     void el.offsetWidth
@@ -24,11 +28,23 @@
   document.addEventListener('pointerdown',e=>{if(e.button===0&&e.isPrimary)reflect(e)},{passive:true})
   document.addEventListener('keydown',e=>{if(!e.repeat&&['Enter',' '].includes(e.key))reflect(e)})
   document.addEventListener('animationend',e=>{if(e.animationName==='illuminate')e.target.classList.remove('lit')})
-  // The split menu reflects within each key. Never light the gaps, or
-  // draw a second highlight over a face already rendered by the shader.
+  // Measure the joined surface once per pointer event. Crossing from the
+  // icon to the title should not restart the reflection at a new origin.
   if(split){
+    const keys=pair?'#menu nav a':'#menu nav a,.dock .menu-key,.dock .chapter-label,.dock .reserve'
+    if(pair){
+      const lens=pair.querySelector('[data-glass]')
+      for(const key of [pair,...document.querySelectorAll('.learn')]){
+        const face=key===pair?lens:key
+        const track=e=>{
+          if(quiet.matches||e.pointerType==='touch')return
+          face.style.setProperty('--ray',(e.clientX-key.getBoundingClientRect().left)+'px')
+        }
+        for(const type of ['pointerenter','pointermove'])key.addEventListener(type,track,{passive:true})
+      }
+    }
     document.addEventListener('pointermove',e=>{
-      const key=e.target.closest('#menu nav a,.dock .menu-key,.dock .chapter-label,.dock .reserve')
+      const key=e.target.closest(keys)
       if(!key||quiet.matches||key.classList.contains('has-film-glass'))return
       key.style.setProperty('--ray',(e.clientX-key.getBoundingClientRect().left)+'px')
     },{passive:true})

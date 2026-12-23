@@ -1,7 +1,9 @@
-// Full Frame IV through VI. Share one small WebGL drawing buffer across the separated
+// Full Frame IV onwards. Share one small WebGL drawing buffer across the separated
 // surfaces. Only the pixels behind them and the light above them enter the GPU.
 ;(() => {
   const controls=[...document.querySelectorAll('[data-glass]')]
+  const joined=controls.some(el=>el.dataset?.glass==='pair')
+  const graphite=document.body.classList.contains('frame-seven')
   const loupe=controls.find(el=>el.dataset?.glass==='loupe')
   const reels=[...document.querySelectorAll('main .reel')]
   if(!controls.length||!reels.length||!window.createGlassOptics?.prepare)return
@@ -15,6 +17,7 @@
   const faces=new Map()
   const watching=new Map()
   const target=[0,0,0,0],hand=target.slice()
+  const response=joined?[48,48,98,80]:[64,64,135,59]
   const sizes=typeof ResizeObserver==='function'&&new ResizeObserver(wake)
   // The film controller can switch two already loaded posters on a swipe
   // without firing any playback events, for instance with reduced motion.
@@ -137,9 +140,11 @@
   // refraction. The shader samples three patches above each rim.
   function smoked(){
     const {gl,U}=gpu
-    gl.uniform4f(U.glass,.51,.48,.29,.73)
-    gl.uniform4f(U.finish,0,0,.10,0)
-    gl.uniform4f(U.profile,0,0,0,0)
+    // VII softens the rim with the existing graphite profile. A trace of
+    // white keeps the dark surface visible even over a nearly black frame.
+    gl.uniform4f(U.glass,graphite ? .59 : .51,.48,.29,graphite ? .77 : .73)
+    gl.uniform4f(U.finish,0,graphite ? .055 : 0,.10,0)
+    gl.uniform4f(U.profile,graphite ? .45 : 0,0,0,0)
     gl.uniform1f(U.spread,0)
     gl.uniform1f(U.opacity,1)
   }
@@ -194,7 +199,10 @@
       }else if(white)opal()
       gl.uniform2f(U.offset,cx*zoom,cy*zoom)
       gl.uniform4f(U.box,x,mid,r.width,r.height)
-      gl.uniform4f(U.hand,hand[0]-r.left,hand[1]-r.top,hand[2],hand[3])
+      // Keep the white key independent of its neighbour. Its highlight
+      // recedes on hover to reveal the refracted film underneath.
+      if(joined&&white)gl.uniform4f(U.hand,0,0,0,0)
+      else gl.uniform4f(U.hand,hand[0]-r.left,hand[1]-r.top,hand[2],hand[3])
       gl.uniform1f(U.radius,radius)
       gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
       if(white||el===loupe)smoked()
@@ -258,7 +266,7 @@
       const delta=target[i]-hand[i]
       if(Math.abs(delta)<.001||reduced.matches)hand[i]=target[i]
       else{
-        hand[i]+=delta*(1-Math.exp(-dt/[64,64,135,59][i]))
+        hand[i]+=delta*(1-Math.exp(-dt/response[i]))
         wake()
       }
     }
@@ -282,14 +290,16 @@
     if(!hand[2]){hand[0]=e.clientX;hand[1]=e.clientY}
     target[0]=e.clientX;target[1]=e.clientY
     target[2]=exit?0:1
-    target[3]=exit?0:e.buttons&1
+    target[3]=exit?0:(e.buttons&1)*(joined ? .18 : 1)
     wake()
   }
   for(const el of controls){
     if(sizes)sizes.observe(el)
     // The joined lens sits behind two separate buttons. Follow the pointer
     // across the pair without a second edge reflection between them.
+    if(joined&&el.dataset?.glass==='opal')continue
     const target=el.dataset?.glass==='pair'?el.parentElement:el
+    if(joined)on(target,'pointerenter',pointer)
     for(const event of ['pointermove','pointerdown','pointerup','pointerleave','pointercancel'])on(target,event,pointer)
   }
   for(const shot of document.querySelectorAll('main .reel .shot'))cuts.observe(shot,{attributeFilter:['hidden']})

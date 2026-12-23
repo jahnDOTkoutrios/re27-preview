@@ -8,7 +8,9 @@
   const photos=document.querySelector('#preorder')
   const footer=document.querySelector('main footer')
   const film=document.querySelector('#finale')
-  const blocks=[bench,sheet,photos,footer,film]
+  // In VI and VII the final film carries the closing lines itself.
+  const ending=footer===film?[film]:[footer,film]
+  const blocks=[bench,sheet,photos,...ending]
   let height=0,table=0,row=0,extra=0,last=-1,frame=0
   let filmShift=0,flowerY=0,lit
 
@@ -53,7 +55,7 @@
     last=shift
     filmShift=shift-extra
     const sheetStart=.7*height, photoStart=sheetStart+.5*table
-    const values=[shift,shift-sheetStart,shift-photoStart,filmShift,filmShift]
+    const values=[shift,shift-sheetStart,shift-photoStart,...ending.map(()=>filmShift)]
     blocks.forEach((el,i)=>el.style.setProperty('--travel-y',values[i]+'px'))
   }
   function measure(){

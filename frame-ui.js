@@ -224,7 +224,8 @@
   const surfaceEase='cubic-bezier(.19,.82,.18,1)'
   const returnEase='cubic-bezier(.42,0,.24,1)'
   const rest={opacity:1,transform:'none'}
-  const round='inset(0px 0px round 40px)'
+  const keyMask=inset=>'inset(0px '+inset+'px round var(--key-radius,40px))'
+  const round=keyMask(0)
   function sequence(steps,opening){
     const starts=opening?[]:steps.map(({el,fold})=>{
       const style=getComputedStyle(el)
@@ -271,7 +272,7 @@
     const bottom=panel.offsetHeight
     function move(el,dx,dy,time,enter){
       const inset=Math.max(0,(el.offsetWidth-el.offsetHeight)/2)
-      const fold={opacity:0,transform:'translate('+dx+'px,'+dy+'px)',clipPath:'inset(0px '+inset+'px round 40px)'}
+      const fold={opacity:0,transform:'translate('+dx+'px,'+dy+'px)',clipPath:keyMask(inset)}
       const open={...rest,clipPath:round}
       const start=enter ? .23+time : time
       const end=start+(enter ? .56 : .31)
@@ -317,7 +318,7 @@
       const dx=sheet?0:(el.offsetHeight/2-x)*.82
       const dy=sheet?12:(box.height-y-el.offsetHeight/2)*.64
       const fold={opacity:0,transform:'translate('+dx+'px,'+dy+'px) scale('+(sheet?1:.89)+')'}
-      if(!sheet)fold.clipPath='inset(0px '+Math.max(0,(el.offsetWidth-el.offsetHeight)/2)+'px round 40px)'
+      if(!sheet)fold.clipPath=keyMask(Math.max(0,(el.offsetWidth-el.offsetHeight)/2))
       steps.push({el,fold,delay:opening?enter:exit,duration})
     }
     return sequence(steps,opening)

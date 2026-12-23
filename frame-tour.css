@@ -437,7 +437,7 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 /* One interval per shot, with extra room to watch the last film before
    release. Without the spacer the reel retains ordinary playback. */
 @media screen and (min-height:480px) and (prefers-reduced-motion:no-preference){
-  .frame-six .film-track{--last-hold:.8}
+  :is(.frame-six,.frame-seven) .film-track{--last-hold:.8}
   .film-track::after{content:"";display:block;height:calc((var(--shots,3) + var(--last-hold,0)) * 45svh)}
   .frame-tour .film-track>.reel{position:sticky;top:0}
   /* A portrait screen has room to centre the shorter shot above the dock. */
@@ -493,9 +493,9 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   .frame-tour .splice[data-glass] button:last-of-type{--from-x:calc((1 - var(--shots)) * 16px)}
   .frame-tour .reel .splice[data-glass].entered button:not(:first-of-type,:last-of-type) i{animation-delay:.08s}
   @keyframes reel-open{
-    from{opacity:0;clip-path:inset(10px calc(50% - 7px) round 99px)}
+    from{opacity:0;clip-path:inset(10px calc(50% - 7px) round var(--seed-radius,99px))}
     34%{opacity:1}
-    to{clip-path:inset(-5px round 99px)}
+    to{clip-path:inset(-5px round var(--open-radius,99px))}
   }
   @keyframes reel-spread{
     from{opacity:0;transform:translateX(var(--from-x,0px)) scale(.48)}
