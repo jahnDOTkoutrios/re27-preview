@@ -669,6 +669,13 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 }
 #inspection.drawing-gallery .inspection-head .dismiss{min-height:44px}
 .drawing-gallery .inspection-head{padding:0}
+.drawing-gallery :is(#inspection-title,#drawing-caption){display:grid;align-items:start}
+.drawing-gallery :is(#inspection-title,#drawing-caption)>span{grid-area:1/1}
+.drawing-gallery :is(#inspection-title,#drawing-caption)>[aria-hidden=true]{opacity:0}
+@media(prefers-reduced-motion:no-preference){
+  .drawing-gallery :is(#inspection-title,#drawing-caption)>span{transition:opacity .25s ease-out .12s}
+  .drawing-gallery :is(#inspection-title,#drawing-caption)>[aria-hidden=true]{transition:opacity .12s ease-in}
+}
 .drawing-gallery .drawing-stage{
   position:relative;overflow:clip;cursor:grab;touch-action:pan-y pinch-zoom;
   user-select:none;-webkit-user-select:none

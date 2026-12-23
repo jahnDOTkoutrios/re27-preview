@@ -1,3 +1,18 @@
+/* The menu strokes span 14px. Give the combined control the same
+   outer insets as Pre-Order, plus one optical pixel on either side. */
+.frame-six nav.dock .nav-pair .menu-key{
+  --menu-extra:max(1px,var(--inset) + 8px - var(--key) / 2);
+  width:calc(var(--key) + var(--menu-extra));padding-left:var(--menu-extra)
+}
+.frame-six nav.dock .nav-pair .chapter-label{padding-right:calc(var(--inset) + 1px)}
+/* When the lens shrinks to a circle the cross returns to its exact centre. */
+.frame-six:has(#menu[data-rail=wave][open]:not(.leaving)) .menu-key .cross-icon{
+  translate:calc(-1 * var(--menu-extra)) 0
+}
+@media(prefers-reduced-motion:no-preference){
+  .frame-six .nav-pair .menu-key .cross-icon{transition:translate .34s var(--rail-ease)}
+}
+
 /* VI. Text and control move inside the uninterrupted glass lens. */
 .frame-six nav.dock .nav-pair.reading button{
   pointer-events:none;opacity:0;translate:0 -7px
@@ -61,4 +76,14 @@
   .frame-six nav.dock .card-labels.reading .dock-detail[inert]{
     translate:0 4px;transition:opacity .12s ease-in,translate .18s ease-in
   }
+}
+
+/* Allow native scrolling in both axes, without double-tap or pinch zoom.
+   The gallery and assembly still own their horizontal drag gestures. */
+@media(pointer:coarse),(max-width:860px){
+  html:has(>body.frame-six),body.frame-six,.frame-six :is(dialog,.panel-inner,#sections,#versions){
+    touch-action:pan-x pan-y
+  }
+  .frame-six .chapter .reel,.frame-six .drawing-gallery .drawing-stage,
+  .frame-six #exploded .viewport,.frame-six #exploded .bench .viewport .render{touch-action:pan-y}
 }

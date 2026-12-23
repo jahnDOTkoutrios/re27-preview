@@ -6,6 +6,19 @@
   const tabs=[...dialog.querySelectorAll('[data-slide]')]
   const caption=dialog.querySelector('p')
   const title=dialog.querySelector('h2')
+  // Keep the tallest label in layout, so wrapping cannot move the drawing
+  // or the first baseline when switching between short and long captions.
+  function stack(parent,key){
+    const labels=tabs.map(tab=>{
+      const span=document.createElement('span')
+      span.textContent=tab.dataset[key]
+      span.setAttribute('aria-hidden','true')
+      return span
+    })
+    parent.replaceChildren(...labels)
+    return labels
+  }
+  const titles=stack(title,'title'), captions=stack(caption,'copy')
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
   const notify=open=>document.dispatchEvent(new CustomEvent('reviewchange',{detail:{open}}))
   const wrap=n=>(n+tabs.length)%tabs.length
@@ -52,15 +65,12 @@
         {duration:220,easing:ease,fill:'forwards'})
       exit.onfinish=()=>before.remove()
     }else field.replaceChildren(next)
-    title.textContent=tab.dataset.title
-    caption.textContent=tab.dataset.copy
+    for(const row of [titles,captions]){
+      row.forEach((label,i)=>label.setAttribute('aria-hidden',String(i!==part)))
+    }
     if(!reduce.matches){
       next.classList.add('draw')
       if(direction)next.animate([{translate:direction*48+'px 0'},{translate:'0 0'}],{duration:520,easing:ease})
-      for(const label of [caption,title]){
-        label.getAnimations().forEach(a=>a.cancel())
-        label.animate([{opacity:0,translate:'0 7px'},{opacity:1,translate:'0 0'}],{duration:390,easing:ease})
-      }
     }
     playback()
   }

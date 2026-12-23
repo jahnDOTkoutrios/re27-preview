@@ -1,6 +1,15 @@
 // Full Frame VI. Keep one glass lens next to Pre-Order. The current
 // chapter opens its own sheet, with the same URL and focus restoration.
 ;(() => {
+  // WebKit also exposes pinch as a gesture. Leave single-finger panning,
+  // tap targets, and the assembly's own camera controls alone.
+  const mobile=matchMedia('(pointer:coarse), (max-width:860px)')
+  function preventPinch(event){
+    if(mobile.matches&&event.cancelable)event.preventDefault()
+  }
+  for(const type of ['gesturestart','gesturechange']){
+    document.addEventListener(type,preventPinch,{passive:false,capture:true})
+  }
   const pair=document.querySelector('.dock .nav-pair')
   const sources=[...document.querySelectorAll('.chapter .learn,#finale[data-directory] .chapter-card')]
   if(!pair||!sources.length)return
