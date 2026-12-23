@@ -82,6 +82,50 @@
   if(dock){
     index.inert=true
     dock.append(index)
+    if(optional&&typeof MutationObserver!=='undefined'&&typeof ResizeObserver!=='undefined')partLabel()
+  }
+  // Share one glass label between the six keys. Keep the names laid out
+  // at their natural widths so switching parts never reflows the dock.
+  function partLabel(){
+    const label=document.createElement('div')
+    label.className='tour-label'
+    label.setAttribute('aria-hidden','true')
+    const names=stops.map(key=>key.querySelector('span+span'))
+    label.append(...names)
+    index.append(label)
+    let shown=-1,preview=-1,leave
+    function fit(){
+      if(shown<0||!index.offsetWidth)return
+      const key=stops[shown],width=names[shown].offsetWidth
+      const edge=(index.offsetWidth-document.documentElement.clientWidth)/2+8
+      const x=key.offsetLeft+(key.offsetWidth-width)/2
+      label.style.width=width+'px'
+      label.style.transform='translateX('+Math.max(edge,Math.min(index.offsetWidth-edge-width,x))+'px)'
+    }
+    function show(next){
+      if(next===shown)return
+      names[shown]?.classList.toggle('current',false)
+      names[next]?.classList.toggle('current',true)
+      label.classList.toggle('glide',shown>=0&&next>=0)
+      label.classList.toggle('visible',next>=0)
+      shown=next
+      fit()
+    }
+    function update(){
+      clearTimeout(leave)
+      const last=preview
+      preview=stops.findIndex(key=>key.classList.contains('previewing'))
+      // Bridge the narrow gaps between targets without jumping back to
+      // the scroll position while the pointer crosses to the next key.
+      if(preview<0&&last>=0&&shown!==active&&!reduce.matches){
+        leave=setTimeout(()=>show(active),65)
+      }else show(preview<0?active:preview)
+    }
+    const changes=new MutationObserver(update)
+    for(const key of stops)changes.observe(key,{attributeFilter:['class','aria-current']})
+    const sizes=new ResizeObserver(fit)
+    for(const el of [index,...names])sizes.observe(el)
+    addEventListener('resize',fit)
   }
   function partsMode(show){
     if(!dock||index.inert===!show)return

@@ -5,9 +5,18 @@
   width:calc(var(--key) + var(--menu-extra));padding-left:var(--menu-extra)
 }
 .frame-six nav.dock .nav-pair .chapter-label{padding-right:calc(var(--inset) + 1px)}
+.frame-six nav.dock .nav-pair.menu-right .chapter-label{
+  padding-inline:calc(var(--inset) + 1px) calc((var(--key) - 16px) / 2 + 1px)
+}
+.frame-six nav.dock .nav-pair.menu-right .chapter-label:before{left:auto;right:0}
+.frame-six nav.dock .nav-pair.menu-right .menu-key{padding-inline:0 var(--menu-extra)}
+.frame-six .nav-pair.menu-right [data-glass]{left:auto;right:0}
 /* When the lens shrinks to a circle the cross returns to its exact centre. */
 .frame-six:has(#menu[data-rail=wave][open]:not(.leaving)) .menu-key .cross-icon{
   translate:calc(-1 * var(--menu-extra)) 0
+}
+.frame-six:has(#menu[data-rail=wave][open]:not(.leaving)) .menu-right .menu-key .cross-icon{
+  translate:var(--menu-extra) 0
 }
 @media(prefers-reduced-motion:no-preference){
   .frame-six .nav-pair .menu-key .cross-icon{transition:translate .34s var(--rail-ease)}

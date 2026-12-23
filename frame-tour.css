@@ -437,8 +437,10 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 /* Keep section anchors aligned while the lit bulb gives way to the
    drawings, product photographs and footer. */
 @media screen and (prefers-reduced-motion:no-preference){
-  .frame-tour #exploded[data-return].guided .bench,
-  .frame-tour #exploded[data-return].guided ~ :is(#specifications,#preorder,footer,#finale){
+  /* Only the earlier, paced tours move the following sections. The VI
+     content stays on the document surface under Safari's toolbars. */
+  .frame-tour #exploded[data-return]:not([data-overview]).guided .bench,
+  .frame-tour #exploded[data-return]:not([data-overview]).guided ~ :is(#specifications,#preorder,footer,#finale){
     translate:0 var(--travel-y,0px)
   }
   .frame-tour #exploded[data-return].guided ~ :is(#specifications,#preorder){
@@ -451,6 +453,7 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 }
 /* A standalone product row leads to the footer. The flower is the last frame. */
 .frame-tour #preorder.coda{display:block;padding:0;background:#000}
+.frame-six #specifications .register:last-child{padding-bottom:clamp(42px,6vw,84px)}
 .frame-tour #versions{
   --gutter:clamp(12px,1.4vw,36px);display:grid;
   grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,.8vw,18px);
@@ -553,11 +556,11 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 /* Keep the sticky dock and chapter overlays out of Safari's edge colour
    sampling. Neither edge participates in layout, hit testing or scrolling. */
 @supports (-webkit-touch-callout:none){
-  html:has(.frame-tour .coda)::before,html:has(.frame-tour .coda)::after{
+  html:has(.frame-tour:not(.frame-six) .coda)::before,html:has(.frame-tour .coda)::after{
     content:"";position:fixed;inset-inline:0;height:6px;z-index:999;
     background:transparent;pointer-events:none
   }
-  html:has(.frame-tour .coda)::before{top:-2px}
+  html:has(.frame-tour:not(.frame-six) .coda)::before{top:-2px}
   html:has(.frame-tour .coda)::after{bottom:-2px}
 }
 /* In IV the progress indicator belongs to its own film. Clip preserves
@@ -585,7 +588,8 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   }
 }
 @media screen and (max-width:740px) and (prefers-reduced-motion:no-preference){
-  .frame-tour:has(.coda) #specifications .register h3{
+  .frame-six #specifications .register h3{padding-block:14px}
+  .frame-tour:not(.frame-six):has(.coda) #specifications .register h3{
     /* Counter the sheet's scroll offset so the heading stays at the screen edge. */
     position:sticky;top:calc(0px - var(--travel-y,0px));background:#000;z-index:1;
     padding-block:max(14px,env(safe-area-inset-top)) 14px

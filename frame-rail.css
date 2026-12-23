@@ -353,6 +353,26 @@ html{scrollbar-gutter:stable}
   /* VI keeps the same glass and white type throughout the handoff. */
   .frame-six .dock .tour-index button:before{content:none}
   .frame-six .dock .tour-index button span:first-child{mix-blend-mode:normal}
+  .frame-six .tour-label{
+    position:absolute;bottom:calc(100% + 12px);left:0;pointer-events:none;
+    font-size:var(--fact-size);height:calc(1.15em + 18px);border-radius:99px;
+    background:var(--smoke);box-shadow:var(--lip);color:white;
+    -webkit-backdrop-filter:var(--diffusion);backdrop-filter:var(--diffusion);
+    overflow:hidden;opacity:0
+  }
+  .frame-six .tour-label span{
+    position:absolute;top:0;left:50%;translate:-50% 0;padding:9px 14px;
+    width:max-content;white-space:nowrap;opacity:0
+  }
+  .frame-six .tour-label.visible,.frame-six .tour-label span.current{opacity:1}
+  @media(prefers-reduced-motion:no-preference){
+    .frame-six .tour-label{transition:opacity .16s ease-out}
+    .frame-six .tour-label.glide{
+      transition:transform .35s var(--rail-ease),width .32s var(--rail-ease),opacity .16s ease-out
+    }
+    .frame-six .tour-label span{transition:opacity .1s ease-out}
+    .frame-six .tour-label span.current{transition:opacity .16s ease-out .075s}
+  }
   .frame-tour .dock .tour-index button span+span{
     position:absolute;bottom:calc(100% + 12px);left:50%;translate:-50% 5px;
     padding:9px 14px;border-radius:24px;color:#fff;font-size:var(--fact-size);

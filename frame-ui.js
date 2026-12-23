@@ -37,11 +37,18 @@
   if(!split&&names.length)targets.push([q('#menu a.reserve'),q('#preorder')])
   // Study links use the same navigation and destinations as the main page.
   const layout=split&&new URLSearchParams(location.search).get('menu')
+  // Opt-in study only. Keep keyboard order and the close target aligned
+  // with the mirrored icon, even when the section title changes width.
+  const menuRight=layout==='right'&&dock.querySelector('.nav-pair')
+  if(menuRight){
+    menuRight.classList.add('menu-right')
+    chapter.after(menuRight.querySelector('.menu-key'))
+  }
   // Keep the visible cross and its hit target on the original menu key.
   let middleClose
   function anchorMenu(){
     const key=dock.querySelector('.menu-key').getBoundingClientRect()
-    menu.style.setProperty('--anchor',key.left+'px')
+    menu.style.setProperty('--anchor',(menuRight?key.right-key.height:key.left)+'px')
     if(middleClose&&menu.open)menu.style.setProperty('--leading',middleClose.offsetLeft+'px')
   }
   const nativePicker=sections&&typeof sections.hidePopover==='function'
@@ -207,6 +214,7 @@
   // turn. A quick swipe can bring the entire table on screen in one tick.
   const columns=all('.frame-six #specifications .register > div')
   if(columns.length&&!reduce.matches){
+    // Let the complete row pass behind the top edge before resetting it.
     const tables=new IntersectionObserver(entries=>{
       for(const {target,isIntersecting,boundingClientRect,rootBounds} of entries){
         // Retain the last exit edge on re-entry. Moving outward when
@@ -214,7 +222,7 @@
         if(!isIntersecting)target.classList.toggle('from-top',boundingClientRect.top<(rootBounds?.top??0))
         target.classList.toggle('in-view',isIntersecting)
       }
-    },{rootMargin:'-36px 0px -52px'})
+    },{rootMargin:'48px 0px -52px'})
     function observeRows(rows){
       rows.forEach((row,i)=>{
         row.style.setProperty('--row',i)
@@ -226,7 +234,6 @@
     for(const column of [...columns,...all('.frame-six #specifications .sheet-notes > div')]){
       observeRows(column.querySelectorAll('h3,dl>div,p,address'))
     }
-    observeRows(all('.frame-six #specifications > p'))
   }
   for(const el of all('[data-enter],[data-grow],.splice,.figure-switch,.scrub,.wire-view,.part-list,.spec-figures,.register')){
     if(el===columns[0]?.parentElement)continue
