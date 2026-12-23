@@ -10,9 +10,10 @@
   const film=document.querySelector('#finale')
   // In VI and VII the final film carries the closing lines itself.
   const ending=footer===film?[film]:[footer,film]
+  const signOff=footer===film?film.querySelector('.sign-off'):null
   const blocks=[bench,sheet,photos,...ending]
   let height=0,table=0,row=0,extra=0,last=-1,frame=0
-  let filmShift=0,flowerY=0,lit
+  let filmShift=0,flowerY=0,lit,closingProgress=-1
 
   // Distance to give back to the page at each point in the scroll.
   // Start at rest, move at 2/3 speed through the drawings and figures,
@@ -35,6 +36,19 @@
     const {top,bottom}=film.getBoundingClientRect()
     const span=Math.min(innerHeight,bottom-top)
     const correction=shift-extra-filmShift
+    if(signOff){
+      // Track the words themselves, since portrait and very wide films
+      // place them at different points in the viewport. Finish just
+      // before they reach the middle so they settle at the page end.
+      const rect=signOff.getBoundingClientRect()
+      const centre=(rect.top+rect.bottom)/2+correction
+      const t=Math.max(0,Math.min(1,(.96*innerHeight-centre)/(.4*innerHeight)))
+      const progress=t*t*(3-2*t)
+      if(progress!==closingProgress){
+        closingProgress=progress
+        signOff.style.setProperty('--closing-progress',progress.toFixed(4))
+      }
+    }
     const remaining=Math.min(top,bottom-innerHeight)+correction
     const p=extra&&span>0 ? Math.min(1,Math.max(0,remaining/span)) : 0
     const y=-.12*span*p*p
