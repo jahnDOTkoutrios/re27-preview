@@ -28,7 +28,7 @@
     preparing=true
     for(let i=0;i<5;i+=(continuous&&!reduce.matches ? .5 : 1)){
       const image=new Image()
-      image.decoding='async'
+      image.decoding=continuous?'sync':'async'
       image.onload=()=>{
         seated.set(i,image)
         if(closing(i))arrived(i,image)
@@ -62,6 +62,7 @@
   function load(i){
     if(memory.has(i))return memory.get(i)
     const image=new Image()
+    if(continuous)image.decoding='sync'
     memory.set(i,image)
     image.onload=()=>arrived(i,image)
     image.onerror=()=>{if(memory.get(i)===image&&(i===end||i===0))fallback()}
@@ -325,7 +326,7 @@
   }
   // Ask for the next few WebP decodes before the scroll needs their pixels.
   // Do not hold a second collection of full-size bitmaps in memory.
-  let canvas,ctx,lastPose=-1,handoff,painted,paintedImage
+  let canvas,ctx,lastPose=-1,handoff,painted,paintedImage,retryImage
   let ahead=new Set()
   function prepareAhead(pose){
     if(lastPose===pose)return
@@ -374,10 +375,24 @@
     if(shades.length)resetShading(false)
     // Each Cycles pose has the same vertical gate. The new renders trim
     // transparent side margins, so centre them at native pixel scale.
-    ctx.globalCompositeOperation='source-over'
+    // Replace the entire transparent gate in one draw. Clearing it first
+    // can expose black if the decoder drops a frame under memory pressure.
+    ctx.globalCompositeOperation='copy'
     ctx.globalAlpha=1
-    ctx.clearRect(0,0,canvas.width,canvas.height)
-    ctx.drawImage(img,(canvas.width-img.naturalWidth)/2,0)
+    try{
+      ctx.drawImage(img,(canvas.width-img.naturalWidth)/2,0)
+    }catch(error){
+      if(error.name!=='InvalidStateError')throw error
+      // Keep the last pose until the requested pixels become drawable.
+      if(img!==retryImage){
+        retryImage=img
+        img.decode?.().then(()=>{
+          if(retryImage===img&&position>0&&position<end&&sample(position)===pose&&!bitmap.hidden)drawPose(position)
+        },()=>{})
+      }
+      return !canvas.hidden
+    }
+    retryImage=null
     paintedImage=img
     painted=frame
     if(canvas.hidden)canvas.hidden=false

@@ -1,5 +1,9 @@
 /* Keep the same image and right-hand measure as the edition sheet. */
-.frame-six #order{--order-gap:21px;--order-pad:clamp(22px,3.5vw,44px);overflow-y:auto;overflow-anchor:none;overscroll-behavior:none}
+.frame-six #order{--order-gap:21px;--order-pad:clamp(22px,3.5vw,44px);overflow:hidden;overscroll-behavior:none}
+.frame-six #order .panel-inner{
+  position:static;height:100%;min-height:0;overflow-y:auto;overflow-anchor:none;
+  scrollbar-width:none;overscroll-behavior:none;align-content:start
+}
 #order .order-options{font-size:clamp(14px,1.2vw,16px);line-height:1.3}
 #order .order-options .order-intro{margin:0 0 var(--order-gap);text-wrap:pretty}
 #order .order-field{position:relative;min-height:52px;margin-bottom:9px}
@@ -67,10 +71,10 @@
   #order [role=combobox]:hover{background-color:#ffffff1a}
   #order .order-toggle:hover{color:#fffc}
 }
-@media(min-width:601px){
+@media(min-width:681px){
   .frame-six #order{
     --sheet-height:min(clamp(560px,63vw,630px),100dvh - 72px);
-    height:var(--sheet-height);overflow:hidden;--photo-width:46%
+    height:var(--sheet-height);--photo-width:46%
   }
   /* Anchor the image to the dialog outside the scrolling grid. Wheel
      gestures over the photo still reach the full-width scroll surface. */
@@ -78,8 +82,6 @@
     position:absolute;inset:0 auto 0 0;width:var(--photo-width);height:100%;pointer-events:none
   }
   .frame-six #order .panel-inner{
-    position:static;height:100%;min-height:0;overflow-y:auto;overflow-anchor:none;
-    scrollbar-width:none;overscroll-behavior:none;align-content:start;
     grid-template-columns:var(--photo-width) minmax(0,1fr);
     grid-template-rows:max(60px,(var(--sheet-height) - 460px) / 2) max-content max-content minmax(26px,1fr)
   }
@@ -88,22 +90,34 @@
   /* Keep the whole scroll path clear of the sticky close target. */
   .frame-six #order .versions>.order-options,.frame-six #order h2{margin-right:76px}
 }
-@media(min-width:601px) and (max-width:880px),(max-width:440px){
+@media(min-width:681px) and (max-width:880px),(max-width:440px){
   #order [role=combobox] span:first-child{
     width:1px;height:1px;overflow:hidden;clip-path:inset(50%)
   }
   #order [role=combobox]{justify-content:flex-start;text-align:left}
 }
-@media(max-width:600px){
+@media(max-width:680px){
   .frame-six #order{
     --order-pad:20px;--order-gap:14px;
     height:calc(100dvh - max(12dvh,env(safe-area-inset-top) + 24px));max-height:none
   }
-  .frame-six #order .panel-inner{grid-template-rows:auto auto auto}
-  .frame-six #order .edition-pictures{height:clamp(210px,74vw,460px)}
+  /* The dialog anchors Checkout. Only the grid above its safe area scrolls. */
+  .frame-six #order{
+    --action-height:50px;--action-bottom:max(16px,env(safe-area-inset-bottom))
+  }
+  .frame-six #order .panel-inner{
+    height:calc(100% - var(--action-height) - var(--action-bottom) - 12px);
+    grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;padding-bottom:8px
+  }
+  .frame-six #order .order-options .reserve{
+    position:absolute;inset:auto var(--order-pad) var(--action-bottom);
+    height:var(--action-height);width:auto;margin:0;font-size:16px
+  }
+  .frame-six #order .versions>.order-options{grid-area:3/1}
+  .frame-six #order .edition-pictures{grid-area:1/1;height:clamp(210px,74vw,460px)}
   .frame-six #order .edition-pictures img{object-fit:cover;object-position:50% 52%}
   .frame-six #order .edition-pictures img:nth-child(3){object-position:50% 58%}
-  .frame-six #order h2{font-size:28px;margin-top:22px}
+  .frame-six #order h2{grid-area:2/1;font-size:28px;margin-top:22px}
   #order .order-options .order-intro{font-size:17px}
   #order .order-field{min-height:46px;font-size:16px}
 }

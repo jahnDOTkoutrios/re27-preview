@@ -21,15 +21,15 @@
         if(reel.playing!==v)return v.pause()
         cancelRecovery(reel)
         reel.blocked=false
+        // Some mobile decoders signal playing while the poster stays still.
+        // Require the clock to move before considering startup successful.
+        if(freeFilms&&Math.abs(v.currentTime-reel.startAt)<.08)recover(reel,v,true,3200)
         v.classList.remove('unavailable')
         v.classList.add('loaded')
         dissolve(reel)
         if(freeFilms&&!save&&!reduce.matches&&videos.length>1){
           const following=videos[(i+1)%videos.length]
-          if(!following.src){
-            following.preload='auto'
-            attach(following)
-          }
+          if(!following.src)attach(following)
         }
       }
       v.onerror=()=>{
@@ -45,6 +45,7 @@
         v.onpause=()=>{if(v.paused&&!v.ended)recover(reel,v,false,220)}
         v.ontimeupdate=()=>{
           if(reel.playing!==v||v.paused||v.readyState<3)return
+          if(reel.timer&&Math.abs(v.currentTime-reel.watchedAt)>.08)cancelRecovery(reel)
           if(reel.retried&&Math.abs(v.currentTime-reel.retryAt)>.5)reel.retried=false
         }
       }
@@ -55,7 +56,7 @@
         if(i!==reel.i)choose(reel,i)
         else if(enabled){
           reel.hold=!reel.blocked&&!reel.hold
-          reel.blocked=false
+          unblock(reel)
           layout()
         }
       }
@@ -193,9 +194,20 @@
     reel.tick=requestAnimationFrame(()=>draw(reel))
   }
   function attach(v){
+    if(freeFilms){
+      v.playsInline=true
+      v.preload='auto'
+    }
     v.muted=true
     const portrait=v.dataset.portrait&&matchMedia('(max-width:860px) and (orientation:portrait)').matches
     v.src=portrait?v.dataset.portrait:v.dataset.src
+  }
+  function unblock(r){
+    if(!r.blocked)return
+    // A stalled play promise can leave paused=false. Reset it only on
+    // a real gesture, so a late playing event can still recover by itself.
+    r.playing?.pause()
+    r.blocked=false
   }
   function cancelRecovery(r){
     if(r.timer)clearTimeout(r.timer)
@@ -205,15 +217,16 @@
   // buffering a chance, then make one attempt until playback advances.
   function recover(r,v,reload,delay){
     if(r.playing!==v||r.blocked||r.hold||v.ended)return
-    if(r.timer&&delay>=6000)return
+    if(r.timer&&delay>=6000&&r.watchedAt===v.currentTime)return
     cancelRecovery(r)
-    const at=v.currentTime
+    const at=r.watchedAt=v.currentTime
     r.timer=setTimeout(()=>{
       r.timer=0
       if(r.playing!==v||r.hold||r.blocked||hidden||document.hidden||!enabled||v.ended)return
-      if(!v.paused&&!v.error&&v.currentTime!==at)return
+      if(!v.paused&&!v.error&&Math.abs(v.currentTime-at)>.08)return
       if(r.retried){
         r.blocked=true
+        r.request=null
         cancelAnimationFrame(r.tick)
         return
       }
@@ -243,8 +256,9 @@
       const upcoming=reel.shots[(reel.i+1)%reel.shots.length]
       upcoming.querySelector('img').loading='eager'
     }
+    reel.startAt=next.currentTime
     const request=reel.request=next.play()
-    if(freeFilms&&next.readyState<3)recover(reel,next,true,6000)
+    if(freeFilms&&!reel.timer)recover(reel,next,true,next.readyState<3?6000:3200)
     request.then(()=>{
       if(reel.request===request)reel.request=null
     },e=>{
@@ -324,6 +338,20 @@
   function queue(){
     if(!pending){pending=true;requestAnimationFrame(layout)}
   }
+  if(freeFilms){
+    // Give the first slide the same head start as subsequent clips.
+    // Never prime a closed sheet or start playback outside the viewport.
+    const approaching=new IntersectionObserver(entries=>{
+      if(!enabled||save||reduce.matches||hidden||document.hidden)return
+      for(const entry of entries){
+        if(!entry.isIntersecting)continue
+        const first=entry.target.querySelector('video')
+        if(!first.src)attach(first)
+        approaching.unobserve(entry.target)
+      }
+    },{rootMargin:'50% 0px'})
+    for(const r of reels)if(r.shots.length>1&&!r.node.closest('dialog'))approaching.observe(r.node)
+  }
   if(finale){
     // Animated panels, sticky captions and late layout changes can bring
     // a film on screen without a scroll or resize event.
@@ -332,7 +360,7 @@
     if(footerLinks)arrivals.observe(footerLinks)
     document.addEventListener('click',()=>{
       if(!reels.some(r=>r.blocked))return
-      for(const r of reels)r.blocked=false
+      for(const r of reels)unblock(r)
       layout()
     })
     navigator.connection?.addEventListener?.('change',()=>{

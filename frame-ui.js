@@ -519,9 +519,12 @@
   // Each secondary page has its own address. Switching sheets keeps a single
   // history entry so Back can return to the film at the exact same position.
   function show(el,trigger,hash=location.hash){
+    cancelTrip?.()
+    releaseTail?.()
     if(studio&&el===studio)switchPage(hash)
     if(!el||el===current)return
     if(closing){closing.cancel();closing=null;current.classList.remove('leaving')}
+    lastDelta=0
     if(!current){
       source=trigger||dock.querySelector('button')
       origin=panels.has(location.hash)?'':location.hash
@@ -546,6 +549,37 @@
     el.focus({preventScroll:true})
     notify(true)
   }
+  // Trackpads can retarget the last few ticks to the page as a dialog
+  // disappears. Listen only for the remainder of that particular gesture.
+  let lastWheelAt=-Infinity,lastDelta=0,releaseTail
+  function containMomentum(){
+    const gap=110
+    if(!lastDelta||performance.now()-lastWheelAt>=gap)return
+    const stream=new AbortController()
+    const options={signal:stream.signal,capture:true}
+    let timer
+    releaseTail=()=>{
+      clearTimeout(timer)
+      stream.abort()
+      releaseTail=null
+      lastDelta=0
+    }
+    addEventListener('wheel',e=>{
+      const dy=e.deltaY
+      if(e.ctrlKey||e.metaKey||e.shiftKey||e.deltaMode||dy*lastDelta<=0||
+        Math.abs(e.deltaX)>Math.abs(dy)||Math.abs(dy)>Math.abs(lastDelta)*1.5+2||
+        performance.now()-lastWheelAt>=gap)return releaseTail()
+      if(e.cancelable)e.preventDefault()
+      lastDelta=dy
+      lastWheelAt=performance.now()
+      clearTimeout(timer)
+      timer=setTimeout(releaseTail,gap)
+    },{...options,passive:false})
+    for(const event of ['pointerdown','touchstart','keydown','pagehide']){
+      addEventListener(event,releaseTail,{...options,passive:true})
+    }
+    timer=setTimeout(releaseTail,gap)
+  }
   function finish(restore=true){
     if(!current)return
     if(closing){
@@ -553,6 +587,7 @@
       if(!wave.length)closing.cancel()
       closing=null
     }
+    if(current!==menu)containMomentum()
     closeCurrent()
     current=null
     if(restore&&source?.isConnected)source.focus({preventScroll:true})
@@ -652,11 +687,28 @@
     if(hasHandle){
       // Safari can clip the hero when root scrolling is toggled. Keep
       // outside gestures off the document without resizing its viewport.
-      const guard=e=>{
-        if(!mobileSheet.matches||!e.cancelable||e.ctrlKey||e.touches?.length>1)return
-        if(e.target===panel||panel.scrollHeight<=panel.clientHeight)e.preventDefault()
-      }
-      for(const type of ['touchmove','wheel'])panel.addEventListener(type,guard,{passive:false})
+      const scroller=panel.id==='order'?panel.querySelector('.panel-inner'):panel
+      panel.addEventListener('wheel',e=>{
+        if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.deltaMode){
+          lastWheelAt=performance.now()
+          lastDelta=e.deltaY
+        }
+        if(mobileSheet.matches&&e.cancelable&&!e.ctrlKey&&
+          (e.target===panel||scroller.scrollHeight<=scroller.clientHeight))e.preventDefault()
+      },{passive:false})
+      let touch
+      panel.addEventListener('touchstart',e=>{
+        touch=e.touches.length===1?e.touches[0]:null
+      },{passive:true})
+      panel.addEventListener('touchmove',e=>{
+        if(!mobileSheet.matches||!e.cancelable||e.touches.length!==1||!touch)return
+        const next=e.touches[0],dy=touch.clientY-next.clientY,dx=touch.clientX-next.clientX
+        touch=next
+        if(Math.abs(dy)<=Math.abs(dx))return
+        const bottom=scroller.scrollHeight-scroller.clientHeight
+        if(e.target===panel||closing||bottom<=0||(dy<0&&scroller.scrollTop<=0)||
+           (dy>0&&scroller.scrollTop>=bottom-1))e.preventDefault()
+      },{passive:false})
     }
     let pull=null
     bar.onpointerdown=e=>{
