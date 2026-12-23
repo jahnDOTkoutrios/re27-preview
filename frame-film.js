@@ -99,14 +99,14 @@
     }
     const video=active?.videos[active.i]
     play(enabled&&video&&!active.hold&&!document.hidden&&!video.error?video:null)
-    toggle.setAttribute('aria-checked',String(enabled))
+    toggle?.setAttribute('aria-checked',String(enabled))
     document.body.classList.toggle('films-off',!enabled)
     if(active)active.node.classList.toggle('holding',active.hold)
   }
   function queue(){
     if(!pending){pending=true;requestAnimationFrame(layout)}
   }
-  toggle.onclick=()=>{
+  if(toggle)toggle.onclick=()=>{
     enabled=!enabled
     manualOff=!enabled
     if(enabled)for(const reel of reels)reel.hold=false

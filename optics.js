@@ -2,7 +2,6 @@
 // tracking loop or continuous animation when the pointer is still.
 (() => {
   const menu=document.querySelector('#menu .menu-inner')
-  const dock=document.querySelector('.dock')
   const quiet=matchMedia('(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce)')
   const selector='.dock,.learn,.more-info,.splice,.choice,.figure-switch,.wire-view,.menu-inner,.tour-index button,.panel-bar button,.reserve'
   function light(el,event){
@@ -35,11 +34,4 @@
   for(const event of ['pointerleave','pointercancel','touchend']){
     menu.addEventListener(event,()=>menu.style.setProperty('--lit',0),{passive:true})
   }
-  // Carry the iiode name into the compact menu as it leaves the cover.
-  const masthead=new IntersectionObserver(entries=>{
-    const away=entries[0].intersectionRatio<.68
-    document.body.classList.toggle('past-title',away)
-    dock.querySelector('.menu-key').title=away?'Menu':''
-  },{threshold:[0,.68,1]})
-  masthead.observe(document.querySelector('.cover'))
 })()

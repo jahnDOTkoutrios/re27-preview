@@ -2,7 +2,7 @@
  const root=document.querySelector('#exploded')
  if(!root||root.querySelector('.wire-view'))return
  const q=s=>root.querySelector(s), model=q('.render'), object=q('.object')
- const button=q('[data-diagram]'), range=q('input[type=range]'), pin=q('.pin')
+ const button=q('[data-diagram]'), range=q('input[type=range]')||q('[data-pose]'), pin=q('.pin')
  if(!q('.drawing')||!model||!object||!button||!range||object.hidden||button.hidden)return
  // Resolve from the script, including on nested routes of the GitHub Pages build.
  const base=document.currentScript.src
@@ -22,10 +22,6 @@
  // Each letter targets the center of that module's visible bounds.
  const centers=[12.9939,33.17318,41.36449,55.19991,73.7748,89.67036]
  const renderCenters=[13.003,33.173,41.364,55.2,73.775,89.67]
- // In the tour the two views share a split screen. The supplied drawing
- // zooms out earlier than the render. Pair by projected lens diameter at
- // 1280 px, preserving the first and final poses, without warping either.
- const paired=root.dataset?.tour?[0,1,2,2,3,3,4,4,5,5,6,6,7,8,8,9,10,11,11,12,13,14,15,16,17,18,19,21,22,23,25,27,29]:null
  const frames=new Map(), loaded=new WeakSet(), last=29
  const reduce=matchMedia('(prefers-reduced-motion:reduce)')
  let active=false, current=null, requested=-1, broken=false, near=false
@@ -68,7 +64,7 @@
  function paint(){
   if(!active||broken||!near)return
   // 33 rendered frames and 30 discrete hidden-line views share one scrubber.
-  requested=paired?.[+range.value]??Math.round(last*range.value/Number(range.max))
+  requested=Math.round(last*range.value/Number(range.max))
   const image=frames.get(requested)
   if(!image)load(requested)
   else if(loaded.has(image))show(image)

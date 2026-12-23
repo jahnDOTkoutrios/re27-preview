@@ -6,13 +6,37 @@
   const menu=q('#menu')
   const panels=new Map(all('.panel').map(el=>['#'+el.id,el]))
   const targets=all('#menu nav:first-child a').map(a=>[a,q(a.hash)])
+  const names=all('.dock .section-name span')
+  if(names.length)targets.push([q('#menu a.reserve'),q('#preorder')])
+  // Keep the visual label and menu marker on the same scroll threshold.
+  // Reuse the same button so a label change cannot lose focus or a touch.
+  function label(index,previous){
+    if(!names.length)return
+    const current=names[index],old=names[previous]
+    const track=current.parentElement
+    track.style.setProperty('--name-width',Math.ceil(current.getBoundingClientRect().width)+'px')
+    if(index===previous)return
+    for(const el of names){
+      for(const motion of el.getAnimations())motion.cancel()
+      el.classList.toggle('current',el===current)
+    }
+    if(!old||reduce.matches)return
+    const dir=index>previous?1:-1
+    const ease='cubic-bezier(.2,.78,.17,1)'
+    old.animate([{opacity:1,translate:'0 0'},{opacity:0,translate:'0 '+(-dir*85)+'%'}],
+      {duration:245,easing:ease})
+    current.animate([{opacity:0,translate:'0 '+dir*85+'%'},{opacity:1,translate:'0 0'}],
+      {duration:380,delay:45,fill:'backwards',easing:ease})
+  }
   const notify=open=>document.dispatchEvent(new CustomEvent('reviewchange',{detail:{open}}))
   const views=q('.wire-view')
   if(views){
     const [solid,line]=views.querySelectorAll('button')
     solid.textContent='Solid'
     line.textContent='Outline'
-    q('.scrub').before(views)
+    const scrub=q('#exploded .scrub')
+    if(scrub)scrub.before(views)
+    else q('#exploded .model').append(views)
   }
   let pending=false, current=null, last=-1, source=null, origin='', closing=null
   history.scrollRestoration='auto'
@@ -21,9 +45,10 @@
     const height=cover.offsetHeight
     const y=Math.min(1,Math.max(0,-cover.getBoundingClientRect().top/height))
     title.style.setProperty('--leave',reduce.matches?0:Math.min(1,y*2.65))
-    const index=targets.findLastIndex(([,el])=>el.getBoundingClientRect().top<=innerHeight*.4)
+    const index=Math.max(0,targets.findLastIndex(([,el])=>el.getBoundingClientRect().top<=innerHeight*.4))
     if(index!==last){
       targets.forEach(([a],i)=>i===index?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current'))
+      label(index,last)
       last=index
     }
   }
@@ -32,6 +57,11 @@
   addEventListener('resize',queue)
   addEventListener('pageshow',queue)
   position()
+  if(names.length){
+    const fit=()=>label(last,last)
+    document.fonts?.ready.then(fit)
+    addEventListener('resize',fit)
+  }
   const arrive=new IntersectionObserver(entries=>{
     for(const e of entries){
       if(!e.isIntersecting)continue
@@ -40,6 +70,9 @@
     }
   },{rootMargin:'0px 0px -7% 0px'})
   for(const el of all('[data-enter],[data-grow],.splice,.figure-switch,.scrub,.wire-view,.part-list,.spec-figures,.register')){
+    // This switch stays close to the viewport edge for the whole tour.
+    // It must be usable as soon as the stage enters the screen.
+    if(el===views&&el.closest('[data-tour]'))continue
     el.classList.add('waiting')
     arrive.observe(el)
   }

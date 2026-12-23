@@ -1,8 +1,8 @@
-/* Full Frame III. Keep the page black. Give only the things you can touch a rim. */
+/* Full Frame III and IV. Keep the page black. Give only the things you can touch a rim. */
 .frame-tour{
   --edge-light:inset 0 0 0 1px #ffffff24,inset 0 1px 0 #ffffff30,inset 0 -1px 0 #ffffff0d;
-  --lens:linear-gradient(154deg,#ffffff19,transparent 35% 66%,#ffffff0a),#0009;
-  --polish:blur(24px) saturate(.75) brightness(.85)
+  --lens:linear-gradient(154deg,#ffffff17,transparent 35% 66%,#ffffff0a),rgb(0 0 0 / .22);
+  --polish:blur(12px) saturate(1.08) brightness(.74)
 }
 .frame-tour .chapter+.chapter .chapter-lead,.frame-tour footer{border:0}
 .frame-tour .chapter-lead{grid-template-columns:26% 1fr}
@@ -16,11 +16,23 @@
 .frame-tour .dock{
   transition:left .7s var(--ease),translate .7s var(--ease),opacity .2s,scale .4s var(--ease)
 }
-.frame-tour .dock .menu-key>span{display:grid;overflow:clip;height:1.25em;line-height:1.25em}
-.frame-tour .dock .menu-key span span{transition:translate .57s var(--ease),opacity .4s}
-.frame-tour .dock .menu-key span span+span,.frame-tour.past-title .dock .menu-key span span:first-child{opacity:0}
-.frame-tour.past-title .dock .menu-key span span{translate:0 -100%}
-.frame-tour.past-title .dock .menu-key span span+span{opacity:1}
+.frame-tour .section-name{
+  display:block;position:relative;height:1.36em;line-height:1.36;
+  width:var(--name-width,2.65em);overflow:clip;text-align:left
+}
+.frame-tour .section-name span{
+  position:absolute;left:0;top:0;white-space:nowrap;width:max-content;opacity:0
+}
+.frame-tour .section-name span.current{opacity:1}
+@media(min-width:861px) and (prefers-reduced-motion:no-preference){
+  .frame-tour .section-name{transition:width .46s var(--ease)}
+}
+@media(max-width:860px){
+  .frame-tour .dock{width:min(285px,calc(100% - 20px))}
+  .frame-tour .dock .reserve{width:104px;padding:0;flex:none}
+  .frame-tour .dock .menu-key{flex:1;min-width:0;justify-content:flex-start;padding:0 8px 0 16px}
+  .frame-tour .section-name{flex:1;width:auto}
+}
 .frame-tour :is(.dock,.splice,.menu-inner,.learn,.choice,.figure-switch,.panel-bar button,.more-info),
 .frame-tour #exploded.assembly .bench .wire-view,.frame-tour #preorder .reserve{
   background:var(--lens);box-shadow:var(--edge-light),0 6px 22px #0002;
@@ -31,8 +43,8 @@
   background-color:#ffffff12
 }
 .frame-tour #menu{
-  background:linear-gradient(142deg,#ffffff10,transparent 48%,#ffffff08),#000b;
-  backdrop-filter:blur(36px) saturate(.7);-webkit-backdrop-filter:blur(36px) saturate(.7);
+  background:linear-gradient(142deg,#ffffff10,transparent 48%,#ffffff08),#0008;
+  backdrop-filter:blur(26px);-webkit-backdrop-filter:blur(26px);
   box-shadow:var(--edge-light),0 18px 78px #0006
 }
 .frame-tour #menu .menu-inner{position:relative;isolation:isolate;background:none;backdrop-filter:none;box-shadow:none}
@@ -46,7 +58,6 @@
   background:radial-gradient(116px 54px at var(--x) var(--y),#fff2,transparent);
   transition:opacity .35s
 }
-.frame-tour #menu .menu-foot{border-color:#ffffff30}
 .frame-tour .panel{box-shadow:var(--edge-light),0 24px 100px #0009}
 .frame-tour :is(.learn,.more-info,.reserve,.choice){position:relative}
 .frame-tour :is(.dock,.learn,.more-info,.splice,.reserve,.choice,.figure-switch,.wire-view,.menu-inner,.tour-index button,.panel-bar button):after{
@@ -64,7 +75,24 @@
   animation:illuminate .94s var(--ease);
   background:radial-gradient(ellipse 70% 72% at 27% 105%,#fff2,transparent)
 }
-.frame-tour .dock .reserve,.frame-tour .learn i{box-shadow:0 0 14px #ffffff15}
+.frame-tour .learn i{box-shadow:0 0 14px #ffffff15}
+.frame-tour .dock{color:white;text-shadow:0 1px 4px #0008}
+.frame-tour .dock,.frame-tour .splice{
+  --polish:blur(12px) saturate(1.12) brightness(.7)
+}
+.frame-tour .dock .menu-key{text-shadow:inherit}
+.frame-tour .dock .reserve{
+  color:inherit;background:linear-gradient(155deg,#ffffff24,transparent 60%),#ffffff1f;
+  box-shadow:inset 0 0 0 var(--line) #ffffff3d,inset 0 1px 0 #ffffff36,0 1px 8px #0001
+}
+.frame-tour .dock .reserve:after{
+  background:radial-gradient(ellipse 78px 42px at var(--x,50%) var(--y,50%),#fff4,transparent)
+}
+@media(hover:hover){
+  .frame-tour .dock .reserve:hover{background-color:#ffffff32}
+}
+.frame-tour #menu .menu-foot{border:0;justify-content:flex-end;padding:0}
+.frame-tour #menu .menu-inner{gap:0 20px}
 .frame-tour .dock :is(.menu-key,.reserve):active,.frame-tour .learn:active{scale:1}
 .frame-tour .learn:hover i{rotate:none}
 .frame-tour :is(.dock,.figure-switch,.wire-view,.learn,.splice,.tour-index) button{touch-action:manipulation}
@@ -72,10 +100,31 @@
 /* One uninterrupted stage, with the captions in the margins. */
 html .frame-ten.frame-tour #exploded.assembly{height:auto;position:relative;overflow-anchor:none}
 html .frame-ten.frame-tour #exploded.assembly.guided{height:560svh}
+html .frame-ten.frame-tour #exploded.assembly.guided[data-return]{height:calc(100svh + 460svh * 1.38)}
+.frame-tour #exploded :is(#reassemble,#light-on){position:absolute;top:0;pointer-events:none}
+.frame-tour #exploded.guided #reassemble{top:460svh}
+.frame-tour #exploded.guided #light-on{top:calc(100% - 100svh)}
+/* The light is a second Cycles exposure in the same camera. Its soft
+   spill sits behind the lens and recedes with the light on reverse scroll. */
+.frame-tour #exploded .render .illuminated{opacity:var(--power,0)}
+@media(prefers-reduced-motion:no-preference){
+  .frame-tour #exploded .render.seated .illuminated,
+  .frame-tour #exploded .render.seated.wired:before{transition:opacity .34s var(--ease)}
+}
+.frame-tour #exploded .render.wired:before{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:var(--power,0);
+  background:radial-gradient(ellipse 42% 29% at 50% 19%,#ffe8c451 24%,#ffdea625 46%,transparent 94%)
+}
+.frame-tour #exploded .render:has(.wire-art):before{
+  background:radial-gradient(ellipse 42% 29% at 50% 19%,#ffffff40 18%,#ffffff10 60%,transparent 94%)
+}
+.frame-tour #exploded .render:has(.wire-art) .illuminated,
+.frame-tour #exploded .render:has(.object[hidden]) .illuminated,
+.frame-tour #exploded .render:has(.object[hidden]):before{display:none}
 html .frame-ten.frame-tour #exploded.assembly .bench{
   display:block;isolation:isolate;position:relative;overflow:clip;z-index:2;
   padding:0;min-height:568px;height:100svh;top:0;
-  --clear:calc(var(--bottom) + 105px)
+  --clear:calc(var(--bottom) + 50px)
 }
 html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 .frame-tour #exploded .model-head{
@@ -96,54 +145,16 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   position:absolute;left:50%;top:50%;translate:-50% -50%;
   width:auto;height:100%;margin:0;max-width:none;touch-action:pan-y pinch-zoom
 }
-.frame-tour #exploded .viewport.split:has(.wire-art) .object{
-  visibility:visible!important;clip-path:inset(0 calc(50% - var(--cut)) 0 0)
-}
-.frame-tour #exploded .viewport.split .wire-art{clip-path:inset(0 0 0 calc(50% + var(--cut)))}
-.frame-tour .divider{position:absolute;inset:0}
-.frame-tour .divider i{
-  position:absolute;inset:12% auto 12% var(--split);
-  width:1px;background:linear-gradient(transparent,white 12% 88%,transparent);
-  filter:drop-shadow(0 0 2px #0007)
-}
-.frame-tour .divider i:before{
-  content:"";position:absolute;left:50%;top:50%;translate:-50% -50%;
-  width:28px;height:28px;border-radius:50%;
-  background:linear-gradient(#fff 0 0) center / 1px 11px no-repeat,#000b;
-  box-shadow:inset 0 0 0 1px #fffb,0 2px 6px #0004;
-  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)
-}
-.frame-tour .divider:focus-within i:before{outline:1px solid #fff;outline-offset:4px}
-.frame-tour .divider input{
-  appearance:none;-webkit-appearance:none;position:absolute;inset:0;width:100%;height:100%;
-  margin:0;padding:0;opacity:0;cursor:ew-resize;touch-action:pan-y pinch-zoom
-}
-.frame-tour .divider input::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:1px;height:100%}
-.frame-tour .divider input::-moz-range-thumb{width:1px;height:100%}
-.frame-tour #exploded .bench .wire-view{margin:4px 0 0;max-width:100%;--cell:calc((100% - 8px)/3)}
+.frame-tour #exploded .bench .wire-view{margin:4px 0 0;max-width:100%;--cell:calc((100% - 8px)/2)}
 .frame-tour #exploded .bench .wire-view:before{inset:4px auto 4px 4px;width:var(--cell);box-shadow:0 0 16px #fff2}
-.frame-tour #exploded .bench .wire-view.lines:before{transform:translateX(200%)}
-.frame-tour #exploded .bench .wire-view.comparing:before{transform:translateX(100%)}
+.frame-tour #exploded .bench .wire-view.lines:before{transform:translateX(100%)}
 .frame-tour #exploded .bench .wire-view button{
   min-width:0;width:6.25em;height:38px;min-height:38px;transition:color .28s
 }
-.frame-tour #exploded .scrub{margin:5px 0 0;max-width:min(92%,372px);flex:none;--grip:20px}
-.frame-tour #exploded .travel i:after{
-  background:linear-gradient(90deg,#fff8,white var(--progress));
-  box-shadow:0 0 9px #fff6;clip-path:inset(-6px calc(100% - var(--progress,0%)) -6px 0)
-}
-.frame-tour #exploded .travel input{
-  --cap:radial-gradient(circle at 42% 35%,#fff 22%,#fffd 70%,#fff);
-  --shine:0 0 0 3px black,0 0 16px #fff4
-}
-.frame-tour #exploded .travel input:active{--shine:0 0 0 3px black,0 0 26px #fff8}
-.frame-tour #exploded .travel input::-webkit-slider-thumb{background:var(--cap);box-shadow:var(--shine);transform:none}
-.frame-tour #exploded .travel input::-moz-range-thumb{background:var(--cap);box-shadow:var(--shine);transform:none}
-.frame-tour #exploded .scrub button:active{transform:none}
 .frame-tour .tour-copy,.frame-tour .tour-index{
   position:absolute;top:calc((100% - var(--clear)) / 2);translate:0 -50%
 }
-.frame-tour .tour-copy{left:var(--pad);width:21%;display:grid}
+.frame-tour .tour-copy{left:var(--pad);width:21%;display:grid;pointer-events:none}
 .frame-tour .tour-card{grid-area:1/1;align-self:center}
 .frame-tour .tour-card[aria-hidden=true]{opacity:0;pointer-events:none}
 .frame-tour .tour-card small{
@@ -155,7 +166,6 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   text-wrap:balance
 }
 .frame-tour .tour-card p{font-size:clamp(16px,1.31vw,22px);line-height:1.32;max-width:28ch;text-wrap:pretty}
-.frame-tour .guided .by-hand,.frame-tour #exploded:not(.guided) .for-scroll{display:none}
 .frame-tour .tour-index{
   right:var(--pad);width:clamp(165px,14vw,232px);display:grid;isolation:isolate
 }
@@ -189,7 +199,10 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   .frame-tour #exploded .model-head h3{font-size:clamp(21px,5.5vw,28px)}
   .frame-tour .tour-skip{top:0;bottom:auto;font-size:var(--fact-size)}
   .frame-tour #exploded .model{inset:48px 0 calc(var(--clear) - 16px)}
-  .frame-tour #exploded .scrub{max-width:min(90%,340px);margin-top:0}
+  .frame-tour #exploded:not(.inspecting) .model{bottom:calc(var(--bottom) + 112px)}
+  @media(prefers-reduced-motion:no-preference){
+    .frame-tour #exploded .model{transition:bottom .47s var(--ease)}
+  }
   .frame-tour .tour-copy{width:calc(100% - 2*var(--pad));top:auto;bottom:calc(111px + var(--bottom));translate:none;height:110px}
   .frame-tour .tour-card{align-self:center;position:relative}
   .frame-tour .tour-card h4{margin-bottom:7px;font-size:clamp(22px,5.8vw,30px)}
@@ -203,7 +216,6 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   .frame-tour .tour-index button span:first-child{width:auto;font-size:14px}
   .frame-tour .tour-index button span+span{display:none}
   .frame-tour .tour-index i{inset:2px auto auto 0;width:calc(100% / 6);height:40px;translate:calc(var(--stop,0) * 100%) 0}
-  .frame-tour .tour-card:first-child small{white-space:nowrap;left:min(60%,100% - 108px)}
 }
 @media(max-height:700px) and (max-width:860px){
   html .frame-ten.frame-tour #exploded.assembly .bench{--clear:calc(232px + var(--bottom))}
@@ -221,9 +233,46 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   .frame-tour.in-tour .dock:focus-within{opacity:1;pointer-events:auto}
 }
 @media(prefers-reduced-motion:reduce){
-  .frame-tour #exploded .tour-index i,.frame-tour .dock,.frame-tour .dock .menu-key span span{transition:none}
+  .frame-tour #exploded .tour-index i,.frame-tour .dock{transition:none}
+}
+/* Let the closing light fill the entire spread. The aperture stays
+   centred while the left side holds the order information. */
+.frame-tour #preorder.coda{
+  position:relative;isolation:isolate;grid-template-columns:100%;
+  gap:0;padding:0;margin:0;width:100%;max-width:none
+}
+.frame-tour #preorder.coda .reel{
+  grid-area:1/1;width:100%;height:100%;min-height:clamp(540px,90svh,1080px);
+  aspect-ratio:auto;touch-action:pan-y pinch-zoom
+}
+.frame-tour #preorder.coda .shot:after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(90deg,#000d,rgba(0,0,0,.54) 30%,transparent 52%);
+  pointer-events:none
+}
+.frame-tour #preorder.coda>div{
+  grid-area:1/1;z-index:3;width:37%;margin:100px 0 118px var(--pad);
+  pointer-events:none
+}
+.frame-tour #preorder.coda .reserve{pointer-events:auto;background-color:#ffffff17}
+.frame-tour #preorder.coda .shot:first-child :is(img,video){object-fit:contain}
+.frame-tour #preorder.coda .reel .shot{cursor:grab}
+.frame-tour #preorder.coda .reel .shot:active{cursor:grabbing}
+@media(max-aspect-ratio:21/10){
+  .frame-tour #preorder.coda .shot:first-child :is(img,video){object-fit:cover}
+}
+@media(max-width:860px){
+  /* Keep the grip and the edge of the metal cluster in the crop on narrow phones. */
+  .frame-tour:has(.coda) #assembly>.reel{height:min(82svh,116vw)}
+  .frame-tour #preorder.coda .reel{
+    grid-area:2/1;min-height:0;height:clamp(400px,78svh,980px)
+  }
+  .frame-tour #preorder.coda>div{width:auto;margin:52px var(--pad) 32px}
+  .frame-tour #preorder.coda .shot:after{display:none}
+  .frame-tour #preorder.coda .splice{bottom:calc(68px + var(--bottom));left:50%;translate:-50% 0}
 }
 @media(prefers-reduced-transparency:reduce){
+  .frame-tour .dock .reserve{background:#fff;color:#000;text-shadow:none}
   .frame-tour :is(.dock,.learn,.splice,.figure-switch,.panel-bar button),.frame-tour #menu{background:#000}
   .frame-tour .lit:after,.frame-tour #menu .menu-inner:before{display:none}
 }

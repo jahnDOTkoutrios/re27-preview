@@ -1,4 +1,4 @@
-// Full Frame III. Native scrolling drives the existing two image sequences.
+// Full Frame III and IV. Native scrolling drives the existing two image sequences.
 // A stop is a camera centre on the final frame, in lens-to-base order.
 (() => {
   const root=document.querySelector('[data-tour]')
@@ -6,13 +6,17 @@
   const find=s=>root.querySelector(s)
   const all=s=>[...root.querySelectorAll(s)]
   const bench=find('.bench'), model=find('.render'), viewport=find('.viewport')
-  const slider=find('.travel input'), photo=find('.object'), modes=find('.wire-view')
+  const slider=find('[data-pose]'), photo=find('.object')
   const index=find('.tour-index'), cards=all('.tour-card'), stops=all('[data-focus]')
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
   const save=!!navigator.connection?.saveData
   const centers=[.13003,.33173,.41364,.552,.73775,.8967]
   const zooms=[2.25,3.05,3.2,2.2,2.65,2.8]
   const stopsAt=centers.map((_,i)=>.325+i*.11)
+  // Preserve the original length of each inspection stop. IV extends the
+  // track past the last one so the two motions have a separate beat.
+  const relight=!!root.dataset?.return
+  const duration=relight?1.38:1
   const end=Number(slider.max)
   const clamp=x=>Math.max(0,Math.min(x,1))
   const smooth=x=>{x=clamp(x);return x*x*(3-2*x)}
@@ -35,36 +39,28 @@
   }
 
   let guided=false, manual=null, internal=false, active=-1, scheduled=0
-  let target=overview, pose=overview, moving=0, split=null, comparing=false
+  let target=overview, pose=overview, moving=0
   let width=0, height=0, maxZoom=1, visible=false
   function select(part){
     if(part===active)return
     const reverse=part<active
-    const old=cards[active+1], next=cards[part+1]
-    old.setAttribute('aria-hidden','true')
-    next.setAttribute('aria-hidden','false')
+    const old=cards[active], next=cards[part]
+    old?.setAttribute('aria-hidden','true')
+    next?.setAttribute('aria-hidden','false')
     if(!reduce.matches){
       for(const card of cards)for(const a of card.getAnimations({subtree:true}))a.cancel()
       const direction=reverse?-1:1
-      old.animate([{opacity:1,translate:'0 0'},{opacity:0,translate:'0 '+(-16*direction)+'px'}],
+      old?.animate([{opacity:1,translate:'0 0'},{opacity:0,translate:'0 '+(-16*direction)+'px'}],
         {duration:180,easing:'ease-out'})
-      ;[...next.children].forEach((el,i)=>el.animate([
+      if(next)[...next.children].forEach((el,i)=>el.animate([
         {opacity:0,translate:'0 '+(22*direction)+'px'}, {opacity:1,translate:'0 0'}
       ],{duration:390,delay:82+32*i,easing:'cubic-bezier(.2,.78,.17,1)',fill:'backwards'}))
     }
     active=part
+    root.classList.toggle('inspecting',active>=0)
     index.style.setProperty('--stop',Math.max(0,active))
     index.classList.toggle('selected',active>=0)
     stops.forEach((el,i)=>el.setAttribute('aria-pressed',String(active===i)))
-  }
-  function align(){
-    if(!comparing||!split)return
-    const pct=Number(split.value)
-    viewport.style.setProperty('--split',pct+'%')
-    // Clip in image coordinates. The handle stays still during a camera move.
-    const offset=(pct/100-.5)*width
-    model.style.setProperty('--cut',offset+'px')
-    split.setAttribute('aria-valuetext',pct+'% solid, '+(100-pct)+'% outline')
   }
   function paint(){
     // Size the graphic itself to preserve the SVG's one-pixel non-scaling lines.
@@ -74,7 +70,6 @@
     const fade=clamp((z-1)*1.45)
     viewport.style.setProperty('--margin',fade*11+'%')
     viewport.style.setProperty('--fade',(.5+fade*30)+'%')
-    align()
   }
   function move(to,animate=false){
     target=to
@@ -95,8 +90,15 @@
     }
     moving=requestAnimationFrame(step)
   }
-  function scrub(n){
-    if(+slider.value===n)return
+  function scrub(n,returning=false,power=0){
+    if(relight){
+      model.classList.toggle('seated',returning&&n===0)
+      model.style.setProperty('--power',power)
+      if(!!slider.dataset.returning!==returning){
+        if(returning)slider.dataset.returning='true'
+        else delete slider.dataset.returning
+      }else if(+slider.value===n)return
+    }else if(+slider.value===n)return
     internal=true
     slider.value=n
     slider.dispatchEvent(new Event('input'))
@@ -116,8 +118,14 @@
     if(manual!==null&&Math.abs(scrollY-manual)<48)return
     const resume=manual!==null
     manual=null
-    const t=clamp(-top/travel)
-    scrub(Math.round(end*smooth(t/.24)))
+    const t=clamp(-top/travel)*duration
+    if(relight&&t>1){
+      // Come back to the closed pose in darkness. Allow a pause for the
+      // last contact before the light rises, even when scrolling backwards.
+      const joined=smooth((t-1.012)/.215)
+      const power=smooth((t-1.25)/.078)
+      scrub(Math.round(end*(1-joined)),true,power)
+    }else scrub(Math.round(end*smooth(t/.24)))
     const view=camera(t)
     if(target.z!==view.z||target.y!==view.y||target.part!==view.part)move(view,resume)
   }
@@ -134,27 +142,18 @@
   function takeOver(){
     if(internal)return
     manual=scrollY
+    if(relight)model.style.setProperty('--power',0)
     if(target.z!==1||target.part!==-1)move(overview,true)
   }
   slider.addEventListener('input',takeOver)
-  for(const b of all('[data-frame]'))b.addEventListener('click',takeOver)
-  // A vertical pan over the bulb should not cancel a close-up.
-  let pointer=null
-  model.addEventListener('pointerdown',e=>{pointer=e.clientX})
-  model.addEventListener('pointermove',e=>{
-    if(pointer===null||Math.abs(e.clientX-pointer)<4)return
-    pointer=null
-    takeOver()
-  })
-  for(const type of ['pointerup','pointercancel','lostpointercapture']){
-    model.addEventListener(type,()=>{pointer=null})
-  }
+  // The shared assembly handler distinguishes swipes from vertical scrolling.
+  model.addEventListener('assemblydrag',takeOver)
   stops.forEach((button,i)=>{
     function visit(reset){
       const t=reset ? .25 : stopsAt[i]
       const {top,travel}=measure()
       // Go directly to the chosen stop instead of flashing through five captions.
-      if(guided&&travel)scrollTo({top:scrollY+top+travel*t,behavior:'instant'})
+      if(guided&&travel)scrollTo({top:scrollY+top+travel*t/duration,behavior:'instant'})
       else if(top>100||top< -100)bench.scrollIntoView({behavior:'instant',block:'start'})
       manual=scrollY
       if(photo.hidden)select(reset?-1:i)
@@ -174,50 +173,11 @@
       next.click()
     })
   })
-  if(modes){
-    const [solid,outline]=modes.querySelectorAll('button')
-    const hint=find('.for-scroll'), simpleHint=find('.by-hand')
-    const normal=hint.textContent, simple=simpleHint.textContent
-    const compare=document.createElement('button')
-    compare.textContent='Compare'
-    compare.type='button'
-    compare.setAttribute('aria-pressed','false')
-    outline.before(compare)
-    const divider=document.createElement('div')
-    divider.className='divider'
-    divider.hidden=true
-    divider.innerHTML='<i></i><input type="range" min="0" max="100" value="50" aria-label="Compare solid and outline">'
-    viewport.append(divider)
-    split=divider.querySelector('input')
-    split.addEventListener('input',align)
-    function set(state){
-      comparing=state
-      hint.textContent=state?'Drag the line to compare. Scroll to follow each part.':normal
-      simpleHint.textContent=state?'Drag the line to compare, or choose a part.':simple
-      divider.hidden=!state
-      viewport.classList.toggle('split',state)
-      modes.classList.toggle('comparing',state)
-      compare.setAttribute('aria-pressed',String(state))
-      if(state){
-        outline.setAttribute('aria-pressed','false')
-        align()
-      }
-    }
-    for(const b of [solid,outline])b.addEventListener('click',()=>set(false))
-    compare.onclick=()=>{
-      if(comparing){split.value=50;align();return}
-      outline.click()
-      set(true)
-    }
-    // If the sequence fails to load, release the split and show the shared fallback.
-    new MutationObserver((_,observer)=>{
-      if(modes.isConnected)return
-      set(false)
-      move(overview)
-      observer.disconnect()
-    }).observe(modes.parentElement,{childList:true})
-    if(new URLSearchParams(location.search).get('view')==='compare')compare.click()
-  }
+  if(typeof ResizeObserver!=='undefined')new ResizeObserver(resize).observe(viewport)
+  // Restore a full view if the connection drops and the fallback drawing appears.
+  if(typeof MutationObserver!=='undefined')new MutationObserver(()=>{
+    if(photo.hidden)move(overview)
+  }).observe(photo,{attributes:true,attributeFilter:['hidden']})
   addEventListener('scroll',queue,{passive:true})
   addEventListener('resize',resize)
   addEventListener('pageshow',resize)

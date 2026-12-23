@@ -13,6 +13,34 @@
   const end=Number(slider.max), base=file.slice(0,-8), suffix=release?'?'+release:''
   const reduce=matchMedia('(prefers-reduced-motion:reduce)')
   const memory=new Map()
+  const relight=false
+  const closing=i=>relight&&!!slider.dataset.returning&&i<5
+  const source=i=>closing(i)&&seated.has(i)?seated.get(i):load(i)
+  const seated=new Map()
+  let preparing=false
+  function prepareReturn(){
+    if(!relight||preparing||navigator.connection?.saveData)return
+    preparing=true
+    for(let i=0;i<5;i++){
+      const image=new Image()
+      image.decoding='async'
+      image.onload=()=>{
+        seated.set(i,image)
+        if(value===i&&closing(i)&&!bitmap.hidden)bitmap.src=image.src
+      }
+      image.src=base+'seat-'+String(i).padStart(3,'0')+'.webp'+suffix
+    }
+    const on=new Image()
+    on.alt=''
+    on.draggable=false
+    on.className='illuminated'
+    on.decoding='async'
+    on.onload=()=>{
+      model.append(on)
+      model.classList.add('wired')
+    }
+    on.src=base+'illuminated.webp'+suffix
+  }
   let value=0, moving=0, drag=null, warm=false, failed=false
   let playing=false, controlled=false, reviewing=false, direction=1, pending=0
   const clamp=n=>Math.round(Math.max(0,Math.min(end,n)))
@@ -20,16 +48,21 @@
     if(memory.has(i))return memory.get(i)
     const image=new Image()
     memory.set(i,image)
-    image.onload=()=>{if(i===value&&!bitmap.hidden)bitmap.src=image.src}
-    image.onerror=()=>{if(i===end||i===0)fallback()}
+    image.onload=()=>{if(i===value&&source(i)===image&&!bitmap.hidden)bitmap.src=image.src}
+    image.onerror=()=>{if(memory.get(i)===image&&(i===end||i===0))fallback()}
     image.src=base+String(i).padStart(3,'0')+'.webp'+suffix
     return image
   }
+  // Only the final pose is magnified. The narrow strip shares its vertical
+  // projection with 032 and object-fit:contain centres it in the same square.
+  let requested=0
+  function detail(){}
   function preload(){
     if(warm||failed)return
     warm=true
     for(const i of [end,0,16])load(i)
     if(navigator.connection?.saveData)return
+    detail()
     for(let n=1;n<end;n++)load(n)
   }
   function mark(){
@@ -53,7 +86,9 @@
   function render(n){
     value=clamp(n)
     sync()
-    const next=load(value)
+    if(value===end)detail()
+    if(value===end||closing(value))prepareReturn()
+    const next=source(value)
     if(next.complete&&next.naturalWidth)bitmap.src=next.src
     mark()
   }
@@ -96,7 +131,7 @@
     control()
     bitmap.hidden=flat
     drawing.hidden=!flat
-    scrub.hidden=flat
+    if(scrub)scrub.hidden=flat
     button.setAttribute('aria-pressed',String(flat))
     button.textContent=flat?'Rendered view':'Line drawing'
     note.textContent=flat?'Select a part to locate it in the drawing.':'Illustrative model · Drag sideways or select a part'
@@ -123,12 +158,21 @@
   model.onpointerdown=event=>{
     if(bitmap.hidden||!event.isPrimary||event.button!==0)return
     control();preload()
-    drag={start:event.clientX,initial:value,id:event.pointerId}
+    drag={start:event.clientX,y:event.clientY,initial:value,id:event.pointerId,
+      active:!tour,threshold:event.pointerType==='touch'?9:4}
     model.setPointerCapture(event.pointerId)
   }
   model.onpointermove=event=>{
     if(!drag||drag.id!==event.pointerId)return
-    render(drag.initial+end*(event.clientX-drag.start)/((tour?model.parentElement.clientWidth:model.offsetWidth)*.44))
+    const dx=event.clientX-drag.start
+    if(!drag.active){
+      const dy=Math.abs(event.clientY-drag.y)
+      if(dy>=drag.threshold&&dy>Math.abs(dx)){drag=null;return}
+      if(Math.abs(dx)<drag.threshold||Math.abs(dx)<dy*1.25)return
+      drag.active=true
+      model.dispatchEvent(new Event('assemblydrag'))
+    }
+    render(drag.initial+end*dx/((tour?model.parentElement.clientWidth:model.offsetWidth)*.44))
   }
   model.onpointerup=model.onpointercancel=model.onlostpointercapture=()=>{drag=null}
 
@@ -153,7 +197,7 @@
       }
     })
     visible.observe(model)
-    visible.observe(scrub)
+    if(scrub)visible.observe(scrub)
     document.addEventListener('visibilitychange',()=>{if(document.hidden)finish();else schedule()})
     document.addEventListener('reviewchange',event=>{
       reviewing=event.detail.open
