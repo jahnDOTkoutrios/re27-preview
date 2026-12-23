@@ -5,19 +5,97 @@
   const cover=q('.cover'),title=q('.cover h1'),dock=q('.dock')
   const menu=q('#menu')
   const split=menu.dataset?.rail!==undefined
-  // A native dialog restores focus even after a tap. Only Tab navigation
-  // should draw a keyboard ring on the returned control.
-  document.addEventListener('pointerdown',()=>dock.classList.remove('tabbed'),true)
-  document.addEventListener('keydown',e=>{if(e.key==='Tab')dock.classList.add('tabbed')},true)
-  const panels=new Map(all('.panel').map(el=>['#'+el.id,el]))
-  const targets=all('#menu nav:first-child a').map(a=>[a,q(a.hash)])
+  // Dialog.close() can restore :focus-visible after a mouse click or Escape.
+  // Keep the focus itself, including when the browser restores it for us.
+  function inputMode(pointer){
+    dock.classList.toggle('tabbed',!pointer)
+    if(split)document.body.classList.toggle('using-pointer',pointer)
+  }
+  document.addEventListener('pointerdown',()=>inputMode(true),true)
+  document.addEventListener('keydown',e=>{
+    if(['Tab','Home','End','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))inputMode(false)
+  },true)
+  const dialogs=all('.panel')
+  const studio=dialogs.find(el=>el.id==='studio')
+  const studioLinks=all('#studio nav a')
+  const panels=new Map(dialogs.filter(el=>el!==studio).map(el=>['#'+el.id,el]))
+  for(const link of studioLinks)panels.set(link.hash,studio)
+  const targets=all(split?'#sections a':'#menu nav:first-child a').map(a=>[a,q(a.hash)])
   const names=all('.dock .section-name span')
-  if(names.length)targets.push([q('#menu a.reserve'),q('#preorder')])
+  const chapter=split&&q('.dock .chapter-label')
+  const sections=split&&q('#sections')
+  if(!split&&names.length)targets.push([q('#menu a.reserve'),q('#preorder')])
+  // Study links use the same navigation and destinations as the main page.
+  const layout=split&&new URLSearchParams(location.search).get('menu')
+  function anchorMenu(){
+    const key=dock.querySelector('.menu-key').getBoundingClientRect()
+    menu.style.setProperty('--anchor',key.left+'px')
+  }
+  const nativePicker=sections&&typeof sections.hidePopover==='function'
+  function dismissSections(){
+    if(nativePicker){
+      if(sections.matches(':popover-open'))sections.hidePopover()
+    }else if(!sections.hidden){
+      sections.hidden=true
+      sections.classList.remove('expanded')
+      chapter.setAttribute('aria-expanded','false')
+    }
+  }
+  if(split){
+    menu.dataset.rail=['anchor','index'].includes(layout)?layout:'wave'
+    // Keep the chapter picker local to its button. Native light dismissal
+    // lets the user go straight from the picker to either neighbour.
+    function place(){
+      const box=chapter.getBoundingClientRect()
+      sections.style.setProperty('--centre',box.left+box.width/2+'px')
+    }
+    function revealSection(){
+      const active=targets[last][0]
+      if(!document.body.classList.contains('using-pointer'))active.focus({preventScroll:true})
+      active.scrollIntoView({block:'nearest'})
+    }
+    if(nativePicker){
+      sections.addEventListener('beforetoggle',e=>{if(e.newState==='open')place()})
+      sections.addEventListener('toggle',e=>{if(e.newState==='open')revealSection()})
+    }else{
+      sections.hidden=true
+      chapter.setAttribute('aria-expanded','false')
+      chapter.addEventListener('click',()=>{
+        if(!sections.hidden)return dismissSections()
+        place()
+        sections.hidden=false
+        sections.classList.add('expanded')
+        chapter.setAttribute('aria-expanded','true')
+        revealSection()
+      })
+      document.addEventListener('pointerdown',e=>{
+        if(!sections.contains(e.target)&&!chapter.contains(e.target))dismissSections()
+      })
+      document.addEventListener('keydown',e=>{
+        if(e.key!=='Escape'||sections.hidden)return
+        dismissSections()
+        chapter.focus({preventScroll:true})
+      })
+    }
+    addEventListener('resize',()=>{
+      place()
+      if(layout==='anchor'&&menu.open)anchorMenu()
+    })
+    addEventListener('scroll',dismissSections,{passive:true})
+    sections.addEventListener('keydown',e=>{
+      const i=targets.findIndex(([link])=>link===e.target)
+      const to={ArrowDown:i+1,ArrowUp:i-1,Home:0,End:targets.length-1}[e.key]
+      if(to===undefined)return
+      e.preventDefault()
+      targets[(to+targets.length)%targets.length][0].focus()
+    })
+  }
   // Keep the visual label and menu marker on the same scroll threshold.
   // Reuse the same button so a label change cannot lose focus or a touch.
   function label(index,previous){
     if(!names.length)return
     const current=names[index],old=names[previous]
+    if(chapter)chapter.setAttribute('aria-label','Sections, '+current.textContent)
     const track=current.parentElement
     // Measure the text itself. The dock scales during arrival and when
     // a sheet opens, so a transformed rectangle would clip the last glyph.
@@ -124,50 +202,148 @@
       reset?.observe(el)
     }
   }
-  // Unfold each row from the actual three resting centres. Measure the final
-  // layout via offsets so a resize or an interrupted opening can reverse
-  // without jumping. The menu inner is the offset parent of both rows.
-  function unfold(opening){
-    const panel=menu.querySelector('.menu-inner')
-    const box=panel.getBoundingClientRect()
-    const keys=[...dock.querySelectorAll(':scope > :not(.tour-index)')].map(el=>el.getBoundingClientRect())
-    const items=[...panel.querySelectorAll('a,.dismiss')]
-    const poses=items.map(el=>{
-      const x=el.offsetLeft+el.offsetWidth/2, y=el.offsetTop+el.offsetHeight/2
-      const key=keys[Math.min(2,Math.floor(x*3/box.width))]
-      const dx=key.left+key.width/2-box.left-x
-      const dy=key.top+key.height/2-box.top-y
-      const distance=Math.abs(x/box.width-.5)*2
-      const tier=Math.max(0,1-y/box.height)
-      const delay=opening ? (distance*62+tier*76) : ((1-distance)*28+(1-tier)*26)
-      const folded={opacity:0,transform:'translate('+dx+'px,'+dy+'px) scale(.72)'}
+  // Keep the last frame live on exit. On an early reversal start from the
+  // current painted pose, including items still waiting for their entrance.
+  const surfaceEase='cubic-bezier(.19,.82,.18,1)'
+  const returnEase='cubic-bezier(.42,0,.24,1)'
+  const rest={opacity:1,transform:'none'}
+  const round='inset(0px 0px round 40px)'
+  function sequence(steps,opening){
+    const starts=opening?[]:steps.map(({el,fold})=>{
       const style=getComputedStyle(el)
-      return {el,delay,folded,from:{opacity:style.opacity,transform:style.transform}}
+      const pose={opacity:style.opacity,transform:style.transform}
+      if(fold.clipPath)pose.clipPath=style.clipPath==='none'?round:style.clipPath
+      return pose
     })
     let last,latest=0
-    const duration=opening?488:304
-    for(const {el,delay,folded,from} of poses){
-      for(const motion of el.getAnimations())if(motion.id==='rail')motion.cancel()
-      const rest={opacity:1,transform:'none'}
-      const frames=opening?[folded,{opacity:0,offset:.19},{opacity:1,offset:.88},rest]:[from,folded]
-      const motion=el.animate(frames,{
-        id:'rail',delay,duration,fill:opening?'backwards':'both',
-        easing:opening?'cubic-bezier(.2,.83,.19,1)':'cubic-bezier(.45,0,.28,1)'
+    for(const [i,{el,fold,delay,duration}] of steps.entries()){
+      for(const motion of el.getAnimations())if(motion.id==='reveal')motion.cancel()
+      const open=fold.clipPath?{...rest,clipPath:round}:rest
+      const motion=el.animate(opening?[fold,open]:[starts[i],fold],{
+        id:'reveal',duration,delay,fill:opening?'backwards':'both',
+        easing:opening?surfaceEase:returnEase
       })
-      if(delay+duration>latest){last=motion;latest=delay+duration}
+      if(duration+delay>latest){last=motion;latest=duration+delay}
     }
     return last
   }
-  function closeCurrent(){
-    current.close()
-    current.classList.remove('leaving')
-    if(split&&current===menu){
-      for(const motion of menu.getAnimations({subtree:true}))if(motion.id==='rail')motion.cancel()
+  function unfold(opening){
+    const panel=menu.querySelector('.menu-inner')
+    const box=panel.getBoundingClientRect()
+    const kind=menu.dataset.rail
+    const anchor=kind==='anchor'
+    const sheet=kind==='index'
+    const items=[...panel.querySelectorAll('a,.dismiss')]
+    const steps=[]
+    if(sheet){
+      const x=Math.max(0,(box.width-dock.offsetWidth)/2)
+      steps.push({el:panel,delay:0,duration:opening?540:332,fold:{
+        opacity:0,transform:'translateY(4px)',
+        clipPath:'inset('+Math.max(0,box.height-dock.offsetHeight)+'px '+x+'px 0px round 30px)'
+      }})
     }
+    for(const el of items){
+      if(anchor&&el.matches('.dismiss'))continue
+      const x=el.offsetLeft+el.offsetWidth/2, y=el.offsetTop+el.offsetHeight/2
+      // Rank by the actual row and distance from the spine. This works
+      // unchanged when the rows turn into columns on a narrow screen.
+      const side=Math.min(1,Math.abs(x/box.width-.5)*2)
+      const tier=Math.max(0,1-y/box.height)
+      const rank=sheet||anchor?tier:side*.68+tier*.32
+      const delay=opening?(sheet?68:0)+rank*(sheet?190:158):(1-rank)*(sheet?65:85)
+      const duration=opening?(sheet?355:432):(sheet?163:255)
+      const dx=sheet?0:anchor?(el.offsetHeight/2-x)*.82:(box.width*.5-x)*.68
+      const dy=sheet?12:(box.height-y-el.offsetHeight/2)*(anchor ? .64:.83)
+      const fold={opacity:0,transform:'translate('+dx+'px,'+dy+'px) scale('+(sheet?1:.89)+')'}
+      if(!sheet)fold.clipPath='inset(0px '+Math.max(0,(el.offsetWidth-el.offsetHeight)/2)+'px round 40px)'
+      steps.push({el,fold,delay,duration})
+    }
+    return sequence(steps,opening)
   }
+  function staged(el){
+    return split&&el.matches('.detail,.purchase,.studio')
+  }
+  function present(el,opening){
+    const phone=matchMedia('(max-width:680px)').matches
+    const steps=[{el,fold:{
+      opacity:phone ? .32:0,
+      transform:phone?'translateY(100%)':'translateY(24px) scale(.93)'
+    },delay:opening?0:40,duration:opening?520:290}]
+    const entries=el.querySelectorAll('h2,.notes-body li,.choice,.versions p,.versions .reserve,.panel-bar nav a,.page-body:not([hidden])>*')
+    const film=el.querySelector('.reel .shot,.edition-pictures')
+    if(film)steps.push({el:film,fold:{opacity:.34,transform:film.matches('.shot')?'scale(1.045)':'none'},delay:0,duration:opening?625:316})
+    steps.push({el:el.querySelector('.dismiss'),fold:{opacity:0,transform:'scale(.75) rotate(-35deg)'},
+      delay:opening?154:0,duration:opening?365:158})
+    entries.forEach((item,i)=>steps.push({
+      el:item,fold:{opacity:0,transform:'translateY('+(opening?18:9)+'px)'},
+      delay:opening?92+i*(el===studio?30:49):(entries.length-1-i)*20,duration:opening?410:154
+    }))
+    return sequence(steps,opening)
+  }
+  function closeCurrent(){
+    if(split){
+      if(current===studio)clearPrevious()
+      for(const motion of current.getAnimations({subtree:true}))if(motion.id==='reveal')motion.cancel()
+    }
+    current.close()
+    current.classList.remove('leaving','into-card')
+  }
+  // Four addresses, one sheet. Only the body turns, so the title row and
+  // close key stay under the pointer, even on rapid successive changes.
+  let previousPage
+  function clearPrevious(){
+    if(!previousPage)return
+    const {el,motion}=previousPage
+    motion.onfinish=null
+    motion.cancel()
+    el.hidden=true
+    el.inert=false
+    el.classList.remove('departing')
+    previousPage=null
+  }
+  function switchPage(hash){
+    clearPrevious()
+    const next=q(hash),old=studio.querySelector('.page-body:not([hidden])')
+    const link=studioLinks.find(a=>a.hash===hash)
+    studio.setAttribute('aria-labelledby',link.id)
+    for(const item of studioLinks){
+      if(item===link)item.setAttribute('aria-current','page')
+      else item.removeAttribute('aria-current')
+    }
+    if(old===next)return
+    const shift=studio.open&&!reduce.matches&&old
+    const dir=shift&&studioLinks.findIndex(a=>a.hash==='#'+old.id)<studioLinks.indexOf(link)?1:-1
+    if(shift){
+      old.style.setProperty('--past-y',old.offsetTop-studio.scrollTop+'px')
+      old.classList.add('departing')
+      old.inert=true
+      const motion=old.animate([rest,{opacity:0,transform:'translateX('+(-dir*12)+'px)'}],
+        {duration:135,easing:'ease-out',fill:'forwards'})
+      previousPage={el:old,motion}
+      motion.onfinish=clearPrevious
+    }else if(old)old.hidden=true
+    next.hidden=false
+    studio.scrollTop=0
+    if(!shift)return
+    for(const el of studio.querySelectorAll('.page-body>*')){
+      for(const anim of el.getAnimations())if(anim.id==='reveal')anim.cancel()
+    }
+    sequence([...next.children].map((el,i)=>({el,delay:74+i*36,duration:370,
+      fold:{opacity:0,transform:'translateX('+dir*20+'px)'}})),true)
+  }
+  studio?.querySelector('nav').addEventListener('keydown',e=>{
+    const i=studioLinks.indexOf(e.target)
+    const to={ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:studioLinks.length-1}[e.key]
+    if(to===undefined)return
+    e.preventDefault()
+    const link=studioLinks[(to+studioLinks.length)%studioLinks.length]
+    link.focus({preventScroll:true})
+    link.click()
+  })
   // Each secondary page has its own address. Switching sheets keeps a single
   // history entry so Back can return to the film at the exact same position.
-  function show(el,trigger){
+  function show(el,trigger,hash=location.hash){
+    if(studio&&el===studio)switchPage(hash)
     if(!el||el===current)return
     if(closing){closing.cancel();closing=null;current.classList.remove('leaving')}
     if(!current){
@@ -179,11 +355,15 @@
     const rect=trigger?.getBoundingClientRect()
     el.style.setProperty('--origin',rect&&rect.width?
       (rect.left+rect.width/2>innerWidth*.5?'70%':'30%')+' '+(rect.top>innerHeight*.5?'90%':'10%'):'50% 90%')
+    if(el===menu&&layout==='anchor')anchorMenu()
     if(el===menu&&!split)menu.style.setProperty('--mouth',dock.offsetWidth/2+'px')
     el.showModal()
     if(el.id==='order')fitEdition()
     el.scrollTop=0
-    if(el===menu&&split&&!reduce.matches)unfold(true)
+    if(!reduce.matches&&split){
+      if(el===menu)unfold(true)
+      else if(staged(el))present(el,true)
+    }
     // Start on the sheet. Tab moves to its first link without flashing a ring on Close.
     el.focus({preventScroll:true})
     notify(true)
@@ -198,10 +378,11 @@
     notify(false)
     queue()
   }
-  function hide(after){
+  function hide(after,fromHistory=false){
     if(!current||closing)return
     const done=()=>{
       finish(!after)
+      if(fromHistory)return
       if(after){after();return}
       if(history.state?.re27Panel)history.back()
       else if(panels.has(location.hash))history.replaceState(null,'',location.pathname+location.search+origin)
@@ -209,11 +390,11 @@
     if(reduce.matches){done();return}
     const isMenu=current===menu
     const sheet=!isMenu&&matchMedia('(max-width:680px)').matches
-    const duration=isMenu?(split?360:314):sheet?312:248
+    const duration=isMenu?(split?340:314):staged(current)?330:sheet?312:248
     current.style.setProperty('--exit',duration+'ms')
     current.classList.add('leaving')
-    if(isMenu&&split){
-      closing=unfold(false)
+    if(split&&(isMenu||staged(current))){
+      closing=isMenu?unfold(false):present(current,false)
       closing.onfinish=done
       return
     }
@@ -228,14 +409,14 @@
   }
   function address(hash,trigger){
     if(!history.state?.re27Panel&&!panels.has(location.hash)){
-      show(panels.get(hash),trigger)
+      show(panels.get(hash),trigger,hash)
       history.pushState({re27Panel:true},'',hash)
     }else{
-      show(panels.get(hash),trigger)
+      show(panels.get(hash),trigger,hash)
       history.replaceState(history.state,'',hash)
     }
   }
-  for(const panel of [menu,...panels.values()]){
+  for(const panel of [menu,...dialogs]){
     panel.addEventListener('cancel',e=>{e.preventDefault();hide()})
     panel.addEventListener('click',e=>{if(e.target===panel||e.target.closest('[data-close]'))hide()})
     // Drag the sheet down by its bar to dismiss, without intercepting body scrolling.
@@ -262,26 +443,35 @@
     if(key){show(menu,key);return}
     const a=e.target.closest('a[href^="#"]')
     if(!a)return
+    const sectionLink=split&&sections.contains(a)
+    if(sectionLink)dismissSections()
     if(panels.has(a.hash)){
       e.preventDefault()
       if(a.hasAttribute('data-edition'))chooseEdition(Number(a.dataset.edition))
-      address(a.hash,a)
+      if(current===menu&&studio&&panels.get(a.hash)===studio){
+        menu.classList.add('into-card')
+        const key=source
+        hide(()=>address(a.hash,key))
+      }else address(a.hash,a)
       return
     }
-    if(!current)return
+    if(!current&&!sectionLink)return
     e.preventDefault()
     const dest=q(a.hash)
     if(!dest)return
-    hide(()=>{
+    const navigate=()=>{
       if(history.state?.re27Panel||panels.has(location.hash))history.replaceState(null,'',a.hash)
       else if(a.hash!==location.hash)history.pushState(null,'',a.hash)
       dest.tabIndex=-1
       dest.focus({preventScroll:true})
       dest.scrollIntoView({behavior:reduce.matches?'instant':'smooth'})
-    })
+    }
+    if(sectionLink)navigate()
+    else hide(navigate)
   })
   function sync(){
     if(panels.has(location.hash))show(panels.get(location.hash))
+    else if(current&&staged(current))hide(null,true)
     else if(current)finish(false)
   }
   addEventListener('popstate',sync)
@@ -345,4 +535,13 @@
     }
   })
   sync()
+  // A shared demo link plays its entrance once. Reopening and selecting
+  // links then behave exactly as on the normal page.
+  if(layout&&location.hash==='#menu'){
+    history.replaceState(null,'',location.pathname+location.search)
+    const key=dock.querySelector('.menu-key')
+    const preview=()=>{if(!current&&!location.hash&&scrollY<4)show(menu,key)}
+    if(reduce.matches)preview()
+    else Promise.allSettled(dock.getAnimations().map(a=>a.finished)).then(preview)
+  }
 })()

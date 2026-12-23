@@ -141,6 +141,16 @@
     gl.uniform4f(U.finish,0,0,.10,0)
     gl.uniform4f(U.profile,0,0,0,0)
     gl.uniform1f(U.spread,0)
+    gl.uniform1f(U.opacity,1)
+  }
+  // Pre-Order uses a thinner layer of Opal over a white backing. The
+  // film comes through most at the rim, leaving dark type on a light face.
+  function opal(){
+    const {gl,U}=gpu
+    gl.uniform4f(U.glass,.74,.65,.82,.08)
+    gl.uniform4f(U.finish,0,.93,.08,0)
+    gl.uniform1f(U.spread,.07)
+    gl.uniform1f(U.opacity,.4)
   }
   function prepare(){
     gpu=window.createGlassOptics.prepare(output)
@@ -149,7 +159,6 @@
     smoked()
     gl.uniform3f(U.impulse,0,0,-1)
     gl.uniform1f(U.skylight,1)
-    gl.uniform1f(U.opacity,1)
     return true
   }
 
@@ -176,22 +185,21 @@
       // V uses the same frame for a clear, hand-held lens and the smoked
       // keys. Scale the sample around the optical centre, never the film.
       const zoom=el===loupe ? 1.24 : 1
+      const white=el.dataset?.glass==='opal'
       if(el===loupe){
         gl.uniform4f(U.glass,0,.78,.42,0)
         gl.uniform4f(U.profile,0,0,.55,0)
         gl.uniform4f(U.finish,0,0,0,0)
         gl.uniform1f(U.spread,.19)
         gl.uniform2f(U.cover,area.width*zoom,area.height*zoom)
-      }
+      }else if(white)opal()
       gl.uniform2f(U.offset,cx*zoom,cy*zoom)
       gl.uniform4f(U.box,x,mid,r.width,r.height)
       gl.uniform4f(U.hand,hand[0]-r.left,hand[1]-r.top,hand[2],hand[3])
       gl.uniform1f(U.radius,radius)
       gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
-      if(el===loupe){
-        smoked()
-        gl.uniform2f(U.cover,area.width,area.height)
-      }
+      if(white||el===loupe)smoked()
+      if(el===loupe)gl.uniform2f(U.cover,area.width,area.height)
     }
     // Keep each canvas inside its own DOM control so scroll clipping, tap
     // transforms, entrance animations and focus rings all stay native.

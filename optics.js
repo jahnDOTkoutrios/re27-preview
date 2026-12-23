@@ -28,7 +28,7 @@
   // draw a second highlight over a face already rendered by the shader.
   if(split){
     document.addEventListener('pointermove',e=>{
-      const key=e.target.closest('#menu nav a,.dock .menu-key')
+      const key=e.target.closest('#menu nav a,.dock .menu-key,.dock .chapter-label,.dock .reserve')
       if(!key||quiet.matches||key.classList.contains('has-film-glass'))return
       key.style.setProperty('--ray',(e.clientX-key.getBoundingClientRect().left)+'px')
     },{passive:true})

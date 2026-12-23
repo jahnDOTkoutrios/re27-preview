@@ -112,7 +112,11 @@
     }
     // Returning to the overview should lift the selection in place,
     // without carrying a fading white key all the way from F back to A.
-    if(dock)index.classList.toggle('glide',part>=0&&active>=0)
+    if(dock){
+      const glide=part>=0&&active>=0
+      index.classList.toggle('glide',glide)
+      stops.forEach((el,i)=>el.classList.toggle('departing',glide&&i===active))
+    }
     active=part
     root.classList.toggle('inspecting',active>=0)
     if(active>=0||!dock)index.style.setProperty('--stop',Math.max(0,active))

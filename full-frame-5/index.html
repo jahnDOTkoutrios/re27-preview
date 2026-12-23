@@ -24,10 +24,10 @@
       <div class="folio"><span>01</span> Light</div>
       <h2>Things are only as beautiful as the light that shines on them.</h2>
     </div>
-    <figure class="reel"><div class="shot" style="--focus:48.5% 50%">
-
-    <img loading="lazy" src="../macro/Re27_C1S3_11.webp" alt="A glowing lens hangs in the dark as the aluminium body comes into view.">
-    <video data-src="../macro/Re27_C1S3_11.mp4" muted playsinline preload="none" aria-hidden="true"></video>
+    <figure class="reel"><div class="shot" style="--focus:50% 50%">
+    <picture><source media="(max-width:860px) and (orientation:portrait)" srcset="../macro/Re27_C1S1_11-portrait.webp">
+    <img loading="lazy" src="../macro/Re27_C1S1_11.webp" alt="A single yellow pear stands in a pool of light on a white plinth."></picture>
+    <video data-src="../macro/Re27_C1S1_11.mp4" data-portrait="../macro/Re27_C1S1_11-portrait.mp4" muted playsinline preload="none" aria-hidden="true"></video>
   </div><div class="shot" style="--focus:49% 50%" hidden>
 
     <img loading="lazy" src="../cuts/Re27_C1S2_02.webp" alt="A tiny yellow LED rests on the tip of a finger.">
@@ -43,10 +43,10 @@
       <div class="caption-copy" data-enter>
         <p>Caring about it reveals what we easily overlook. Lighting quality matters every single day. And night.</p>
         <a class="learn" href="#light-notes" aria-haspopup="dialog" data-grow data-glass><span>Lighting quality</span><i></i></a>
-        <figure class="reel"><div class="shot" style="--focus:50% 50%">
+        <figure class="reel"><div class="shot" style="--focus:48.5% 50%">
 
-    <img loading="lazy" src="../alternate/Re27_C1S1_11.webp" alt="A single yellow pear stands in a pool of light on a white plinth.">
-    <video data-src="../alternate/Re27_C1S1_11.mp4" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <img loading="lazy" src="../macro/Re27_C1S3_11.webp" alt="A glowing lens hangs in the dark as the aluminium body comes into view.">
+    <video data-src="../macro/Re27_C1S3_11.mp4" muted loop playsinline preload="none" aria-hidden="true"></video>
   </div></figure>
       </div>
       <figure class="study" id="light-proof" data-plates="0">
@@ -244,17 +244,14 @@
   </main>
   <nav class="dock" aria-label="Navigation"><button class="menu-key" aria-label="Menu" aria-haspopup="dialog" aria-controls="menu" data-glass>
     <i></i>
-  </button><span class="chapter-label" data-glass><span class="section-name" aria-hidden="true"><span class="current"></span><span>Light</span><span>Material</span><span>Assembly</span><span>Inside</span><span>Specifications</span><span>iiode</span></span></span><a class="reserve" href="#order" aria-haspopup="dialog">Pre-Order</a></nav>
+  </button><button class="chapter-label" aria-label="Sections" popovertarget="sections" data-glass><span class="section-name" aria-hidden="true"><span class="current">Re27</span><span>Light</span><span>Material</span><span>Assembly</span><span>Inside</span><span>Specifications</span><span>Editions</span></span></button><a class="reserve" href="#order" aria-haspopup="dialog" data-glass="opal">Pre-Order</a></nav>
+    <nav id="sections" aria-label="Re27" popover>
+      <a href="#top">Re27</a><a href="#light">Light</a><a href="#material">Material</a><a href="#assembly">Assembly</a><a href="#exploded">Inside</a><a href="#specifications">Specifications</a><a href="#versions">Editions</a>
+    </nav>
     <dialog id="menu" autofocus aria-label="Menu" data-rail>
       <div class="menu-inner">
-        <nav aria-label="Re27"><a href="#top">Re27</a>
-          <a href="#light">Light</a><a href="#material">Material</a><a href="#assembly">Assembly</a><a href="#exploded">Inside</a><a href="#specifications">Specifications</a>
-        </nav>
-        <nav aria-label="iiode"><span>iiode</span><a href="#about" aria-haspopup="dialog">About</a><a href="#collaborations" aria-haspopup="dialog">Collaborations</a><a href="#downloads" aria-haspopup="dialog">Downloads</a><a href="#contact" aria-haspopup="dialog">Contact</a><a class="reserve" href="#order" aria-haspopup="dialog">Pre-Order</a></nav>
-        <div class="menu-foot">
-
-          <button class="dismiss" aria-label="Close" data-close><i></i></button>
-        </div>
+        <nav aria-label="iiode"><a href="#about" aria-haspopup="dialog">About</a><a href="#collaborations" aria-haspopup="dialog">Collaborations</a><a href="#downloads" aria-haspopup="dialog">Downloads</a><a href="#contact" aria-haspopup="dialog">Contact</a></nav>
+        <div class="menu-foot"><button class="dismiss" aria-label="Close" data-close><i></i></button></div>
       </div>
     </dialog>
   <dialog id="light-notes" class="panel detail" autofocus aria-labelledby="light-notes-title">
@@ -300,11 +297,10 @@
   </div>
     </div>
   </dialog>
-  <dialog id="about" class="panel " autofocus aria-labelledby="about-title">
+  <dialog id="studio" class="panel studio" autofocus aria-labelledby="about-title">
     <div class="panel-inner">
-      <div class="panel-bar"><button class="dismiss" aria-label="Close" data-close><i></i></button></div>
-      <h2 id="about-title">About</h2>
-      <div class="page-body"><div class="studio-pair">
+      <div class="panel-bar"><nav aria-label="iiode"><a id="about-title" href="#about" aria-controls="about">About</a><a id="collaborations-title" href="#collaborations" aria-controls="collaborations">Collaborations</a><a id="downloads-title" href="#downloads" aria-controls="downloads">Downloads</a><a id="contact-title" href="#contact" aria-controls="contact">Contact</a></nav><button class="dismiss" aria-label="Close" data-close><i></i></button></div>
+      <section id="about" class="page-body" aria-labelledby="about-title" hidden><div class="studio-pair">
     <figure>
       <img src="../alternate/Re27_C3S1_02.webp" width="1280" height="720" loading="lazy" alt="Two hands hold a lens and an LED module over a white worktable.">
       <figcaption>Re27, lens and LED module</figcaption>
@@ -313,13 +309,7 @@
       <h3>Beyond the bulb</h3>
       <p>iiode is a lighting brand and a design and production studio based in Lausanne and Paris.</p><p>Our first product is Re27, a serviceable LED bulb made with recycled materials. Its modules clip together so you can take the bulb apart and replace individual parts.</p><p>We also develop lighting fixtures and installations, extend existing collections and design spaces for events and interiors.</p>
     </div>
-  </div></div>
-    </div>
-  </dialog><dialog id="collaborations" class="panel " autofocus aria-labelledby="collaborations-title">
-    <div class="panel-inner">
-      <div class="panel-bar"><button class="dismiss" aria-label="Close" data-close><i></i></button></div>
-      <h2 id="collaborations-title">Collaborations</h2>
-      <div class="page-body"><div class="studio-pair">
+  </div></section><section id="collaborations" class="page-body" aria-labelledby="collaborations-title" hidden><div class="studio-pair">
     <div><h3>01　Abat-Jour</h3><p class="studio-label">Matter and Shape, Paris, 2026</p></div>
     <p>Eight designers and studios each made a lampshade for the same Re27 base. We presented the limited editions together at Matter and Shape in Paris.</p>
   </div>
@@ -341,13 +331,7 @@
   <div class="studio-pair studio-line">
     <h3>Also in the exhibition</h3>
     <ul><li>Dimitri Bähler</li><li>Vanessa Schindler</li><li>Charlotte Talbot &amp; Jonathan Mauloubier</li><li>Panter &amp; Tourron</li></ul>
-  </div></div>
-    </div>
-  </dialog><dialog id="downloads" class="panel " autofocus aria-labelledby="downloads-title">
-    <div class="panel-inner">
-      <div class="panel-bar"><button class="dismiss" aria-label="Close" data-close><i></i></button></div>
-      <h2 id="downloads-title">Downloads</h2>
-      <div class="page-body"><div class="studio-pair studio-files">
+  </div></section><section id="downloads" class="page-body" aria-labelledby="downloads-title" hidden><div class="studio-pair studio-files">
     <a href="../assembly/000.webp?v=15hwgey" download="Re27-assembled.webp">
       <img src="../assembly/000.webp?v=15hwgey" width="1280" height="1280" loading="lazy" alt="">
       <span>Re27 assembled</span><span class="studio-label">Download illustration · WebP · 1280 × 1280</span>
@@ -359,19 +343,13 @@
   <div class="studio-pair studio-line">
     <div><a class="studio-sheet" href="#specifications">View specifications</a></div>
     <div><h3>Press enquiries</h3><p>For the press preview, film stills or full-resolution photographs, contact iiode.</p><a class="studio-email" href="mailto:info@iiode.com">info@iiode.com</a></div>
-  </div></div>
-    </div>
-  </dialog><dialog id="contact" class="panel " autofocus aria-labelledby="contact-title">
-    <div class="panel-inner">
-      <div class="panel-bar"><button class="dismiss" aria-label="Close" data-close><i></i></button></div>
-      <h2 id="contact-title">Contact</h2>
-      <div class="page-body"><div class="studio-pair">
+  </div></section><section id="contact" class="page-body" aria-labelledby="contact-title" hidden><div class="studio-pair">
     <h3>Get in touch</h3>
     <div><p>For questions about Re27, design projects or collaborations, write to us at</p><a class="studio-email" href="mailto:info@iiode.com">info@iiode.com</a></div>
   </div>
   <div class="studio-pair studio-line">
     <address>Lausanne<span class="studio-label">Switzerland</span></address><address>Paris<span class="studio-label">France</span></address>
-  </div></div>
+  </div></section>
     </div>
   </dialog>
   <dialog id="order" class="panel purchase" autofocus aria-labelledby="order-title">
@@ -415,16 +393,16 @@
         <div class="rev-bar"><span id="rev-heading">Sketches</span>
           <button type="button" aria-keyshortcuts="D Escape" id="rev-close" aria-label="Close">×</button>
         </div>
-        <div role="navigation" aria-label="Sketches"><a href="index.html?rev=9b50ac052" aria-current="page">Full Frame V</a><a href="../full-frame-4/index.html?rev=9b50ac052">Full Frame IV</a><a href="../full-frame-3/index.html?rev=9b50ac052">Full Frame III</a><a href="../full-frame/index.html?rev=9b50ac052">Full Frame II</a><a href="../full-frame-01/index.html?rev=9b50ac052">Full Frame I</a><a href="../quiet/index.html?rev=9b50ac052">Quiet</a><a href="../aperture/index.html?rev=9b50ac052">Aperture</a><a href="../darkroom/index.html?rev=9b50ac052">Darkroom</a><a href="../dissolve/index.html?rev=9b50ac052">Dissolve</a><a href="../margin/index.html?rev=9b50ac052">Margin</a><a href="../edition/index.html?rev=9b50ac052">Edition</a><a href="../cinema/index.html?rev=9b50ac052">One screen</a><a href="../sentence/index.html?rev=9b50ac052">In a sentence</a><a href="../object/index.html?rev=9b50ac052">Object</a><a href="../round-02/index.html?rev=9b50ac052">Nine scenes</a><a href="../atlas/index.html?rev=9b50ac052">Contact sheet</a><a href="../split/index.html?rev=9b50ac052">Split screen</a><a href="../b/index.html?rev=9b50ac052">Chapter index</a></div>
-        <details><summary>More</summary><a href="../b/light/index.html?rev=9b50ac052">Light</a><a href="../b/material/index.html?rev=9b50ac052">Material</a><a href="../b/assembly/index.html?rev=9b50ac052">Assembly</a><a href="../round-02/index.html?rev=9b50ac052#index">Chapter menu</a><a href="../round-02/index.html?rev=9b50ac052#light-facts">Facts</a><a href="../round-02/index.html?rev=9b50ac052#exploded">Inside Re27</a><a href="../round-02/index.html?rev=9b50ac052#preorder">Versions</a>
+        <div role="navigation" aria-label="Sketches"><a href="index.html?rev=27874419c" aria-current="page">Full Frame V</a><a href="../full-frame-4/index.html?rev=27874419c">Full Frame IV</a><a href="../full-frame-3/index.html?rev=27874419c">Full Frame III</a><a href="../full-frame/index.html?rev=27874419c">Full Frame II</a><a href="../full-frame-01/index.html?rev=27874419c">Full Frame I</a><a href="../quiet/index.html?rev=27874419c">Quiet</a><a href="../aperture/index.html?rev=27874419c">Aperture</a><a href="../darkroom/index.html?rev=27874419c">Darkroom</a><a href="../dissolve/index.html?rev=27874419c">Dissolve</a><a href="../margin/index.html?rev=27874419c">Margin</a><a href="../edition/index.html?rev=27874419c">Edition</a><a href="../cinema/index.html?rev=27874419c">One screen</a><a href="../sentence/index.html?rev=27874419c">In a sentence</a><a href="../object/index.html?rev=27874419c">Object</a><a href="../round-02/index.html?rev=27874419c">Nine scenes</a><a href="../atlas/index.html?rev=27874419c">Contact sheet</a><a href="../split/index.html?rev=27874419c">Split screen</a><a href="../b/index.html?rev=27874419c">Chapter index</a></div>
+        <details><summary>More</summary><a href="../b/light/index.html?rev=27874419c">Light</a><a href="../b/material/index.html?rev=27874419c">Material</a><a href="../b/assembly/index.html?rev=27874419c">Assembly</a><a href="../round-02/index.html?rev=27874419c#index">Chapter menu</a><a href="../round-02/index.html?rev=27874419c#light-facts">Facts</a><a href="../round-02/index.html?rev=27874419c#exploded">Inside Re27</a><a href="../round-02/index.html?rev=27874419c#preorder">Versions</a>
 
         </details>
       </div>
     </dialog>
     <script src="../review.js?v=7n3dqr" defer></script>
-  <script src="../frame-ui.js?v=737f6i" defer></script><script src="../frame-film.js?v=teiz4y" defer></script>
+  <script src="../frame-ui.js?v=1f8sv9t" defer></script><script src="../frame-film.js?v=teiz4y" defer></script>
   <script src="../plates.js?v=g30kv5" defer></script>
-  <link rel="stylesheet" href="../frame-tour.css?v=jhjnhx"><script src="../frame-tour.js?v=i85d5q" defer></script><script src="../optics.js?v=o5utlp" defer></script><link rel="stylesheet" href="../frame-rail.css?v=ckxwyx">
+  <link rel="stylesheet" href="../frame-tour.css?v=jhjnhx"><script src="../frame-tour.js?v=14im1d1" defer></script><script src="../optics.js?v=g5rfdr" defer></script><link rel="stylesheet" href="../frame-rail.css?v=1jmmgue">
   <script src="../frame-pace.js?v=nq26ti" defer></script>
-  <link rel="stylesheet" href="../frame-five.css?v=1tjuis5"><script src="../frame-five.js?v=1bye2t5" defer></script><script src="../glass-optics.js?v=ls7399" defer></script><script src="../frame-glass.js?v=d7x9pn" defer></script>
+  <link rel="stylesheet" href="../frame-five.css?v=1tjuis5"><script src="../frame-five.js?v=1bye2t5" defer></script><script src="../glass-optics.js?v=ls7399" defer></script><script src="../frame-glass.js?v=1y6jny2" defer></script>
 </body></html>
