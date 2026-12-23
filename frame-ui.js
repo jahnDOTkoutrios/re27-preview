@@ -20,6 +20,15 @@
   const studioLinks=all('#studio nav a')
   const panels=new Map(dialogs.filter(el=>el!==studio).map(el=>['#'+el.id,el]))
   for(const link of studioLinks)panels.set(link.hash,studio)
+  // On a phone the studio sheet is the menu itself. Leave the desktop
+  // wave animation intact and keep the separate chapter picker available.
+  const compactMenu=studio&&matchMedia('(max-width:860px),(max-width:1024px) and (max-height:470px) and (orientation:landscape)')
+  if(compactMenu){
+    const key=dock.querySelector('.menu-key')
+    const destination=()=>key.setAttribute('aria-controls',compactMenu.matches?'studio':'menu')
+    compactMenu.addEventListener('change',destination)
+    destination()
+  }
   const targets=all(split?'#sections a':'#menu nav:first-child a').map(a=>[a,q(a.hash)])
   const names=all('.dock .section-name span')
   const chapter=split&&q('.dock .chapter-label')
@@ -348,8 +357,10 @@
       if(current===studio)clearPrevious()
       for(const motion of current.getAnimations({subtree:true}))if(motion.id==='reveal')motion.cancel()
     }
-    current.close()
+    // The wave also animates the real dock controls. Discard its fill
+    // before unlocking the page so no invisible Pre-Order pose survives.
     for(const motion of wave.splice(0))motion.cancel()
+    current.close()
     current.classList.remove('leaving','into-card')
   }
   // Four addresses, one sheet. Only the body turns, so the title row and
@@ -542,7 +553,11 @@
   document.addEventListener('click',e=>{
     if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
     const key=e.target.closest('.menu-key')
-    if(key){show(menu,key);return}
+    if(key){
+      if(compactMenu?.matches)address('#about',key)
+      else show(menu,key)
+      return
+    }
     const a=e.target.closest('a[href^="#"]')
     if(!a)return
     const sectionLink=split&&sections.contains(a)

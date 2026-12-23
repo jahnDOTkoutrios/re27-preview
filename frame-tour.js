@@ -328,6 +328,9 @@
   addEventListener('scroll',queue,{passive:true})
   addEventListener('resize',resize)
   addEventListener('pageshow',resize)
+  // Dialog focus restoration and Safari's chrome can change the visible
+  // bench without a scroll event. Reconcile the dock when returning.
+  if(dock)document.addEventListener('reviewchange',e=>{if(!e.detail.open)queue()})
   reduce.addEventListener('change',resize)
   resize()
 })()

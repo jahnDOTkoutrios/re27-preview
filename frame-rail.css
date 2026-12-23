@@ -23,6 +23,19 @@ html{scrollbar-gutter:stable}
 @media(max-width:800px){
   .frame-tour .cover h1{font-size:clamp(30px,8.3vw,43px)}
 }
+@media(max-width:860px),(max-width:1024px) and (max-height:470px) and (orientation:landscape){
+  .frame-ten.frame-tour .cover h1{align-self:center;margin-top:0}
+  .frame-tour .cover .reel:after{background:linear-gradient(90deg,#0003,transparent 35% 65%,#0003)}
+}
+@media(max-width:860px) and (orientation:portrait){
+  /* Give the flower breathing room without shrinking the full-bleed
+     stage. Anchor the actual picture to its large viewport bottom. */
+  .frame-tour .cover .shot :is(img,video){
+    top:auto;bottom:0;height:min(68%,140vw);
+    -webkit-mask-image:linear-gradient(to bottom,transparent,#000 12%);
+    mask-image:linear-gradient(to bottom,transparent,#000 12%)
+  }
+}
 @media(min-width:861px){
   .frame-tour #exploded .model-head h3{font-size:clamp(24px,2.54vw,47px)}
   .frame-tour .tour-card p{font-size:clamp(16px,1.24vw,21px)}
@@ -679,11 +692,18 @@ html{scrollbar-gutter:stable}
   #studio :is(nav a,nav a:after,.studio-files a:after,.studio-email:after),.frame-tour #sections a{transition:none}
 }
 
-/* The studio pages group related items with space and type. */
-:is(.frame-six,.frame-seven) #studio,
+/* A quiet outer edge distinguishes the card from the black page.
+   Keep the studio's internal groups separated by space, not rules. */
+.frame-tour .panel{border:1px solid #ffffff29}
+.frame-tour #studio{border-color:#ffffff29}
 :is(.frame-six,.frame-seven) #studio .studio-line{border:0}
-:is(.frame-six,.frame-seven) #studio :is(.studio-files a,.studio-email):after,
-:is(.frame-six,.frame-seven) #studio .panel-bar:before{content:none}
+:is(.frame-six,.frame-seven) #studio :is(.studio-files a,.studio-email):after{content:none}
+@media(max-width:680px) and (min-height:471px){
+  .frame-tour .panel .panel-bar:before{
+    top:9px;width:36px;height:4px;border-radius:4px;
+    background:#ffffffbf;box-shadow:0 1px 2px #0005;pointer-events:none
+  }
+}
 
 /* End on the lamp. Use the same margins as the opening words, keeping
    both lines clear of the flower and its pool of light. */
