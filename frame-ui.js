@@ -521,6 +521,49 @@
       history.replaceState(history.state,'',hash)
     }
   }
+  // Campaign ends in a directory. Only a new gesture *starting* at the
+  // bottom may continue into the first chapter, never the arrival momentum.
+  if(replay?.dataset?.directory){
+    const first=replay.querySelector('.chapter-card')
+    const remaining=()=>document.documentElement.scrollHeight-innerHeight-scrollY
+    let visited=false,lastWheel=-Infinity,travel=null,start=null
+    const ready=()=>!visited&&!current&&sections.inert&&remaining()<=2&&!q('dialog[open]')
+    const advance=()=>address(first.hash,first)
+    // Closing even a manually selected chapter should leave the cards
+    // available. Re-arm only after the reader scrolls back up the page.
+    document.addEventListener('reviewchange',()=>{
+      if(current?.classList.contains('campaign-sheet'))visited=true
+    })
+    addEventListener('scroll',()=>{
+      if(visited&&!current&&remaining()>80)visited=false
+    },{passive:true})
+    addEventListener('wheel',e=>{
+      if(e.timeStamp-lastWheel>150)travel=ready()?0:null
+      lastWheel=e.timeStamp
+      if(travel===null)return
+      if(e.defaultPrevented||e.ctrlKey||e.shiftKey||e.metaKey||e.altKey||
+        e.deltaY<=Math.abs(e.deltaX)||!ready()){travel=null;return}
+      travel+=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1)
+      if(travel>=36)advance()
+    },{passive:true})
+    addEventListener('touchstart',e=>{
+      start=e.touches.length===1&&ready()?e.touches[0]:null
+    },{passive:true})
+    addEventListener('touchend',e=>{
+      const from=start
+      start=null
+      if(!from||e.defaultPrevented||!ready())return
+      const to=e.changedTouches[0]
+      if(from.clientY-to.clientY>Math.max(48,Math.abs(to.clientX-from.clientX)))advance()
+    },{passive:true})
+    document.addEventListener('keydown',e=>{
+      if(!['PageDown','ArrowDown',' '].includes(e.key)||e.repeat||e.defaultPrevented||
+        e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||e.target.isContentEditable||
+        e.target.closest('button,input,select,textarea')||!ready())return
+      e.preventDefault()
+      advance()
+    })
+  }
   for(const panel of [menu,...dialogs]){
     panel.addEventListener('cancel',e=>{e.preventDefault();hide()})
     panel.addEventListener('click',e=>{if(e.target===panel||e.target.closest('[data-close]'))hide()})
@@ -557,9 +600,11 @@
     const duration=Math.min(1950,650+290*Math.sqrt(Math.abs(distance)/innerHeight))
     const input=new AbortController()
     let frame,began
+    document.body.classList.toggle('section-trip',true)
     cancelTrip=()=>{
       cancelAnimationFrame(frame)
       input.abort()
+      document.body.classList.toggle('section-trip',false)
       cancelTrip=null
     }
     for(const type of ['wheel','touchstart','pointerdown','keydown','popstate','hashchange','pagehide']){
@@ -620,17 +665,6 @@
   }
   addEventListener('popstate',sync)
   addEventListener('hashchange',sync)
-  const currency=q('#edition-currency')
-  if(currency&&['EUR','CHF','GBP'].includes(currency.value)){
-    const prices=all('.shop-price')
-    const updateCurrency=()=>{
-      const code=currency.value
-      const formatter=new Intl.NumberFormat('en',{style:'currency',currency:code,maximumFractionDigits:0})
-      prices.forEach(el=>el.textContent=formatter.format(Number(el.dataset[code.toLowerCase()])))
-    }
-    currency.addEventListener('change',updateCurrency)
-    updateCurrency()
-  }
   const pictures=all('.edition-pictures > *')
   const variants=all('.choice button')
   const rail=variants.length&&q('#versions')?variants[0].parentElement:null

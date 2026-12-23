@@ -3,6 +3,7 @@
 (() => {
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
   let save=!!navigator.connection?.saveData
+  const singleLanding=document.body.classList.contains('frame-six')
   const finale=document.querySelector('#finale')
   const footer=finale&&document.querySelector('main footer')
   const footerLinks=footer&&footer!==finale?footer:null
@@ -46,14 +47,15 @@
       let drag=null
       node.addEventListener('pointerdown',e=>{
         if(e.target.closest('button,a')||!e.isPrimary||e.button!==0)return
-        drag={x:e.clientX,y:e.clientY,id:e.pointerId}
+        drag={x:e.clientX,y:e.clientY,id:e.pointerId,start:reel.i}
         node.setPointerCapture(e.pointerId)
       })
       node.addEventListener('pointerup',e=>{
         if(e.pointerId!==drag?.id)return
-        const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+        // If playback ends mid-swipe, count from the shot under the finger.
+        const dx=e.clientX-drag.x,dy=e.clientY-drag.y,start=drag.start
         drag=null
-        if(Math.abs(dx)>Math.max(38,Math.abs(dy)*1.6))choose(reel,reel.i-Math.sign(dx))
+        if(Math.abs(dx)>Math.max(38,Math.abs(dy)*1.6))choose(reel,start-Math.sign(dx))
       })
       node.addEventListener('pointercancel',()=>{drag=null})
     }
@@ -125,6 +127,9 @@
   }
   function position(r,height=r.node.getBoundingClientRect().height){
     const rect=r.track.getBoundingClientRect()
+    // VI never maps vertical movement to clips, even if the browser rounds
+    // the two measured heights differently during a toolbar resize.
+    if(singleLanding)return {travel:0,interval:0,offset:-rect.top,pinned:false}
     const travel=reduce.matches?0:rect.height-height
     const style=getComputedStyle(r.node)
     const offset=(parseFloat(style.top)||0)-rect.top
@@ -150,6 +155,16 @@
   }
   function follow(r,height){
     const {travel,interval,offset,pinned}=position(r,height)
+    // The portrait heading passes under a sticky 34px selector on exit.
+    if(r.track.parentElement?.classList.contains('chapter-module')){
+      r.node.style.setProperty('--film-exit',Math.max(0,offset)+'px')
+    }
+    // Drop the native snap target at alignment. Keep it disabled while
+    // leaving, including a little recoil at the end of a trackpad gesture.
+    if(singleLanding&&!reduce.matches){
+      if(Math.abs(offset)<=1)r.track.classList.add('released')
+      else if(Math.abs(offset)>height*.55)r.track.classList.remove('released')
+    }
     if(pinned||travel<=0)r.manual=false
     if(travel>0&&!r.manual){
       // Keep a small margin so a touchpad settling on a boundary won't replay a cut.
@@ -238,7 +253,10 @@
     for(const r of reels){
       r.node.classList.toggle('featured',visible.has(r))
       if(!visible.has(r)||hidden||document.hidden||reduce.matches)finish(r)
-      if(!visible.has(r))play(r,null)
+      if(!visible.has(r)){
+        if(!panel&&r.track?.classList.contains('released'))r.track.classList.remove('released')
+        play(r,null)
+      }
     }
     for(const r of visible){
       const video=r.videos[r.i]

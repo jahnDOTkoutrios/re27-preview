@@ -2,13 +2,15 @@
    panel motion. The two page compositions remain isolated from VI. */
 .frame-compact-campaign .campaign-claim{
   display:grid;place-items:center;
-  padding:clamp(76px,13svh,164px) var(--pad) clamp(58px,10svh,124px);
+  padding:clamp(76px,11svh,138px) var(--pad) clamp(58px,8svh,100px);
 }
 .frame-compact-campaign .campaign-claim h2{
-  margin:0;max-width:100%;font-size:clamp(33px,5.05vw,90px);
+  margin:0;max-width:100%;font-size:clamp(30px,3.4vw,58px);
   line-height:1.05;letter-spacing:0;text-align:center;text-wrap:balance;
 }
 .frame-compact-campaign .campaign-claim h2 span{display:block}
+/* The claim introduces the breakdown. Keep the mobile row for the skip link. */
+.frame-compact-campaign #exploded .model-head h3{display:none}
 @media(prefers-reduced-motion:no-preference){
   .frame-compact-campaign .campaign-claim h2.entered{
     animation:heading-rise .85s var(--ease) backwards
@@ -16,13 +18,12 @@
 }
 .frame-compact-campaign #exploded[data-return] .tour-skip{
   clip-path:none;pointer-events:auto;position:absolute;inset:5.6% var(--pad) auto auto;z-index:3;
-  display:inline-flex;align-items:center;min-height:var(--key);padding:0 14px;border-radius:99px;
+  display:inline-flex;align-items:center;height:auto;min-height:var(--key);padding:0 14px;border-radius:99px;
   color:#fff;background:var(--smoke);box-shadow:var(--lip);font-size:var(--controls);
 }
 @media(max-width:860px){
   .frame-compact-campaign #exploded[data-return] .tour-skip{top:max(8px,env(safe-area-inset-top));min-height:40px}
 }
-.frame-compact-campaign #versions{padding-bottom:clamp(30px,5svh,72px)}
 .frame-compact-campaign footer#finale[data-directory]{
   padding:clamp(42px,5.5vw,94px) var(--pad) calc(var(--key) + var(--bottom) + 44px);
 }
@@ -55,8 +56,8 @@
   .frame-compact-campaign #finale .chapter-card:hover .chapter-open{rotate:90deg;background-color:#ffffff29}
 }
 @media(max-width:680px){
-  .frame-compact-campaign .campaign-claim{padding-block:72px 54px}
-  .frame-compact-campaign .campaign-claim h2{font-size:clamp(27px,7.6vw,46px)}
+  .frame-compact-campaign .campaign-claim{padding-block:60px 42px}
+  .frame-compact-campaign .campaign-claim h2{font-size:clamp(19px,5.7vw,31px)}
   .frame-compact-campaign #finale[data-directory] nav{grid-template-columns:minmax(0,1fr);gap:14px}
   .frame-compact-campaign #finale .chapter-card{display:grid;grid-template-columns:40% minmax(0,1fr);gap:16px;align-items:center}
   .frame-compact-campaign #finale .chapter-card>div{padding:0;min-width:0}
@@ -65,7 +66,7 @@
 
 /* Film chapters: the entire chapter is one anchored, self-contained
    film stage. The text remains legible even on pale or colour-changing shots. */
-.frame-compact-chapters .chapter-module .reel{padding:0}
+.frame-compact-chapters.frame-tour:has(.coda) .chapter-module .film-track>.reel{padding:0}
 .frame-compact-chapters .chapter-module .reel::after{
   content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
   background:linear-gradient(180deg,#000b 0%,#0008 15%,transparent 45%,transparent 56%,#0009 81%,#000c 100%);
@@ -94,22 +95,21 @@
   margin-top:16px;pointer-events:auto;white-space:nowrap;text-shadow:none
 }
 .frame-compact-chapters.frame-tour:has(.coda) .chapter-module .film-track>.reel .splice{
-  position:absolute;top:max(24px,env(safe-area-inset-top));right:var(--pad);
-  bottom:auto;left:auto;margin:0;translate:none;z-index:3;
-}
-@media screen and (min-height:480px) and (prefers-reduced-motion:no-preference){
-  /* Six clips remain quicker to browse than the separate headings,
-     insets and four long stops of the original Film study. */
-  .frame-compact-chapters .film-track::after{
-    height:calc((var(--shots) + var(--last-hold,0)) * 29svh)
-  }
+  position:sticky;top:max(24px,env(safe-area-inset-top));right:auto;
+  bottom:auto;left:auto;margin:0 var(--pad) 0 auto;translate:none;z-index:3;
 }
 @media(max-width:860px) and (orientation:portrait){
   .frame-compact-chapters .chapter-module .reel::after{
     background:linear-gradient(#000b,#0008 20%,transparent 45%,transparent 54%,#0009 77%,#000d);
   }
   .frame-compact-chapters .module-copy{
-    padding-top:calc(max(16px,env(safe-area-inset-top)) + 49px)
+    --selector-end:calc(max(16px,env(safe-area-inset-top)) + 34px);
+    padding-top:calc(var(--selector-end) + 15px)
+  }
+  .frame-compact-chapters .module-copy:not(:focus-within){
+    --cut:calc(var(--selector-end) + var(--film-exit,0px));
+    --fade:linear-gradient(transparent var(--cut),#000 calc(var(--cut) + 13px));
+    -webkit-mask-image:var(--fade);mask-image:var(--fade)
   }
   .frame-compact-chapters .chapter-module .chapter-lead,.frame-compact-chapters .module-foot{
     max-width:100%
@@ -117,7 +117,7 @@
   .frame-compact-chapters .chapter-module h2{font-size:clamp(25px,7.1vw,36px);max-width:24ch}
   .frame-compact-chapters .module-foot p{font-size:clamp(16px,4.3vw,20px);max-width:35ch}
   .frame-compact-chapters.frame-tour:has(.coda) .chapter-module .film-track>.reel .splice{
-    top:max(16px,env(safe-area-inset-top));right:50%;translate:50% 0
+    top:max(16px,env(safe-area-inset-top));margin-inline:auto
   }
 }
 @media(max-height:470px) and (orientation:landscape){
@@ -139,6 +139,9 @@
 .frame-tour .chapter-sheet .plate-key{margin:16px auto 0}
 .frame-tour .chapter-sheet .plate-key span{font-size:var(--controls)}
 .frame-tour .chapter-sheet .plate-key p{font-size:var(--copy)}
+/* Keep the film flush with the card on elastic trackpads and iOS.
+   The grab bar still moves the whole sheet for swipe dismissal. */
+.frame-compact-campaign .campaign-sheet{overscroll-behavior-y:none}
 .frame-tour .chapter-sheet.campaign-sheet .chapter-extras{
   grid-column:1/-1;grid-row:auto;padding-top:clamp(24px,4vw,56px);
 }
@@ -174,43 +177,33 @@
   .frame-tour .chapter-sheet .study .plate-art{height:min(54vw,28svh)}
 }
 
-/* The two compact routes lead into a product chooser, not a gallery. */
-.frame-tour .shop #versions{
-  display:block;width:min(100%,940px);margin:auto;padding:clamp(32px,4vw,56px) clamp(18px,3vw,36px) clamp(54px,7vw,90px);
-  overflow:visible;scroll-snap-type:none
+/* Keep the three photographs on one rail. The existing dock and
+   each edition link open the same order sheet. */
+.frame-tour .editions #versions{
+  --gutter:clamp(20px,3.75vw,92px);
+  gap:clamp(12px,1.11vw,24px);
+  padding-block:clamp(32px,4vw,76px) clamp(28px,4vw,72px)
 }
-.frame-tour #exploded[data-return].guided ~ .shop{margin-bottom:0}
-.frame-tour #exploded[data-return].guided ~ .shop ~ #specifications{margin-bottom:var(--depart,0px)}
-.shop-head{
-  display:flex;justify-content:space-between;align-items:flex-end;gap:24px;
-  margin-bottom:clamp(20px,3vw,34px)
+.frame-tour .editions #versions img{aspect-ratio:4/5;border-radius:clamp(15px,1.25vw,26px)}
+.frame-tour .editions #versions span{margin-top:12px;line-height:1.15}
+.frame-tour #exploded[data-return].guided ~ .editions{margin-bottom:0}
+.frame-tour #exploded[data-return].guided ~ .editions ~ #specifications{margin-bottom:var(--depart,0px)}
+@media(max-width:700px){
+  .frame-tour .editions #versions a{flex-basis:75vw}
 }
-.shop-head h2{font-size:var(--title);line-height:1.05;margin:0 0 12px}
-.shop-head p,.shop-terms{font-size:var(--controls);line-height:1.4;color:#fffb;margin:0;max-width:44ch}
-.shop-currency{display:flex;align-items:center;gap:9px;font-size:var(--controls);white-space:nowrap;color:#fffb}
-.frame-tour .shop #versions .shop-currency span{font:inherit;margin:0}
-.shop-currency select{font:inherit;color:white;border:0;background:var(--smoke);box-shadow:var(--lip);border-radius:99px;padding:10px 14px;min-height:42px;cursor:pointer}
-.shop-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,1.1vw,16px)}
-.shop-card{min-width:0;overflow:hidden;background:#101011;border-radius:24px;box-shadow:inset 0 0 0 1px #fff2;padding:7px}
-.frame-tour .shop #versions .shop-card img{aspect-ratio:4/5;object-fit:contain;border-radius:18px;width:100%;height:auto}
-.shop-card-body{padding:14px 11px 10px;display:grid;grid-template-columns:1fr;gap:8px}
-.shop-card h3,.shop-price{font-size:var(--copy);line-height:1.1;margin:0}
-.shop-price{color:#fffb;font-size:clamp(16px,1.35vw,21px)}
-.frame-tour .shop #versions a.shop-order{
-  display:flex;align-items:center;justify-content:center;width:max-content;min-height:42px;padding:0 18px;
-  border-radius:99px;background:var(--opal);color:#000;box-shadow:var(--opal-rim);
-  font-size:var(--controls);margin-top:6px;transition:background-color .2s,scale .25s var(--ease);
+@media(hover:hover){
+  .frame-tour .editions #versions a:hover{opacity:1}
+  .frame-tour .editions #versions a:hover img{filter:brightness(1.08)}
 }
-.frame-tour .shop #versions a.shop-order:focus-visible{outline:2px solid white;outline-offset:3px}
-@media(hover:hover){.frame-tour .shop #versions a.shop-order:hover{background:rgb(255 255 255 / .74);opacity:1}}
-.frame-tour .shop #versions a.shop-order:active{scale:.96}
-.shop-terms{margin:16px 0 0}
-@media(max-width:680px){
-  .shop-head{align-items:flex-start;gap:8px}
-  .shop-currency{flex-direction:column;align-items:flex-end;gap:4px}
-  .shop-grid{grid-template-columns:minmax(0,1fr);gap:9px}
-  .shop-card{display:grid;grid-template-columns:38% minmax(0,1fr);align-items:center;gap:7px;border-radius:20px}
-  .frame-tour .shop #versions .shop-card img{border-radius:15px}
-  .shop-card-body{padding:8px 8px 8px 0;gap:6px}
-  .shop-card h3{font-size:19px}
+@media(prefers-reduced-motion:no-preference){
+  .frame-tour .editions #versions img{transition:filter .24s var(--ease)}
+}
+
+/* Keep the call to action with its supporting line as the film enters.
+   A gap below the heading and the reel bounds limit its travel. */
+@media(min-height:590px) and (prefers-reduced-motion:no-preference){
+  .frame-compact-chapters .module-foot{
+    position:sticky;bottom:calc(var(--bottom) + var(--key) + 22px);
+    margin-top:min(18svh,135px)
+  }
 }

@@ -352,7 +352,7 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 /* IV moves the index to the fixed navigation on desktop. */
 .frame-tour #exploded[data-return] .tour-index,
 .frame-tour .dock .tour-index{display:none}
-.frame-tour #exploded[data-return] .tour-skip:not(:focus-visible){
+.frame-tour:not(.frame-compact-campaign) #exploded[data-return] .tour-skip:not(:focus-visible){
   clip-path:inset(50%);pointer-events:none
 }
 @media(max-width:860px){
@@ -376,10 +376,14 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   .frame-tour #exploded[data-return]:not(.inspecting) .model{
     grid-area:model;position:relative;inset:auto;min-height:0;transition:none
   }
-  /* Keep the selected piece centred above the dock, but let neighbouring
-     pieces travel down to the edge of the stage, behind the controls. */
+  /* Keep the stable stage height for the scroll math, but paint the
+     neighbouring part all the way down when Safari collapses its bars. */
+  html .frame-ten.frame-tour #exploded.assembly[data-return].guided.inspecting .bench{
+    --bleed:max(0px,100lvh - 100svh);
+    overflow:visible;clip-path:inset(0 0 calc(-1 * var(--bleed)) 0)
+  }
   .frame-tour #exploded[data-return].inspecting .viewport{
-    overflow:visible;clip-path:inset(0 0 calc(-1 * var(--model-reserve)) 0)
+    overflow:visible;clip-path:inset(0 0 calc(-1 * var(--model-reserve) - var(--bleed,0px)) 0)
   }
   .frame-tour #exploded[data-return].inspecting .model:before{
     content:"";position:absolute;inset:0 0 auto;height:20px;z-index:1;
@@ -439,7 +443,8 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   .frame-tour #versions a{flex:0 0 90%;scroll-snap-align:start}
   .frame-tour #versions span{margin-top:12px}
 }
-@media(max-width:860px),(max-width:1024px) and (max-height:470px) and (orientation:landscape){
+@media(max-width:860px),(max-width:1024px) and (max-height:470px) and (orientation:landscape),
+       (hover:none) and (pointer:coarse){
   /* Use the large viewport so the picture still reaches behind the
      browser chrome when the toolbars appear. Keep the pinned travel
      interval independent of changes in the visible viewport height. */
@@ -452,6 +457,16 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   html:has(.frame-tour .coda){color-scheme:dark;background:transparent}
   .frame-tour:has(.coda){background:transparent}
   .frame-tour:has(.coda) main{background:#000}
+}
+/* Keep the sticky dock and chapter overlays out of Safari's edge colour
+   sampling. Neither edge participates in layout, hit testing or scrolling. */
+@supports (-webkit-touch-callout:none){
+  html:has(.frame-tour .coda)::before,html:has(.frame-tour .coda)::after{
+    content:"";position:fixed;inset-inline:0;height:6px;z-index:999;
+    background:transparent;pointer-events:none
+  }
+  html:has(.frame-tour .coda)::before{top:-2px}
+  html:has(.frame-tour .coda)::after{bottom:-2px}
 }
 /* In IV the progress indicator belongs to its own film. Clip preserves
    the page as the nearest scroll container for sticky positioning. */
@@ -466,7 +481,7 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 /* One interval per shot, with extra room to watch the last film before
    release. Without the spacer the reel retains ordinary playback. */
 @media screen and (min-height:480px) and (prefers-reduced-motion:no-preference){
-  :is(.frame-six,.frame-seven) .film-track{--last-hold:.8}
+  .frame-seven .film-track{--last-hold:.8}
   .film-track::after{content:"";display:block;height:calc((var(--shots,3) + var(--last-hold,0)) * 45svh)}
   .frame-tour .film-track>.reel{position:sticky;top:0}
 }
@@ -616,4 +631,42 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   }
   .frame-tour #finale.unlit .shot{opacity:.105;filter:brightness(.62) contrast(4) grayscale(1);transition:none}
   .frame-tour #finale.unlit .shot::after{opacity:1;transition:none}
+}
+
+/* Keep each detail link within its own caption. The inset film can slide
+   underneath it and the next heading pushes it away. */
+@media(min-height:590px) and (prefers-reduced-motion:no-preference){
+  .frame-six .caption-copy .learn{
+    position:sticky;top:max(20px,env(safe-area-inset-top));z-index:3;
+    background:var(--smoke);-webkit-backdrop-filter:var(--diffusion);backdrop-filter:var(--diffusion)
+  }
+  .frame-six #assembly .caption-copy{padding-bottom:64px;margin-bottom:-64px}
+}
+/* Native landing points share the same six centres as the A-F controls.
+   Proximity leaves the entry, reassembly and longer reading sections free.
+   Don't let the document snap between frames of a section link animation. */
+.part-stop{display:none}
+@media screen and (prefers-reduced-motion:no-preference){
+  html:has(>body.frame-six.in-tour:not(.section-trip) #exploded.guided>.part-stop){
+    scroll-snap-type:y proximity
+  }
+  #exploded.guided>.part-stop{
+    display:block;position:absolute;inset-inline:0;height:1px;pointer-events:none;
+    top:calc(var(--rejoin) - (5.5 - var(--order)) * var(--part-step));
+    scroll-snap-align:start;scroll-snap-stop:always
+  }
+}
+
+/* One arrival per reel in VI. The narrow target aligns its top even
+   with scroll-padding for the dock. Once aligned, release it until the
+   film has moved clear, so the next small gesture scrolls straight out. */
+.frame-six .film-track{position:relative}
+.frame-six .film-track::after{content:none}
+.frame-six .film-track>.reel{position:relative;top:auto}
+@media screen and (prefers-reduced-motion:no-preference){
+  html:has(>body.frame-six:not(.section-trip) .film-track){scroll-snap-type:y proximity}
+  .frame-six .film-track:not(.released)::before{
+    content:"";position:absolute;inset:0 0 auto;height:1px;pointer-events:none;
+    scroll-snap-align:start;scroll-snap-stop:always
+  }
 }

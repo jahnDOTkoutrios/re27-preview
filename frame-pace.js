@@ -11,8 +11,8 @@
   // In VI and VII the final film carries the closing lines itself.
   const ending=footer===film?[film]:[footer,film]
   const signOff=footer===film?film.querySelector('.sign-off'):null
-  const shoppingFirst=photos.classList?.contains('shop')
-  const [first,second]=shoppingFirst?[photos,sheet]:[sheet,photos]
+  const editionsFirst=photos.classList?.contains('editions')
+  const [first,second]=editionsFirst?[photos,sheet]:[sheet,photos]
   const blocks=[bench,first,second,...ending]
   let height=0,table=0,row=0,extra=0,last=-1,frame=0
   let filmShift=0,flowerY=0,lit,closingProgress=-1
@@ -72,8 +72,8 @@
     if(!extra||shift===last)return
     last=shift
     filmShift=shift-extra
-    const sheetStart=.7*height, photoStart=sheetStart+.5*table
-    const values=[shift,shift-sheetStart,shift-photoStart,...ending.map(()=>filmShift)]
+    const firstStart=.7*height, secondStart=firstStart+.5*table
+    const values=[shift,shift-firstStart,shift-secondStart,...ending.map(()=>filmShift)]
     blocks.forEach((el,i)=>el.style.setProperty('--travel-y',values[i]+'px'))
   }
   function measure(){

@@ -708,6 +708,12 @@ html{scrollbar-gutter:stable}
    Keep the studio's internal groups separated by space, not rules. */
 .frame-tour .panel{border:1px solid #ffffff29}
 .frame-tour #studio{border-color:#ffffff29}
+@media(max-width:680px){
+  /* The sheet meets the screen on three sides. Remove the inset rim too. */
+  .frame-tour dialog.panel,.frame-tour #studio{
+    border-width:1px 0 0;box-shadow:0 -12px 44px #0004
+  }
+}
 :is(.frame-six,.frame-seven) #studio .studio-line{border:0}
 :is(.frame-six,.frame-seven) #studio :is(.studio-files a,.studio-email):after{content:none}
 @media(max-width:680px) and (min-height:471px){

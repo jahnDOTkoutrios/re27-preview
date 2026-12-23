@@ -63,6 +63,7 @@
 
   let guided=false, manual=null, internal=false, active=-1, scheduled=0
   let target=overview, pose=overview, moving=0
+  let lead=0, targetLead=0
   let width=0, height=0, maxZoom=1, visible=false
 
   // IV trades the three faces for the six stops on desktop. V also fits
@@ -191,22 +192,43 @@
     viewport.style.setProperty('--margin',fade*11+'%')
     viewport.style.setProperty('--fade',(.5+fade*30)+'%')
   }
-  function move(to,animate=false){
+  // Let the assembly move a little under the finger before changing stops.
+  // Keep the centre still, and never hint at a part beyond either end.
+  function preview(t,view){
+    const i=view.part
+    if(!relight||view!==cameras[i])return 0
+    const offset=(t-stopsAt[i])/spacing
+    const next=centers[i+Math.sign(offset)]
+    if(next===undefined)return 0
+    const distance=(centers[i]-next)*Math.min(view.z,maxZoom)
+    return Math.max(-.032,Math.min(.032,distance*.075))*height*smooth((Math.abs(offset)-.12)/.46)
+  }
+  // A scroll within the same stop only translates the render. It should
+  // neither repaint the depth layers nor restart a handoff in flight.
+  function shift(value){
+    if(lead===value)return
+    lead=value
+    model.style.transform=value?'translateY('+value+'px)':''
+  }
+  function move(to,animate=false,offset=0){
     const snap=!animate&&relight&&active>=0&&active!==to.part&&to===cameras[to.part]
     target=to
+    targetLead=offset
     select(to.part)
     if(moving)cancelAnimationFrame(moving)
     moving=0
     if((!animate&&!snap)||reduce.matches||!visible){
       pose=target
+      shift(targetLead)
       paint()
       return
     }
-    const origin=pose, start=performance.now()
+    const origin=pose, from=lead, start=performance.now()
     function step(now){
       const t=clamp((now-start)/(snap?300:530))
-      const f=1-Math.pow(1-t,snap?3:4)
+      const f=snap?smooth(t):1-Math.pow(1-t,4)
       pose=f===1?target:{z:mix(origin.z,target.z,f),y:mix(origin.y,target.y,f)}
+      shift(f===1?targetLead:mix(from,targetLead,f))
       paint()
       moving=f<1?requestAnimationFrame(step):0
     }
@@ -269,8 +291,10 @@
       const power=smooth((t-1.25)/.078)
       scrub(Math.round(end*(1-joined)),true,power)
     }else scrub(Math.round(end*smooth(t/.24)))
-    const view=camera(t)
-    if(target.z!==view.z||target.y!==view.y||target.part!==view.part)move(view,resume)
+    const view=camera(t), offset=preview(t,view)
+    if(target.z!==view.z||target.y!==view.y||target.part!==view.part)move(view,resume,offset)
+    else if(moving)targetLead=offset
+    else shift(offset)
   }
   function queue(){if(!scheduled)scheduled=requestAnimationFrame(read)}
   function resize(){
@@ -279,6 +303,15 @@
     // must not switch the whole tour between guided and unguided layouts.
     guided=!reduce.matches&&!save&&bench.offsetHeight>=590
     root.classList.toggle('guided',guided)
+    if(!guided){
+      if(moving){
+        cancelAnimationFrame(moving)
+        moving=0
+        pose=target
+      }
+      targetLead=0
+      shift(0)
+    }
     width=viewport.clientWidth
     height=Math.min(viewport.clientHeight,width*1.84)
     maxZoom=Math.max(1,width/(height*.19))

@@ -104,8 +104,8 @@
     for(const el of ends)el.classList.toggle('reached',+el.dataset.frame===value)
     if(ruler)ruler.style.setProperty('--progress',100*value/end+'%')
   }
-  // During the opening stroke interpolate neighbouring, already loaded
-  // poses for a few display frames. At rest always leave one sharp image.
+  // Interpolate neighbouring, already loaded poses in both directions.
+  // At rest always leave one sharp image.
   const blendable=relight&&!navigator.connection?.saveData&&CSS.supports('mix-blend-mode','plus-lighter')
   let between,shown=0,blendFrame=0
   function still(){
@@ -151,7 +151,10 @@
     sync()
     if(value===end)detail()
     if(value===end||closing(value))prepareReturn()
-    if(blendable&&!reduce.matches&&!slider.dataset.returning&&!drag&&value>0&&value<end&&Math.abs(shown-value)<5)glide()
+    // Switch directly at the high-resolution detail and at the five
+    // individually rendered seating poses, including on reversal.
+    const regular=shown<end&&value<end&&value>0&&!closing(value)&&!closing(shown)
+    if(blendable&&!reduce.matches&&!drag&&regular&&Math.abs(shown-value)<5)glide()
     else still()
     mark()
   }
