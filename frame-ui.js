@@ -249,6 +249,33 @@
       trace.observe(el)
       reset?.observe(el)
     }
+    // Draw over a faint copy without restarting the scroll entrance or
+    // touching the gallery. Allocate the extra SVG only on first intent.
+    for(const button of all('.frame-six #specifications .spec-figures [data-inspect]')){
+      let ink,over=false,focused=false
+      function update(){
+        const active=over||focused
+        if(active&&!ink){
+          if(reduce.matches||!button.querySelector('.tracing.draw'))return
+          ink=artwork[+button.dataset.inspect].cloneNode(true)
+          ink.classList.add('ink')
+          ink.addEventListener('transitionend',()=>{
+            if(!over&&!focused)ink.classList.remove('trace-active')
+          })
+          button.append(ink)
+        }
+        if(active&&ink)ink.classList.add('trace-active')
+        button.classList.toggle('retracing',!!ink&&active)
+      }
+      button.addEventListener('pointerenter',event=>{
+        if(event.pointerType!=='mouse')return
+        over=true
+        update()
+      })
+      button.addEventListener('pointerleave',()=>{over=false;update()})
+      button.addEventListener('focus',()=>{focused=button.matches(':focus-visible');update()})
+      button.addEventListener('blur',()=>{focused=false;update()})
+    }
   }
   // Keep the last frame live on exit. On an early reversal start from the
   // current painted pose, including items still waiting for their entrance.
@@ -358,9 +385,11 @@
     return split&&el.matches('.detail,.purchase,.studio')
   }
   function present(el,opening){
+    // Give the two pills time to fold before the studio covers them.
+    const lead=opening&&el===studio&&el.classList.contains('from-dock')?150:0
     // On a phone the whole sheet moves as one opaque surface, even on reversal.
     if(mobileSheet.matches)return sequence([{
-      el,fold:{opacity:1,transform:'translateY(100%)'},delay:0,duration:opening?480:330
+      el,fold:{opacity:1,transform:'translateY(100%)'},delay:lead,duration:opening?480:330
     }],opening)
     const steps=[{el,fold:{opacity:0,transform:'translateY(24px) scale(.93)'},
       delay:opening?0:40,duration:opening?520:290}]
@@ -373,6 +402,8 @@
       el:item,fold:{opacity:0,transform:'translateY('+(opening?18:9)+'px)'},
       delay:opening?92+i*(el===studio?30:49):(entries.length-1-i)*20,duration:opening?410:154
     }))
+    // Compact landscape phones use the centred studio panel.
+    if(lead)for(const step of steps)step.delay+=lead
     return sequence(steps,opening)
   }
   function closeCurrent(){
@@ -385,7 +416,7 @@
     for(const motion of wave.splice(0))motion.cancel()
     current.close()
     current.style.translate=''
-    current.classList.remove('leaving','into-card')
+    current.classList.remove('leaving','into-card','from-dock')
   }
   // Four addresses, one sheet. Only the body turns, so the title row and
   // close key stay under the pointer, even on rapid successive changes.
@@ -481,6 +512,8 @@
       (rect.left+rect.width/2>innerWidth*.5?'70%':'30%')+' '+(rect.top>innerHeight*.5?'90%':'10%'):'50% 90%')
     if(el===menu&&split&&menu.dataset.rail!=='index')anchorMenu()
     if(el===menu&&!split)menu.style.setProperty('--mouth',dock.offsetWidth/2+'px')
+    if(el===studio&&compactMenu.matches&&!reduce.matches&&document.body.classList.contains('frame-six')&&
+      trigger===dock.querySelector('.menu-key'))el.classList.add('from-dock')
     el.showModal()
     if(el.id==='order')fitEdition()
     el.scrollTop=0

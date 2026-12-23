@@ -369,6 +369,11 @@
     // equal caption intervals. No zoom, scroll stops or idle tail at F.
     const slot=(spread*15-1)/14*cards.length
     select(slot<0||spread===1?-1:Math.floor(slot))
+    // Use the same fractional position as the caption, even in reverse.
+    // Only the active key repaints. Manual zoom has no scroll progress.
+    if(active>=0&&!index.inert){
+      stops[active].style.setProperty('--part-fill',Math.round((slot-active)*1000)/10)
+    }
     if(closing>0){
       // The rendered poses already ease at their endpoints. Drive them
       // directly and bring the light up once the final contact seats.

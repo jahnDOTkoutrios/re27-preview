@@ -229,8 +229,8 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-return]{
   mask-composite:intersect
 }
 .frame-tour .assembly-light.relit{filter:drop-shadow(0 0 6px #fff6)}
-.frame-tour .assembly-light.on{opacity:1}
-.frame-tour .assembly-light.optic.on{opacity:.73}
+.frame-tour .assembly-light.optic{--highlight:.73}
+.frame-tour .assembly-light.on{opacity:var(--highlight,1)}
 @media(prefers-reduced-motion:no-preference){
   .frame-tour .assembly-light{transition:opacity .19s ease-out}
   @starting-style{.frame-tour .assembly-light.on{opacity:0}}
@@ -370,6 +370,15 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   .frame-tour .tour-card p{font-size:14px}
   .frame-tour .tour-card h4{font-size:21px}
   .frame-tour #exploded .bench .wire-view button{width:6em}
+}
+/* Trace the inside rim of the lit key, leaving the letter at full size. */
+.frame-six .tour-index .part-progress{
+  position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
+  mix-blend-mode:difference;opacity:0;stroke-dashoffset:calc(100 - var(--part-fill,0))
+}
+@media(prefers-reduced-motion:no-preference){
+  .frame-six .tour-index .part-progress{transition:opacity .11s ease-out}
+  .frame-six .show-parts .tour-index:not(.zoomed) [aria-current=step] .part-progress{opacity:.84}
 }
 /* IV moves the index to the fixed navigation on desktop. */
 .frame-tour #exploded[data-return] .tour-index,
@@ -625,6 +634,20 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 
 /* Drawing gallery. Keep one viewing scale, even on a small screen. */
 .frame-tour:has(.coda) #specifications .spec-figures button{cursor:pointer}
+/* Reuse the measured outline and detail delays at a shorter hover tempo. */
+.frame-six .spec-figures .tracing.ink{display:none}
+@media screen and (prefers-reduced-motion:no-preference){
+  .frame-six .spec-figures button{position:relative}
+  .frame-six .spec-figures .tracing{transition:opacity .17s ease-out}
+  .frame-six .spec-figures .tracing.ink{
+    display:block;position:absolute;top:0;left:4%;opacity:0
+  }
+  .frame-six .spec-figures .retracing .tracing.draw{opacity:.36}
+  .frame-six .spec-figures .retracing .tracing.ink{opacity:1}
+  .frame-six .spec-figures .ink.trace-active path{
+    animation:trace-line .46s cubic-bezier(.24,.63,.22,1) calc(var(--delay) * .48) backwards
+  }
+}
 .frame-tour #inspection.drawing-gallery{
   padding:max(16px,env(safe-area-inset-top)) var(--edge-in) var(--bottom);
   overscroll-behavior:contain;overflow:hidden;outline:none

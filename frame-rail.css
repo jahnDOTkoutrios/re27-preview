@@ -605,6 +605,14 @@ html{scrollbar-gutter:stable}
 }
 #studio[open],#studio[open] .page-body{animation:none}
 #studio.leaving .panel-inner{pointer-events:none}
+/* Fold the two pills together around their shared centre. Once the sheet
+   clears the dock, its resting transition expands both controls again. */
+@media(prefers-reduced-motion:no-preference){
+  .frame-six:has(>#studio.from-dock[open]) nav.dock{
+    transform-origin:center;scale:.12 1;opacity:0;
+    transition:scale .18s cubic-bezier(.46,0,.32,1),opacity .11s .035s ease-out
+  }
+}
 #studio .panel-inner{
   position:relative;min-height:100%;display:grid;grid-template-rows:auto 1fr;
   padding:0 var(--gutter)

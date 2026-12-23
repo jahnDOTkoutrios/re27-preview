@@ -173,14 +173,22 @@
     const x=Math.abs(event.clientX-box.left-box.width/2)*scale
     const py=(event.clientY-box.top)*scale
     const pad=Math.min(24,scale*(event.pointerType==='touch'?10:4))
-    return parts[partBounds(py).findIndex(([a,b,r])=>b>a&&py>=a-pad&&py<=b+pad&&x<=r+pad)]
+    const bounds=partBounds(py)
+    const hit=([a,b,r])=>b>a&&py>=a-pad&&py<=b+pad&&x<=r+pad
+    // Keep the current target where the two padded hit areas overlap.
+    // Click the same part that is lit. Touch has no hover history.
+    if(event.pointerType==='mouse'&&previewed===parts[1]&&hit(bounds[1])&&hit(bounds[0]))return previewed
+    return parts[bounds.findIndex(hit)]
   }
 
   // One extra Cycles exposure for the separated pose. In mid-travel use
   // the actual painted pixels, so a different camera angle never ghosts.
   // The same transparent boundaries used for parallax in frame-tour.js.
   const seams=[0,1740,2370,3088,3690,5360,6818,8192]
-  let previewed,light,exposure
+  // Let each crop finish fading independently. Reusing a visible canvas
+  // for the next part transfers its opacity and clears it mid-transition.
+  const lights=new Map()
+  let previewed,litPose,exposure
   function requestLight(){
     if(exposure||!continuous)return
     exposure=new Image()
@@ -189,7 +197,7 @@
     exposure.onload=()=>{if(previewed&&position===end)paintLight()}
     exposure.src=base+'hover-4096.webp'+suffix
   }
-  function paintLight(){
+  function paintLight(resume=false){
     const i=parts.indexOf(previewed)
     const open=position===end
     if(handoff||canvas&&!canvas.hidden&&painted!==position)return
@@ -212,18 +220,26 @@
       bottom=Math.min(1,b/1280)
     }
     const y=Math.floor(top*h),height=Math.ceil(bottom*h)-y
+    // At inspection scale the parts move independently with the camera.
+    const plane=lit&&model.classList.contains('depth')&&model.querySelectorAll('.depth-band')[band]
+    const parent=plane||model
+    let light=lights.get(i)
     if(!light){
       light=document.createElement('canvas')
       light.className='assembly-light'
       light.setAttribute('aria-hidden','true')
+      lights.set(i,light)
+    }else if(resume&&!light.hidden&&light.parentElement===parent&&
+      light.classList.contains('relit')===!!lit){
+      light.classList.toggle('on',true)
+      return
     }
-    light.width=width
-    light.height=height
+    if(light.width!==width)light.width=width
+    if(light.height!==height)light.height=height
     const brush=light.getContext('2d')
     if(!brush)return
+    brush.globalCompositeOperation='copy'
     brush.drawImage(src,(w-width)/2,y,width,height,0,0,width,height)
-    // At inspection scale the parts move independently with the camera.
-    const plane=lit&&model.classList.contains('depth')&&model.querySelectorAll('.depth-band')[band]
     light.style.width=plane?'100%':100*width/h+'%'
     light.style.top=plane?'0':100*y/h+'%'
     light.style.height=plane?'100%':100*height/h+'%'
@@ -231,21 +247,26 @@
     light.classList.toggle('partial',!open)
     light.classList.toggle('narrow',width<w)
     light.classList.toggle('optic',i===0)
-    const parent=plane||model
     if(light.parentElement!==parent)parent.append(light)
+    litPose=position
     light.hidden=false
     light.classList.toggle('on',true)
   }
   function preview(part,instant=false){
-    if(instant&&light)light.hidden=true
+    if(instant&&litPose!==undefined){
+      for(const light of lights.values())light.hidden=true
+      litPose=undefined
+    }
     if(previewed===part)return
-    previewed?.classList.toggle('previewing',false)
-    light?.classList.toggle('on',false)
+    if(previewed){
+      previewed.classList.toggle('previewing',false)
+      lights.get(parts.indexOf(previewed))?.classList.toggle('on',false)
+    }
     previewed=part
     if(!part)return
     part.classList.toggle('previewing',true)
     requestLight()
-    paintLight()
+    paintLight(true)
   }
   if(parts.length){
     model.onpointerleave=()=>{model.style.cursor='';preview()}
@@ -389,7 +410,7 @@
     blendFrame=requestAnimationFrame(step)
   }
   function render(n){
-    if((previewed||light&&!light.hidden)&&n!==position)preview(undefined,true)
+    if((previewed||litPose!==undefined)&&n!==position)preview(undefined,true)
     value=clamp(n)
     position=continuous&&!reduce.matches?Math.max(0,Math.min(end,n)):value
     sync()
@@ -488,10 +509,11 @@
   slider.oninput=()=>{control();render(+slider.value)}
   model.onpointerdown=event=>{
     if(bitmap.hidden||!event.isPrimary||event.button!==0)return
+    const part=partAt(event)
     preview(undefined,true)
     control();preload()
     drag={start:event.clientX,y:event.clientY,initial:position,id:event.pointerId,
-      active:!tour,threshold:event.pointerType==='touch'?9:4,part:partAt(event)}
+      active:!tour,threshold:event.pointerType==='touch'?9:4,part}
     model.setPointerCapture(event.pointerId)
   }
   model.onpointermove=event=>{
