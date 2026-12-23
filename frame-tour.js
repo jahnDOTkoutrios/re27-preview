@@ -16,18 +16,9 @@
   const stopsAt=centers.map((_,i)=>.325+i*spacing)
   const relight=!!root.dataset?.return
   const optional=!!root.dataset?.overview
-  const labels=optional&&find('.part-labels')
-  const markers=optional?all('.part-label'):[]
-  if(labels){
-    model.append(labels)
-    labels.hidden=false
-    labels.inert=true
-    markers.forEach((b,i)=>{
-      b.style.setProperty('--center',centers[i]*100+'%')
-      b.addEventListener('pointerdown',e=>e.stopPropagation())
-      b.addEventListener('click',()=>stops[i].click())
-    })
-  }
+  // On VI the text follows the opening motion. Only a chosen letter
+  // takes the camera off the wide shot.
+  let inspecting=-1
   const rejoin=relight&&find('#reassemble')
   const duration=relight?1.38:1
   const end=Number(slider.max)
@@ -123,6 +114,15 @@
   }
 
   function select(part){
+    if(optional){
+      if(part===active&&index.classList.contains('zoomed')===(inspecting>=0))return
+      index.classList.toggle('zoomed',inspecting>=0)
+      stops.forEach((el,i)=>{
+        el.setAttribute('aria-current',String(part===i?'step':'false'))
+        el.setAttribute('aria-pressed',String(inspecting===i))
+      })
+      root.classList.toggle('inspecting',inspecting>=0)
+    }
     if(part===active)return
     const reverse=part<active
     const old=cards[active], next=cards[part]
@@ -131,11 +131,19 @@
     if(!reduce.matches){
       for(const card of cards)for(const a of card.getAnimations({subtree:true}))a.cancel()
       const direction=reverse?-1:1
-      old?.animate([{opacity:1,translate:'0 0'},{opacity:0,translate:'0 '+(-16*direction)+'px'}],
+      if(optional){
+        // Move the letter and text as a single group, with no overlap.
+        old?.animate([{opacity:1,translate:'0 0'},{opacity:0,translate:'0 '+(-7*direction)+'px'}],
+          {duration:95,easing:'ease-out'})
+        next?.animate([{opacity:0,translate:'0 '+(13*direction)+'px'},{opacity:1,translate:'0 0'}],
+          {duration:285,delay:old?72:0,easing:'cubic-bezier(.2,.73,.2,1)',fill:'backwards'})
+      }else{
+        old?.animate([{opacity:1,translate:'0 0'},{opacity:0,translate:'0 '+(-16*direction)+'px'}],
         {duration:relight?145:180,easing:'ease-out'})
-      if(next)[...next.children].forEach((el,i)=>el.animate([
+        if(next)[...next.children].forEach((el,i)=>el.animate([
         {opacity:0,translate:'0 '+(22*direction)+'px'}, {opacity:1,translate:'0 0'}
       ],{duration:relight?290:390,delay:relight?50+24*i:82+32*i,easing:'cubic-bezier(.2,.78,.17,1)',fill:'backwards'}))
+      }
     }
     // Returning to the overview should lift the selection in place,
     // without carrying a fading white key all the way from F back to A.
@@ -145,11 +153,10 @@
       stops.forEach((el,i)=>el.classList.toggle('departing',glide&&i===active))
     }
     active=part
-    root.classList.toggle('inspecting',active>=0)
+    if(!optional)root.classList.toggle('inspecting',active>=0)
     if(active>=0||!dock)index.style.setProperty('--stop',Math.max(0,active))
     index.classList.toggle('selected',active>=0)
-    stops.forEach((el,i)=>el.setAttribute('aria-pressed',String(active===i)))
-    markers.forEach((el,i)=>el.setAttribute('aria-pressed',String(active===i)))
+    if(!optional)stops.forEach((el,i)=>el.setAttribute('aria-pressed',String(active===i)))
   }
   // The seven islands are separated by fully transparent rows in Cycles
   // pose 032. Use the decoded strip for all of them, including the screws.
@@ -238,8 +245,10 @@
       return
     }
     const origin=pose, from=lead, start=performance.now()
+    const spread=optional&&inspecting>=0&&!photo.hidden?Number(slider.value):end
     function step(now){
-      const t=clamp((now-start)/(snap?300:530))
+      const t=clamp((now-start)/(optional?440:snap?300:530))
+      if(spread<end)scrub(Math.round(mix(spread,end,smooth(t*2))))
       const f=snap?smooth(t):1-Math.pow(1-t,4)
       pose=f===1?target:{z:mix(origin.z,target.z,f),y:mix(origin.y,target.y,f)}
       shift(f===1?targetLead:mix(from,targetLead,f))
@@ -271,10 +280,10 @@
     const turn=rejoin&&rejoin.offsetTop
     const unit=turn?(travel-turn)/(duration-returnAt):travel/duration
     if(optional){
-      // Use the last third of the opening for the full exploded view.
-      const distance=clamp(-top/travel)*travel
-      const t=distance<turn ? .24*distance/(turn*.65) : returnAt+(distance-turn)/unit
-      return {top,bottom,t,unit,turn}
+      // At a fractional section offset, a click may land half a pixel short.
+      const distance=Math.abs(-top-turn)<1?turn:Math.max(0,-top)
+      return {top,bottom,unit,turn,spread:clamp(distance/turn),
+        closing:clamp((distance-turn)/(travel-turn))}
     }
     const start=stopsAt[0]*unit
     const step=turn?(turn-start)/stopsAt.length:spacing*unit
@@ -287,10 +296,14 @@
     }
     return {top,bottom,t,unit,first,step}
   }
-  // Chapters offers opt-in labels instead of six scroll-controlled close-ups.
-  // Listen only while a description is open. Consume the dismissing gesture
-  // and its momentum, then give subsequent scrolling back to the browser.
   let dismissal=null
+  function zoomOut(){
+    inspecting=-1
+    if(!photo.hidden)scrub(end)
+    move(overview,true)
+  }
+  // A gesture returns a manual close-up to the wide pose. Ordinary
+  // scrolling through captions never installs these input handlers.
   function watchDismissal(){
     dismissal?.abort()
     const owner=dismissal=new AbortController()
@@ -299,24 +312,17 @@
     const finish=()=>{clearTimeout(tail);owner.abort();if(dismissal===owner)dismissal=null}
     function close(e){
       if(e.cancelable)e.preventDefault()
-      if(active<0)return
-      select(-1)
-      // Skip the unused part of the stationary view. The diagram stays
-      // still, and the next downward gesture starts closing it immediately.
-      if(e.key==='Escape'||photo.hidden)return
-      const {unit,top,turn,t}=measure()
-      if(unit&&t>=.24&&t<=returnAt&&-top<turn-1){
-        scrollTo({top:scrollY+top+turn-1,behavior:'instant'})
-      }
+      if(inspecting>=0)zoomOut()
     }
     addEventListener('wheel',e=>{
       if(e.ctrlKey||e.metaKey||!e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY))return
       close(e)
       clearTimeout(tail)
-      tail=setTimeout(finish,125)
+      tail=setTimeout(finish,90)
     },opts)
     addEventListener('touchmove',e=>{
       if(e.touches.length!==1)return
+      if(inspecting<0){if(e.cancelable)e.preventDefault();return}
       close(e)
       addEventListener('touchend',finish,{signal:owner.signal,once:true})
       addEventListener('touchcancel',finish,{signal:owner.signal,once:true})
@@ -329,29 +335,44 @@
     addEventListener('pagehide',finish,{signal:owner.signal})
     owner.signal.addEventListener('abort',()=>clearTimeout(tail))
   }
-  function overviewState(open){
-    root.classList.toggle('overview-open',open)
-    if(labels)labels.inert=!open
-    partsMode(keysFit.matches&&open)
-    if(!open&&active>=0){dismissal?.abort();select(-1)}
+  function readOverview(here,unit,spread,closing){
+    const still=!unit||photo.hidden
+    const handoff=still||spread===1&&closing<.002
+    const show=here&&(still||spread>=.06&&closing<.002)
+    partsMode(keysFit.matches&&show)
+    if(inspecting>=0){
+      if(here&&handoff)return
+      dismissal?.abort()
+      inspecting=-1
+      move(overview)
+    }
+    if(!visible||still){
+      if(visible&&!photo.hidden)scrub(end)
+      select(-1)
+      return
+    }
+    // A single continuous separation, with 18svh of lead-in and six
+    // equal caption intervals. No zoom, scroll stops or idle tail at F.
+    const slot=(spread*15-1)/14*cards.length
+    select(slot<0||spread===1?-1:Math.floor(slot))
+    if(closing>0){
+      // The rendered poses already ease at their endpoints. Drive them
+      // directly and bring the light up once the final contact seats.
+      const closed=clamp(closing/.76)
+      scrub(Math.round(end*(1-closed)),true,smooth((closing-.76)/.17))
+    }else{
+      scrub(Math.round(end*spread*(1.55-.55*spread)))
+    }
   }
   function read(){
     scheduled=0
-    const {top,bottom,t,unit}=measure()
+    const {top,bottom,t,unit,spread,closing}=measure()
     // During the eased handoff the bench travels beyond the end of the tour.
     visible=top<innerHeight&&(bottom>0||(relight&&guided&&bench.getBoundingClientRect().bottom>0))
     document.body.classList.toggle('in-tour',top<innerHeight*.48&&bottom>innerHeight*.55)
     if(optional){
       const here=visible&&top<innerHeight*.18&&bottom>innerHeight*.64
-      const open=!unit||photo.hidden||t>=.24&&t<=returnAt
-      overviewState(here&&open)
-      if(!visible)return
-      if(!unit||photo.hidden){
-        if(!photo.hidden)scrub(end)
-        return
-      }
-      if(t>returnAt)scrub(Math.round(end*(1-smooth(progress(t)))),true,smooth((t-1.25)/.078))
-      else scrub(Math.round(end*smooth(t/.24)))
+      readOverview(here,unit,spread,closing)
       return
     }
     // Return the main navigation as the final component stops being inspected.
@@ -402,7 +423,12 @@
   function takeOver(){
     if(internal)return
     if(exposure)model.classList.remove('depth')
-    if(optional){overviewState(false);return}
+    if(optional){
+      dismissal?.abort()
+      inspecting=-1
+      move(overview)
+      return
+    }
     manual=scrollY
     if(relight)model.style.setProperty('--power',0)
     if(target.z!==1||target.part!==-1)move(overview,true)
@@ -414,14 +440,27 @@
     function visit(reset){
       const {top,unit,first,step,turn,t}=measure()
       if(optional){
-        // Opening a description leaves the diagram at its original scale.
-        if(unit&&(t<.24||t>returnAt))scrollTo({top:scrollY+top+turn*.83,behavior:'instant'})
-        else if(!unit&&Math.abs(top)>100)bench.scrollIntoView({behavior:'instant',block:'start'})
-        if(!photo.hidden)scrub(end)
-        overviewState(true)
-        select(reset?-1:i)
-        if(reset)dismissal?.abort()
-        else watchDismissal()
+        if(reset){
+          dismissal?.abort()
+          zoomOut()
+          return
+        }
+        const still=!unit||photo.hidden
+        // Rebase within the pinned section. Switching parts stays in
+        // place, and the next scroll begins precisely at reassembly.
+        if(unit)scrollTo({top:scrollY+top+turn,behavior:'instant'})
+        else if(Math.abs(top)>100)bench.scrollIntoView({behavior:'instant',block:'start'})
+        inspecting=i
+        partsMode(keysFit.matches)
+        if(still){
+          if(!photo.hidden)scrub(end)
+          select(i)
+        }else{
+          if(!visible)scrub(end)
+          move(cameras[i],true)
+          model.dispatchEvent(new Event('assemblyinspect'))
+        }
+        watchDismissal()
         return
       }
       // Go directly to the chosen stop instead of flashing through five captions.
@@ -435,7 +474,7 @@
         move(reset?overview:cameras[i],true)
       }
     }
-    button.addEventListener('click',()=>visit(active===i))
+    button.addEventListener('click',()=>visit((optional?inspecting:active)===i))
     button.addEventListener('locatepart',()=>visit(false))
     button.addEventListener('keydown',e=>{
       if(optional&&(e.key==='ArrowUp'||e.key==='ArrowDown'))return
@@ -459,7 +498,7 @@
   // bench without a scroll event. Reconcile the dock when returning.
   if(dock)document.addEventListener('reviewchange',e=>{
     if(!e.detail.open)queue()
-    else if(optional){dismissal?.abort();select(-1)}
+    else if(optional&&inspecting>=0){dismissal?.abort();zoomOut()}
   })
   reduce.addEventListener('change',resize)
   resize()

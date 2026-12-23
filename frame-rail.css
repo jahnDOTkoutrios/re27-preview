@@ -776,3 +776,58 @@ html{scrollbar-gutter:stable}
   align-self:center;margin-top:0;transform:none;
   color:#fff;mix-blend-mode:normal
 }
+
+/* The complete VI sheet lines up with the three existing specification tables. */
+#specifications.sheet-complete :is(.sheet-title,.sheet-notes){
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4vw;align-items:start
+}
+#specifications.sheet-complete .sheet-title p{
+  grid-column:span 2;max-width:63ch;font-size:var(--copy);line-height:1.36;text-wrap:pretty
+}
+#specifications.sheet-complete .sheet-notes{
+  margin-block:clamp(40px,5vw,84px) clamp(48px,6vw,100px);
+  font-size:var(--fact-size);line-height:1.42;letter-spacing:.012em
+}
+#specifications.sheet-complete .sheet-notes h3{
+  margin-bottom:1em;font-size:var(--copy);line-height:1.28;letter-spacing:normal
+}
+.sheet-notes :is(p,address){font-style:normal;max-width:48ch;text-wrap:pretty}
+.sheet-notes :is(p+p,.sheet-links){margin-top:.85em}
+.sheet-links{display:flex;flex-wrap:wrap;gap:.4em 1.3em}
+.sheet-links a:hover{opacity:.7}
+@media screen{
+  #specifications.sheet-complete :is(.register dt,.sheet-notes p,.sheet-notes address){color:#fffc}
+  #specifications.sheet-complete .sheet-links{color:#fff}
+}
+@media screen and (max-width:980px){
+  #specifications.sheet-complete :is(.sheet-title,.sheet-notes){
+    grid-template-columns:minmax(0,1fr);gap:32px
+  }
+  #specifications.sheet-complete .sheet-title{gap:20px}
+  #specifications.sheet-complete .sheet-title p{grid-column:auto}
+  #specifications.sheet-complete .sheet-notes h3{margin-bottom:.6em}
+}
+@media print{
+  #specifications.sheet-complete :is(.sheet-title,.register,.sheet-notes){
+    grid-template-columns:repeat(3,minmax(0,1fr));gap:5mm
+  }
+  #specifications.sheet-complete :is(.sheet-title p,.sheet-notes h3,.register h3){font-size:10pt}
+  #specifications.sheet-complete :is(.register,.sheet-notes){font-size:8pt;margin:0 0 6mm}
+}
+
+/* VI tables enter from the approaching edge and retrace on reversal.
+   Stacked tables have their own scroll positions and need no delay. */
+@media screen and (prefers-reduced-motion:no-preference){
+  .frame-six #specifications .register>div{
+    --table-progress:clamp(0,calc((var(--table-depth,1) - var(--table-delay,0)) / .7),1)
+  }
+  .frame-six #specifications .register>div>:is(h3,dl){
+    opacity:var(--table-progress);
+    translate:0 calc(var(--table-edge,0px) * (1 - var(--table-progress)));
+    transition:opacity .1s ease-out,translate .1s ease-out
+  }
+  @media(min-width:981px){
+    .frame-six #specifications .register>div:nth-child(2){--table-delay:.15}
+    .frame-six #specifications .register>div:nth-child(3){--table-delay:.3}
+  }
+}

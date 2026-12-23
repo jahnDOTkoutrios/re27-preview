@@ -56,7 +56,7 @@
   // Only the final pose is magnified. The narrow strip shares its vertical
   // projection with 032 and object-fit:contain centres it in the same square.
   let requested=0
-  function detail(){
+  function detail(inspect=false){
     if(!tour||failed||navigator.connection?.saveData)return
     const height=model.parentElement?.clientHeight||innerHeight
     // Budget for the largest inspection stop. A phone also needs space
@@ -64,8 +64,9 @@
     const mobile=window.innerWidth<=860
     const available=height-(mobile&&!root.classList.contains('inspecting')?108:0)
     const pixels=available*(window.devicePixelRatio||1)*3.2
-    // Chapters always shows the whole bulb, including while reading a label.
-    const size=!root.dataset?.overview&&pixels>(mobile?5120:4096)&&!(navigator.deviceMemory<=4)?8192:4096
+    // The wide pose uses the small strip. Only a manual zoom on VI needs more.
+    const closeup=!root.dataset?.overview||inspect
+    const size=closeup&&pixels>(mobile?5120:4096)&&!(navigator.deviceMemory<=4)?8192:4096
     if(size<=requested)return
     requested=size
     const hi=new Image()
@@ -79,6 +80,7 @@
     // A slow or missing detail file leaves the original frame available.
     hi.src=base+'detail-'+size+'.webp'+suffix
   }
+  if(root.dataset?.overview)model.addEventListener('assemblyinspect',()=>detail(true))
   function preload(){
     if(warm||failed)return
     warm=true

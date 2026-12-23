@@ -127,48 +127,13 @@
   .frame-compact-chapters .module-foot .learn{margin-top:8px}
 }
 
-/* Chapters keeps all six parts in view. After 135svh of opening and
-   a 72svh pause, leave 198svh for reassembly and the light to come on. */
-html .frame-ten.frame-tour #exploded.assembly.guided[data-overview]{
-  --rejoin:207svh;height:505svh
-}
-/* The exploded artwork fills the centre quarter of its square render.
-   Anchor the letters to that crop so they follow the model on resize. */
-#exploded[data-overview] .part-labels{
-  position:absolute;z-index:2;inset-block:0;left:calc(62.5% + clamp(26px,2.25vw,44px));
-  width:40px;translate:-50% 0;pointer-events:none;visibility:hidden;opacity:0
-}
-#exploded[data-overview].overview-open .part-labels{visibility:visible;opacity:1}
-#exploded[data-overview].overview-open .part-label{pointer-events:auto}
-#exploded[data-overview] .part-label{
-  position:absolute;top:var(--center);left:0;translate:0 -50%;isolation:isolate;
-  display:grid;place-items:center;width:40px;height:40px;touch-action:manipulation;
-  border-radius:50%;font-size:clamp(12px,.79vw,14px);line-height:1;color:#fff
-}
-#exploded[data-overview] .part-label::before{
-  content:"";position:absolute;inset:6px;z-index:-1;border-radius:inherit;
-  background:var(--smoke);box-shadow:inset 0 0 0 1px #ffffff30
-}
-#exploded[data-overview] .part-label:focus-visible{outline-offset:-3px}
-@media(hover:hover){
-  #exploded[data-overview] .part-label:hover::before{background-color:#ffffff25}
-}
-#exploded[data-overview] .part-label[aria-pressed=true]::before{
-  background-color:#ffffff36;box-shadow:inset 0 0 0 1px #ffffff83
-}
-@media(prefers-reduced-motion:no-preference){
-  #exploded[data-overview].overview-open .part-labels{transition:opacity .22s var(--ease)}
-  #exploded[data-overview] .part-label::before{transition:background-color .2s,box-shadow .2s}
-}
-/* Spread the two neighbouring boards about their midpoint only when
-   their 40px buttons would intersect on a short render. */
-#exploded[data-overview] .part-label:nth-child(2){top:min(var(--center),calc(37.27% - 20px))}
-#exploded[data-overview] .part-label:nth-child(3){top:max(var(--center),calc(37.27% + 20px))}
-#exploded[data-overview] .part-label:nth-child(4){top:max(var(--center),calc(37.27% + 60px))}
-@media(max-width:860px){
-  /* Preserve the reserved caption row above the complete, unmasked model. */
-  .frame-compact-chapters #exploded[data-overview].inspecting .model::before{content:none}
-  .frame-compact-chapters #exploded[data-overview].inspecting .viewport{clip-path:none}
+/* Chapters alone offers a soft native landing on each video. No per-clip
+   targets or state changes within a gesture, and no targets in Inside. */
+@media screen and (min-height:480px) and (prefers-reduced-motion:no-preference){
+  html:has(>body.frame-compact-chapters:not(.section-trip)){
+    scroll-snap-type:y proximity
+  }
+  .frame-compact-chapters .chapter-module{scroll-snap-align:start}
 }
 
 /* Technical sheets: the former separate drawing section lives inside
@@ -218,37 +183,4 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-overview]{
   .frame-ten.frame-tour .drawing-sheet .notes-body>.study{grid-column:1;grid-row:3}
   .frame-ten.frame-tour .drawing-sheet .notes-body>div{grid-column:1;grid-row:4}
   .frame-tour .chapter-sheet .study .plate-art{height:min(54vw,28svh)}
-}
-
-/* Keep the three photographs on one rail. The existing dock and
-   each edition link open the same order sheet. */
-.frame-tour .editions #versions{
-  --gutter:0px;
-  width:clamp(min(90%,780px),80vw,1200px);margin-inline:auto;gap:16px;
-  padding-block:clamp(32px,4vw,76px) clamp(28px,4vw,72px)
-}
-.frame-tour .editions #versions img{aspect-ratio:4/5;border-radius:clamp(15px,1.25vw,26px)}
-.frame-tour .editions #versions span{
-  display:flex;align-items:center;justify-content:space-between;
-  margin-top:10px;gap:12px;line-height:1.15
-}
-/* A visual cue on the link, keeping a single hit area and accessible name. */
-.frame-tour .editions #versions span::after{
-  content:"";flex:none;width:36px;height:36px;border-radius:50%;
-  background:var(--plus),var(--smoke);box-shadow:var(--lip)
-}
-.frame-tour #exploded[data-return].guided ~ .editions{margin-bottom:0}
-.frame-tour #exploded[data-return].guided ~ .editions ~ #specifications{margin-bottom:var(--depart,0px)}
-@media(max-width:700px){
-  .frame-tour .editions #versions{--gutter:var(--pad);width:auto;gap:12px}
-  .frame-tour .editions #versions a{flex-basis:clamp(212px,66.667vw,328px)}
-}
-@media(hover:hover){
-  .frame-tour .editions #versions a:hover{opacity:1}
-  .frame-tour .editions #versions a:hover img{filter:brightness(1.05)}
-  .frame-tour .editions #versions a:hover span::after{background-color:#fff2;box-shadow:var(--lip),0 0 14px #fff2}
-}
-@media(prefers-reduced-motion:no-preference){
-  .frame-tour .editions #versions img{transition:filter .24s var(--ease)}
-  .frame-tour .editions #versions span::after{transition:background-color .24s,box-shadow .24s}
 }

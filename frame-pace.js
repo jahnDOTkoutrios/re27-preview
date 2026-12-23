@@ -8,12 +8,14 @@
   const photos=document.querySelector('#preorder')
   const footer=document.querySelector('main footer')
   const film=document.querySelector('#finale')
+  // All four VI layouts follow native scroll from the lit bulb onwards.
+  // The Campaign directory has no closing film to animate.
+  const native=!!tour.dataset?.overview
+  if(native&&film.dataset?.directory)return
   // In VI and VII the final film carries the closing lines itself.
   const ending=footer===film?[film]:[footer,film]
   const signOff=footer===film?film.querySelector('.sign-off'):null
-  const editionsFirst=photos.classList?.contains('editions')
-  const [first,second]=editionsFirst?[photos,sheet]:[sheet,photos]
-  const blocks=[bench,first,second,...ending]
+  const blocks=[bench,sheet,photos,...ending]
   let height=0,table=0,row=0,extra=0,last=-1,frame=0
   let filmShift=0,flowerY=0,lit,closingProgress=-1
 
@@ -77,17 +79,18 @@
     blocks.forEach((el,i)=>el.style.setProperty('--travel-y',values[i]+'px'))
   }
   function measure(){
+    if(native){draw();return}
     height=bench.offsetHeight
-    table=first.offsetHeight
-    row=second.offsetHeight
+    table=sheet.offsetHeight
+    row=photos.offsetHeight
     const active=tour.classList.contains('guided')&&height&&table&&row
     extra=active ? .7*height+.5*table+.32*row : 0
     last=-1
     // Each link has its own real landing point in the document. Distribute
     // the extra space there and compensate visually until it is reached.
-    first.style.setProperty('--approach',(active ? .7*height : 0)+'px')
-    second.style.setProperty('--approach',(active ? .5*table : 0)+'px')
-    second.style.setProperty('--depart',(active ? .32*row : 0)+'px')
+    sheet.style.setProperty('--approach',(active ? .7*height : 0)+'px')
+    photos.style.setProperty('--approach',(active ? .5*table : 0)+'px')
+    photos.style.setProperty('--depart',(active ? .32*row : 0)+'px')
     if(!active){
       for(const el of blocks)el.style.removeProperty('--travel-y')
       film.style.removeProperty('--flower-y')
@@ -97,7 +100,7 @@
   }
   function queue(){if(!frame)frame=requestAnimationFrame(draw)}
   const changes=new ResizeObserver(measure)
-  for(const el of [tour,bench,sheet,photos,film])changes.observe(el)
+  for(const el of native?[film]:[tour,bench,sheet,photos,film])changes.observe(el)
   addEventListener('scroll',queue,{passive:true})
   addEventListener('resize',queue)
   addEventListener('pageshow',measure)

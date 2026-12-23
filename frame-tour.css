@@ -426,12 +426,58 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 .frame-tour #versions a:focus-visible{outline-offset:3px}
 .frame-tour #finale .reel{width:100%;height:max(100svh,56.25vw);margin:0}
 .frame-tour.last-shot .dock:not(.tabbed:focus-within){opacity:0;pointer-events:none}
+/* Keep the three photographs on one rail. The existing dock and
+   each edition link open the same order sheet. */
+.frame-tour.frame-six #versions{
+  --gutter:0px;
+  width:clamp(min(90%,780px),80vw,1200px);margin-inline:auto;gap:16px;
+  padding-block:clamp(32px,4vw,76px) clamp(28px,4vw,72px)
+}
+.frame-tour.frame-six #versions img{aspect-ratio:4/5;border-radius:clamp(15px,1.25vw,26px)}
+.frame-tour.frame-six #versions span{
+  display:flex;align-items:center;justify-content:flex-start;
+  margin-top:10px;gap:8px;line-height:1.15
+}
+/* A visual cue on the link, keeping a single hit area and accessible name. */
+.frame-tour.frame-six #versions span::after{
+  content:"";flex:none;width:36px;height:36px;border-radius:50%;
+  background:var(--plus),var(--smoke);box-shadow:var(--lip)
+}
+@media(max-width:700px){
+  .frame-tour.frame-six #versions{--gutter:var(--pad);width:auto;gap:12px}
+  .frame-tour.frame-six #versions a{flex-basis:clamp(212px,66.667vw,328px)}
+}
+@media(hover:hover){
+  .frame-tour.frame-six #versions a:hover{opacity:1}
+  .frame-tour.frame-six #versions a:hover img{filter:brightness(1.05)}
+  .frame-tour.frame-six #versions a:hover span::after{background-color:#fff2;box-shadow:var(--lip),0 0 14px #fff2}
+}
 @media(prefers-reduced-motion:no-preference){
+  .frame-tour.frame-six #versions img{transition:filter .24s var(--ease)}
+  .frame-tour.frame-six #versions span::after{transition:background-color .24s,box-shadow .24s}
   .frame-tour #versions .entered{animation:edition-in .85s var(--ease) backwards}
   @keyframes edition-in{from{opacity:0;transform:translateY(12px);clip-path:inset(0 0 7%)}to{clip-path:inset(-6px)}}
+  /* In VI the hit areas stay put. The photographs lift
+     into view first, followed by their names and plus controls together. */
+  .frame-tour.frame-six #versions a.entered{animation:none}
+  .frame-tour.frame-six #versions .entered>img{
+    animation:edition-photo .76s var(--ease) var(--edition-delay,0s) backwards
+  }
+  .frame-tour.frame-six #versions .entered>span{
+    animation:heading-rise .54s var(--ease) calc(var(--edition-delay,0s) + .13s) backwards
+  }
+  .frame-tour.frame-six #versions a.entered:focus-visible>*{
+    animation-duration:0s;animation-delay:0s
+  }
+  @keyframes edition-photo{
+    from{opacity:0;translate:0 26px;clip-path:inset(0 0 18% round 0 0 15px 15px)}
+    to{opacity:1;translate:0 0;clip-path:inset(0 round 0 0 15px 15px)}
+  }
   @media(min-width:701px){
     .frame-tour #versions a:nth-child(2){animation-delay:.085s}
     .frame-tour #versions a:nth-child(3){animation-delay:.17s}
+    .frame-tour.frame-six #versions a:nth-child(2){--edition-delay:.09s}
+    .frame-tour.frame-six #versions a:nth-child(3){--edition-delay:.18s}
   }
 }
 @media(max-width:700px){
@@ -642,22 +688,37 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   }
   .frame-six #assembly .caption-copy{padding-bottom:64px;margin-bottom:-64px}
 }
-/* Native landing points share the same six centres as the A-F controls.
-   Proximity leaves the entry, reassembly and longer reading sections free.
-   Don't let the document snap between frames of a section link animation. */
-.part-stop{display:none}
-@media screen and (prefers-reduced-motion:no-preference){
-  html:has(>body.frame-six.in-tour:not(.section-trip) #exploded.guided>.part-stop){
-    scroll-snap-type:y proximity
+/* The first 18svh starts the opening. Each explanation then runs for
+   42svh as the bulb continues to separate. No stops or idle interval. */
+html .frame-ten.frame-tour #exploded.assembly.guided[data-overview]{
+  --rejoin:270svh;height:calc(100svh + var(--rejoin) + 138svh)
+}
+#exploded[data-overview] .tour-card{
+  display:grid;grid-template-columns:auto 1fr;align-items:start;
+  column-gap:clamp(12px,1vw,19px)
+}
+#exploded[data-overview] .part-letter{
+  grid-column:1;grid-row:1/3;display:grid;place-items:center;
+  width:2.15em;height:2.15em;border-radius:50%;margin-top:-.43em;
+  color:#fff;font-size:var(--fact-size);line-height:1;
+  background:var(--smoke);box-shadow:inset 0 0 0 1px #ffffff30
+}
+#exploded[data-overview] .tour-card :is(h4,p){grid-column:2}
+@media(min-width:861px){
+  #exploded[data-overview] .tour-copy{width:min(30%,434px)}
+  #exploded[data-overview] .tour-card p{max-width:30ch}
+}
+@media(max-width:860px){
+  /* A clip-path alone still contributes the zoomed width to the page.
+     Keep the vertical bleed beneath the dock without a horizontal gutter. */
+  html .frame-ten.frame-tour #exploded.assembly[data-overview].guided.inspecting .bench{
+    overflow-x:clip
   }
-  #exploded.guided>.part-stop{
-    display:block;position:absolute;inset-inline:0;height:1px;pointer-events:none;
-    top:calc(var(--rejoin) - (5.5 - var(--order)) * var(--part-step));
-    scroll-snap-align:start;scroll-snap-stop:always
-  }
+  #exploded[data-overview]:not(.inspecting) .model::before{content:none}
+  #exploded[data-overview]:not(.inspecting) .viewport{clip-path:none}
 }
 
 /* Vertical scrolling never selects or pins a VI clip. Its indicator
-   remains sticky inside the reel, independent of the Inside stops. */
+   remains sticky inside the reel, independent of the surrounding sections. */
 .frame-six .film-track::after{content:none}
 .frame-six .film-track>.reel{position:relative;top:auto}

@@ -198,7 +198,22 @@
       else if(e.intersectionRatio>=.4)e.target.classList.add('entered')
     }
   },{threshold:[0,.4],rootMargin:'0px 0px -60px 0px'})
+  // VI uses each table's visible depth at either viewport edge. Observe
+  // the stationary cells and move only their contents, never the grid.
+  const columns=all('.frame-six #specifications .register > div')
+  if(columns.length&&!reduce.matches){
+    const tables=new IntersectionObserver(entries=>{
+      for(const {target,boundingClientRect:rect,intersectionRect,rootBounds} of entries){
+        const depth=Math.max(1,Math.min(140,rect.height*.4,(rootBounds?.height||innerHeight)*.35))
+        const fraction=Math.min(1,intersectionRect.height/depth)
+        target.style.setProperty('--table-depth',fraction.toFixed(3))
+        target.style.setProperty('--table-edge',rect.top<0?'-16px':'16px')
+      }
+    },{threshold:Array.from({length:41},(_,i)=>i/100)})
+    columns.forEach(column=>tables.observe(column))
+  }
   for(const el of all('[data-enter],[data-grow],.splice,.figure-switch,.scrub,.wire-view,.part-list,.spec-figures,.register')){
+    if(el===columns[0]?.parentElement)continue
     // This switch stays close to the viewport edge for the whole tour.
     // It must be usable as soon as the stage enters the screen.
     if(el===views&&el.closest('[data-tour]'))continue
