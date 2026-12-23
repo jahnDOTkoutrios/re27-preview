@@ -277,6 +277,12 @@ html{scrollbar-gutter:stable}
 .frame-tour .figure-switch span{
   background:var(--opal);box-shadow:var(--opal-rim)
 }
+/* The VI key has its own live film reflection. Keep an opaque bevel beneath
+   it so restoring the dock never depends on a second backdrop blur. */
+.frame-six nav.dock a.reserve{
+  background-color:#dadada;overflow:clip;
+  -webkit-backdrop-filter:none;backdrop-filter:none
+}
 .frame-tour nav.dock a.reserve.has-film-glass{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none}
 .frame-tour nav.dock a.reserve:after{
   background:radial-gradient(ellipse 80px 42px at var(--ray,50%) 20%,#fff9,transparent);
@@ -321,9 +327,9 @@ html{scrollbar-gutter:stable}
   .frame-tour .dock .tour-index{
     position:absolute;inset:0 auto auto 50%;translate:-50% 0;width:max-content;
     grid-template-columns:repeat(6,var(--key));gap:.27em;
-    pointer-events:none
+    pointer-events:none;visibility:hidden
   }
-  .frame-tour .dock.show-parts .tour-index{pointer-events:auto}
+  .frame-tour .dock.show-parts .tour-index{pointer-events:auto;visibility:visible}
   /* A separate aperture in each key keeps the glass gaps transparent.
      A non-adjacent jump lights only its two endpoints. */
   .frame-tour .dock .tour-index i{display:none}
@@ -375,7 +381,7 @@ html{scrollbar-gutter:stable}
     }
     .frame-tour nav.dock.show-parts a.reserve{background:#181819}
     .frame-tour .dock .tour-index{
-      opacity:0;transition:opacity .11s .17s
+      opacity:0;transition:opacity .11s .17s,visibility 0s .28s
     }
     .frame-tour .dock.show-parts .tour-index{opacity:1;transition:opacity .12s .115s}
     .frame-tour .dock .tour-index button{
@@ -399,6 +405,11 @@ html{scrollbar-gutter:stable}
     }
     .frame-tour .dock.show-parts .tour-index.glide button:is([aria-pressed=true],.departing):before{
       transition:clip-path .43s cubic-bezier(.21,.71,.17,1)
+    }
+    /* On scroll both halves of the highlight move together, before
+       the next caption enters. Manual zoom keeps the longer glide. */
+    .frame-six .dock.show-parts .tour-index.glide:not(.zoomed) button:is([aria-current=step],.departing):before{
+      transition:clip-path .18s cubic-bezier(.21,.71,.17,1)
     }
     .frame-tour .dock.show-parts .tour-index button:active{scale:.94}
   }
@@ -675,9 +686,10 @@ html{scrollbar-gutter:stable}
     height:min(790px,100dvh - max(28px,env(safe-area-inset-top)))
   }
   #studio .panel-inner{padding-bottom:env(safe-area-inset-bottom)}
-  #studio .panel-bar{gap:8px;padding:20px 0 12px}
+  #studio .panel-bar{gap:8px;padding:25px 0 12px}
   #studio nav{gap:clamp(9px,2.55vw,20px)}
   #studio .studio-pair{gap:20px}
+  #studio #about .studio-copy{order:-1}
   #studio #about img{height:auto}
   #studio .studio-shades{gap:16px 12px}
   #studio .studio-line ul{grid-template-columns:1fr;gap:6px}
@@ -717,8 +729,12 @@ html{scrollbar-gutter:stable}
 :is(.frame-six,.frame-seven) #studio .studio-line{border:0}
 :is(.frame-six,.frame-seven) #studio :is(.studio-files a,.studio-email):after{content:none}
 @media(max-width:680px) and (min-height:471px){
+  /* Leave enough of the underlying chapter visible to read as a sheet. */
+  .frame-six dialog.panel.detail{
+    max-height:calc(100dvh - max(12dvh,env(safe-area-inset-top) + 24px))
+  }
   .frame-tour .panel .panel-bar:before{
-    top:9px;width:36px;height:4px;border-radius:4px;
+    top:15px;width:36px;height:4px;border-radius:4px;
     background:#ffffffbf;box-shadow:0 1px 2px #0005;pointer-events:none
   }
 }
@@ -815,19 +831,27 @@ html{scrollbar-gutter:stable}
   #specifications.sheet-complete :is(.register,.sheet-notes){font-size:8pt;margin:0 0 6mm}
 }
 
-/* VI tables enter from the approaching edge and retrace on reversal.
-   Stacked tables have their own scroll positions and need no delay. */
+/* VI reads across the columns and down the rows. On a phone each
+   stacked group starts its own sequence. Keep each rule with its row. */
 @media screen and (prefers-reduced-motion:no-preference){
-  .frame-six #specifications .register>div{
-    --table-progress:clamp(0,calc((var(--table-depth,1) - var(--table-delay,0)) / .7),1)
+  .frame-six #specifications .sheet-row{
+    --lag:calc(var(--column-delay,0ms) + var(--row) * 36ms);
+    transition:opacity .4s ease-out var(--lag),translate .54s var(--rail-ease) var(--lag)
   }
-  .frame-six #specifications .register>div>:is(h3,dl){
-    opacity:var(--table-progress);
-    translate:0 calc(var(--table-edge,0px) * (1 - var(--table-progress)));
-    transition:opacity .1s ease-out,translate .1s ease-out
+  .frame-six #specifications .sheet-row.from-top{
+    --lag:calc(var(--reverse-column-delay,0ms) + var(--reverse-row) * 36ms);
+    --table-edge:-14px
   }
+  .frame-six #specifications .sheet-row:not(.in-view):not(:focus-within){
+    opacity:0;translate:0 var(--table-edge,14px);
+    transition-duration:.17s,.23s;transition-delay:calc(var(--lag) * .18)
+  }
+  .frame-six #specifications .sheet-row:focus-within{transition:none}
   @media(min-width:981px){
-    .frame-six #specifications .register>div:nth-child(2){--table-delay:.15}
-    .frame-six #specifications .register>div:nth-child(3){--table-delay:.3}
+    .frame-six #specifications :is(.register,.sheet-notes)>div:first-child{--reverse-column-delay:180ms}
+    .frame-six #specifications :is(.register,.sheet-notes)>div:nth-child(2){
+      --column-delay:90ms;--reverse-column-delay:90ms
+    }
+    .frame-six #specifications :is(.register,.sheet-notes)>div:nth-child(3){--column-delay:180ms}
   }
 }

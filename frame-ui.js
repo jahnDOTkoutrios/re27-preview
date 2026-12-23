@@ -198,19 +198,30 @@
       else if(e.intersectionRatio>=.4)e.target.classList.add('entered')
     }
   },{threshold:[0,.4],rootMargin:'0px 0px -60px 0px'})
-  // VI uses each table's visible depth at either viewport edge. Observe
-  // the stationary cells and move only their contents, never the grid.
+  // In VI the heading, each key/value pair and each note take their own
+  // turn. A quick swipe can bring the entire table on screen in one tick.
   const columns=all('.frame-six #specifications .register > div')
   if(columns.length&&!reduce.matches){
     const tables=new IntersectionObserver(entries=>{
-      for(const {target,boundingClientRect:rect,intersectionRect,rootBounds} of entries){
-        const depth=Math.max(1,Math.min(140,rect.height*.4,(rootBounds?.height||innerHeight)*.35))
-        const fraction=Math.min(1,intersectionRect.height/depth)
-        target.style.setProperty('--table-depth',fraction.toFixed(3))
-        target.style.setProperty('--table-edge',rect.top<0?'-16px':'16px')
+      for(const {target,isIntersecting,boundingClientRect,rootBounds} of entries){
+        // Retain the last exit edge on re-entry. Moving outward when
+        // hidden keeps a tiny scroll reversal from firing the reveal again.
+        if(!isIntersecting)target.classList.toggle('from-top',boundingClientRect.top<(rootBounds?.top??0))
+        target.classList.toggle('in-view',isIntersecting)
       }
-    },{threshold:Array.from({length:41},(_,i)=>i/100)})
-    columns.forEach(column=>tables.observe(column))
+    },{rootMargin:'-36px 0px -52px'})
+    function observeRows(rows){
+      rows.forEach((row,i)=>{
+        row.style.setProperty('--row',i)
+        row.style.setProperty('--reverse-row',rows.length-1-i)
+        row.classList.add('sheet-row')
+        tables.observe(row)
+      })
+    }
+    for(const column of [...columns,...all('.frame-six #specifications .sheet-notes > div')]){
+      observeRows(column.querySelectorAll('h3,dl>div,p,address'))
+    }
+    observeRows(all('.frame-six #specifications > p'))
   }
   for(const el of all('[data-enter],[data-grow],.splice,.figure-switch,.scrub,.wire-view,.part-list,.spec-figures,.register')){
     if(el===columns[0]?.parentElement)continue

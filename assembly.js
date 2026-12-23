@@ -14,6 +14,9 @@
   const reduce=matchMedia('(prefers-reduced-motion:reduce)')
   const memory=new Map()
   const relight=!!root.dataset?.return
+  // Keep the live buttons before the tour moves them into the dock.
+  const parts=root.dataset?.overview?[...root.querySelectorAll('[data-focus]')]:[]
+  const continuous=!!root.dataset?.overview&&!navigator.connection?.saveData
   const closing=i=>relight&&!!slider.dataset.returning&&i<5
   const source=i=>closing(i)&&seated.has(i)?seated.get(i):load(i)
   const seated=new Map()
@@ -26,7 +29,7 @@
       image.decoding='async'
       image.onload=()=>{
         seated.set(i,image)
-        if(value===i&&closing(i)&&!bitmap.hidden)bitmap.src=image.src
+        if(closing(i))arrived(i,image)
       }
       image.src=base+'seat-'+String(i).padStart(3,'0')+'.webp'+suffix
     }
@@ -41,21 +44,28 @@
     }
     on.src=base+'illuminated.webp'+suffix
   }
-  let value=0, moving=0, drag=null, warm=false, failed=false
+  let value=0, position=0, moving=0, drag=null, warm=false, failed=false
   let playing=false, controlled=false, reviewing=false, direction=1, pending=0
   const clamp=n=>Math.round(Math.max(0,Math.min(end,n)))
+  function arrived(i,image){
+    if(bitmap.hidden||i===end&&position===end&&detailImage)return
+    if(continuous&&position>0&&position<end&&Math.abs(i-position)<1){
+      if(drawPose(position))return
+    }
+    if(i===value&&source(i)===image)bitmap.src=image.src
+  }
   function load(i){
     if(memory.has(i))return memory.get(i)
     const image=new Image()
     memory.set(i,image)
-    image.onload=()=>{if(i===value&&source(i)===image&&!bitmap.hidden)bitmap.src=image.src}
+    image.onload=()=>arrived(i,image)
     image.onerror=()=>{if(memory.get(i)===image&&(i===end||i===0))fallback()}
     image.src=base+String(i).padStart(3,'0')+'.webp'+suffix
     return image
   }
   // Only the final pose is magnified. The narrow strip shares its vertical
   // projection with 032 and object-fit:contain centres it in the same square.
-  let requested=0
+  let requested=0,detailImage
   function detail(inspect=false){
     if(!tour||failed||navigator.connection?.saveData)return
     const height=model.parentElement?.clientHeight||innerHeight
@@ -74,8 +84,8 @@
     hi.onload=async()=>{
       try{await hi.decode()}catch{return}
       if(requested!==size||failed)return
-      memory.set(end,hi)
-      if(value===end&&!bitmap.hidden)bitmap.src=hi.src
+      detailImage=hi
+      if(position===end&&!bitmap.hidden)bitmap.src=hi.src
     }
     // A slow or missing detail file leaves the original frame available.
     hi.src=base+'detail-'+size+'.webp'+suffix
@@ -102,10 +112,115 @@
     pin.textContent=String.fromCharCode(65+i)
   }
   function sync(){
-    slider.value=value
+    if(+slider.value!==position)slider.value=position
     slider.setAttribute('aria-valuetext',value===0?'Assembled':value===end?'Separated':Math.round(value/end*100)+'% separated')
     for(const el of ends)el.classList.toggle('reached',+el.dataset.frame===value)
     if(ruler)ruler.style.setProperty('--progress',100*value/end+'%')
+  }
+  // Project the lens, LED board, heatsink, collar and socket into the same
+  // camera as blender/assembly_v3.py. Adjacent renders change scale as well
+  // as spacing. Blending them unregistered produces a double silhouette.
+  const guides=[]
+  function projection(i){
+    if(guides[i])return guides[i]
+    const t=i/end, spread=t/(2.75-1.75*t)
+    const start=8*Math.PI/180, finish=Math.asin(1/Math.sqrt(3))
+    const tilt=start+(finish-start)*t, c=Math.cos(tilt), s=Math.sin(tilt)
+    const center=-21.2+24.2855*spread
+    const full=380.979*Math.cos(finish)+36*Math.sin(finish)
+    const field=((106.6+274.379*spread)*c+(42-6*spread)*s)*(1.105+(371/full-1.105)*spread)
+    const y=(z,travel,radius)=>1280*(.5-((z+travel*spread-center)*c-radius*s)/field)
+    // When boards are inside the shell, collapse their guides together
+    // instead of letting an occluded part move in front of the housing.
+    const rim=y(.3,155.636,30), bowl=Math.max(rim+18,y(.3,0,30))
+    const led=Math.min(bowl-12,Math.max(rim+6,y(1.8,78.216,23)))
+    const control=Math.min(bowl-6,Math.max(led+6,y(-8,49.062,0)))
+    const collar=y(-52.3,0,14), base=Math.max(collar+6,y(-50.5,-115.343,12))
+    const guide={field,y,rows:[0,y(31.8,155.636,0),rim,led,
+      control,bowl,collar,base,y(-78,-115.343,0),1280]}
+    if(Number.isInteger(i))guides[i]=guide
+    return guide
+  }
+  // Hit-test in the Cycles camera's coordinate system. The lens and housing
+  // hide the boards early in the sequence. No pixel reads on the live canvas.
+  function partAt(event){
+    if(!parts.length||bitmap.hidden)return
+    const box=model.getBoundingClientRect()
+    const scale=1280/box.height
+    const x=Math.abs(event.clientX-box.left-box.width/2)*scale
+    const py=(event.clientY-box.top)*scale
+    const {field,y}=projection(position)
+    const pad=Math.min(24,scale*(event.pointerType==='touch'?10:4))
+    const hit=(a,b,r)=>b>a&&py>=a-pad&&py<=b+pad&&x<=1280*r/field+pad
+    const rim=y(.3,155.636,30),ledge=y(.3,0,30)
+    const board=y(1.8,78.216,23),collar=y(-50.5,0,14)
+    const socket=y(-49,-115.343,-12)
+    if(hit(y(32,155.636,-30),rim,30))return parts[0]
+    if(hit(Math.max(rim,y(1.8,78.216,-23)),board,23))return parts[1]
+    if(hit(Math.max(board,y(1,49.062,-5)),Math.min(ledge,y(-15,49.062,4)),16))return parts[2]
+    const radius=30-14*Math.max(0,Math.min(1,(py-y(-10,0,25))/(collar-y(-10,0,25))))
+    if(hit(Math.max(rim,y(.3,0,-30)),collar,radius))return parts[3]
+    if(hit(Math.max(collar,y(1,-79.152,-6)),Math.min(socket,y(-56,-79.152,3)),11))return parts[4]
+    if(hit(Math.max(collar,socket),y(-76,-115.343,5),13))return parts[5]
+  }
+  // Ask for the next few WebP decodes before the scroll needs their pixels.
+  // Do not hold a second collection of full-size bitmaps in memory.
+  let canvas,ctx,lastPair=-1
+  function prepareAhead(low){
+    if(lastPair===low)return
+    const step=low>lastPair?1:-1
+    lastPair=low
+    for(let k=1;k<=3;k++){
+      const i=(step===1?low+1:low)+k*step
+      if(i>=0&&i<=end)source(i).decode?.().catch(()=>{})
+    }
+  }
+  function drawPose(n){
+    const low=Math.floor(n), f=n-low, a=source(low), b=source(Math.ceil(n))
+    prepareAhead(low)
+    const readyA=a.complete&&a.naturalWidth,readyB=b.complete&&b.naturalWidth
+    // Keep the previous pose on screen during a fast jump on a cold cache.
+    if(!readyA&&!readyB)return !!ctx&&!canvas.hidden&&!ctx.isContextLost?.()
+    if(!canvas){
+      canvas=document.createElement('canvas')
+      // Only the middle half of each square contains artwork.
+      canvas.width=640
+      canvas.height=1280
+      canvas.hidden=true
+      canvas.className='assembly-motion'
+      canvas.setAttribute('aria-hidden','true')
+      ctx=canvas.getContext('2d')
+      if(!ctx)return false
+      model.append(canvas)
+    }
+    if(!ctx||ctx.isContextLost?.())return false
+    const left=projection(low),right=projection(low+1)
+    const field=left.field+(right.field-left.field)*f
+    const rows=left.rows.map((y,i)=>y+(right.rows[i]-y)*f)
+    ctx.clearRect(0,0,640,1280)
+    ctx.globalCompositeOperation='lighter'
+    function layer(img,guide,alpha){
+      ctx.globalAlpha=alpha
+      const w=640*guide.field/field
+      // Meet on whole output pixels, then map those boundaries back into
+      // the source. This preserves subpixel travel without transparent seams.
+      let sy=0,dy=0
+      for(let j=1;j<rows.length;j++){
+        const bottom=Math.round(rows[j]),offset=bottom-rows[j]
+        const k=offset>0?j+1:j-1
+        const ratio=(guide.rows[k]-guide.rows[j])/(rows[k]-rows[j])
+        const edge=guide.rows[j]+offset*ratio
+        ctx.drawImage(img,320,sy,640,edge-sy,320-w/2,dy,w,bottom-dy)
+        sy=edge
+        dy=bottom
+      }
+    }
+    const weight=f*f*(3-2*f)
+    if(readyA)layer(a,left,readyB?1-weight:1)
+    if(f&&readyB)layer(b,right,readyA?weight:1)
+    if(canvas.hidden)canvas.hidden=false
+    if(bitmap.style.opacity!=='0')bitmap.style.opacity='0'
+    return true
   }
   // Interpolate neighbouring, already loaded poses in both directions.
   // At rest always leave one sharp image.
@@ -115,12 +230,11 @@
     if(blendFrame)cancelAnimationFrame(blendFrame)
     blendFrame=0
     shown=value
-    if(between){
-      between.hidden=true
-      bitmap.style.opacity=''
-    }
-    const next=source(value)
-    if(next.complete&&next.naturalWidth)bitmap.src=next.src
+    if(between)between.hidden=true
+    if(canvas)canvas.hidden=true
+    bitmap.style.opacity=''
+    const next=position===end&&detailImage||source(value)
+    if(next.complete&&next.naturalWidth&&bitmap.src!==next.src)bitmap.src=next.src
   }
   function glide(){
     if(blendFrame)return
@@ -151,9 +265,16 @@
   }
   function render(n){
     value=clamp(n)
+    position=continuous&&!reduce.matches?Math.max(0,Math.min(end,n)):value
     sync()
-    if(value===end)detail()
-    if(value===end||closing(value))prepareReturn()
+    if(position===end)detail()
+    if(position===end||closing(value)||continuous&&(position>end-2||slider.dataset.returning))prepareReturn()
+    if(continuous){
+      // The tour already draws once per animation frame. Sample it directly
+      // rather than starting a second clock every time a pose is crossed.
+      if(reduce.matches||bitmap.hidden||!position||position===end||!drawPose(position))still()
+      return
+    }
     // Switch directly at the high-resolution detail and at the five
     // individually rendered seating poses, including on reversal.
     const regular=shown<end&&value<end&&value>0&&!closing(value)&&!closing(shown)
@@ -198,7 +319,7 @@
   }
   function mode(flat){
     control()
-    if(blendFrame)still()
+    if(blendFrame||canvas&&!canvas.hidden)still()
     bitmap.hidden=flat
     drawing.hidden=!flat
     if(scrub)scrub.hidden=flat
@@ -217,7 +338,7 @@
     // If the large strip fails on the visible image, stay interactive on
     // the standard frame. Only a failed base asset needs the SVG fallback.
     if(bitmap.src.includes('/detail-')){
-      memory.delete(end)
+      detailImage=null
       bitmap.src=load(end).src
       return
     }
@@ -239,11 +360,14 @@
   model.onpointerdown=event=>{
     if(bitmap.hidden||!event.isPrimary||event.button!==0)return
     control();preload()
-    drag={start:event.clientX,y:event.clientY,initial:value,id:event.pointerId,
-      active:!tour,threshold:event.pointerType==='touch'?9:4}
+    drag={start:event.clientX,y:event.clientY,initial:position,id:event.pointerId,
+      active:!tour,threshold:event.pointerType==='touch'?9:4,part:partAt(event)}
     model.setPointerCapture(event.pointerId)
   }
   model.onpointermove=event=>{
+    if(!drag&&parts.length&&event.pointerType==='mouse'){
+      model.style.cursor=partAt(event)?'pointer':''
+    }
     if(!drag||drag.id!==event.pointerId)return
     const dx=event.clientX-drag.start
     if(!drag.active){
@@ -255,7 +379,15 @@
     }
     render(drag.initial+end*dx/((tour?model.parentElement.clientWidth:model.offsetWidth)*.44))
   }
-  model.onpointerup=model.onpointercancel=model.onlostpointercapture=()=>{drag=null}
+  model.onpointerup=(event={})=>{
+    if(!drag||event.pointerId!==drag.id)return
+    const tap=drag
+    drag=null
+    if(!tap.active&&tap.part&&Math.hypot(event.clientX-tap.start,event.clientY-tap.y)<tap.threshold){
+      tap.part.click()
+    }
+  }
+  model.onpointercancel=model.onlostpointercapture=()=>{drag=null}
 
   sync()
   if(cycle||bench){

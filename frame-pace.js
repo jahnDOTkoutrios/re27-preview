@@ -33,6 +33,9 @@
   }
   function draw(){
     frame=0
+    // The finale is offscreen throughout VI's assembly. If a jump has
+    // just left the finale, let it reset once before skipping its reads.
+    if(native&&lit===false&&(!signOff||closingProgress===0)&&document.body.classList.contains('in-tour'))return
     const shift=extra ? offset(height-tour.getBoundingClientRect().bottom) : 0
     // Let the footer uncover the flower a little faster than the picture
     // rises. Account for this frame's pending translation of the whole reel.

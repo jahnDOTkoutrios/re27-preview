@@ -19,10 +19,35 @@
     videos.forEach((v,i)=>{
       v.onplaying=()=>{
         if(reel.playing!==v)return v.pause()
+        cancelRecovery(reel)
+        reel.blocked=false
+        v.classList.remove('unavailable')
         v.classList.add('loaded')
         dissolve(reel)
+        if(freeFilms&&!save&&!reduce.matches&&videos.length>1){
+          const following=videos[(i+1)%videos.length]
+          if(!following.src){
+            following.preload='auto'
+            attach(following)
+          }
+        }
       }
-      v.onerror=()=>{v.classList.remove('loaded');v.classList.add('unavailable');if(reel.playing===v)layout()}
+      v.onerror=()=>{
+        v.classList.remove('loaded')
+        v.classList.add('unavailable')
+        if(reel.playing===v){
+          if(freeFilms)recover(reel,v,true,400)
+          else layout()
+        }
+      }
+      if(freeFilms){
+        v.onwaiting=v.onstalled=()=>recover(reel,v,true,6000)
+        v.onpause=()=>{if(v.paused&&!v.ended)recover(reel,v,false,220)}
+        v.ontimeupdate=()=>{
+          if(reel.playing!==v||v.paused||v.readyState<3)return
+          if(reel.retried&&Math.abs(v.currentTime-reel.retryAt)>.5)reel.retried=false
+        }
+      }
       v.onended=()=>{if(reel.playing===v&&!v.loop&&shots.length>1)choose(reel,i+1)}
     })
     buttons.forEach((b,i)=>{
@@ -167,33 +192,70 @@
     reel.node.style.setProperty('--played',t.toFixed(4))
     reel.tick=requestAnimationFrame(()=>draw(reel))
   }
-  function play(reel,next){
-    if(reel.playing===next){
+  function attach(v){
+    v.muted=true
+    const portrait=v.dataset.portrait&&matchMedia('(max-width:860px) and (orientation:portrait)').matches
+    v.src=portrait?v.dataset.portrait:v.dataset.src
+  }
+  function cancelRecovery(r){
+    if(r.timer)clearTimeout(r.timer)
+    r.timer=0
+  }
+  // Safari can interrupt a muted clip without rejecting play(). Give
+  // buffering a chance, then make one attempt until playback advances.
+  function recover(r,v,reload,delay){
+    if(r.playing!==v||r.blocked||r.hold||v.ended)return
+    if(r.timer&&delay>=6000)return
+    cancelRecovery(r)
+    const at=v.currentTime
+    r.timer=setTimeout(()=>{
+      r.timer=0
+      if(r.playing!==v||r.hold||r.blocked||hidden||document.hidden||!enabled||v.ended)return
+      if(!v.paused&&!v.error&&v.currentTime!==at)return
+      if(r.retried){
+        r.blocked=true
+        cancelAnimationFrame(r.tick)
+        return
+      }
+      r.retried=true
+      r.retryAt=reload?0:at
+      play(r,v,true,reload)
+    },delay)
+  }
+  function play(reel,next,retrying=false,reload=false){
+    if(reel.playing===next&&!retrying){
       // Some browsers suspend a visible video while switching tabs or
       // sheets. A cached reference does not mean it is still running.
-      if(!finale||!next?.paused||reel.request||reel.blocked)return
-    }else reel.playing?.pause()
+      if(!finale||!next||(!next.paused&&!next.error)||reel.request||reel.blocked||reel.timer)return
+    }else if(reel.playing!==next){
+      reel.retried=false
+      reel.playing?.pause()
+    }
+    cancelRecovery(reel)
     cancelAnimationFrame(reel.tick)
     reel.playing=next
     reel.request=null
     reel.blocked=false
     if(!next)return
-    if(!next.src){
-      next.muted=true
-      const portrait=next.dataset.portrait&&matchMedia('(max-width:860px) and (orientation:portrait)').matches
-      next.src=portrait?next.dataset.portrait:next.dataset.src
-    }
+    if(!next.src)attach(next)
+    else if(reload||next.error)next.load()
     if(!save&&reel.shots.length>1){
       const upcoming=reel.shots[(reel.i+1)%reel.shots.length]
       upcoming.querySelector('img').loading='eager'
     }
     const request=reel.request=next.play()
+    if(freeFilms&&next.readyState<3)recover(reel,next,true,6000)
     request.then(()=>{
       if(reel.request===request)reel.request=null
     },e=>{
       if(reel.request!==request)return
       reel.request=null
       if(finale){
+        cancelRecovery(reel)
+        if(freeFilms&&e.name!=='NotAllowedError'){
+          recover(reel,next,e.name!=='AbortError',350)
+          return
+        }
         // Retry this shot on a gesture or the next entry, without
         // suppressing other films or retrying on every scroll event.
         reel.blocked=true
@@ -249,7 +311,7 @@
     }
     for(const r of visible){
       const video=r.videos[r.i]
-      play(r,enabled&&!r.hold&&!hidden&&!document.hidden&&!video.error?video:null)
+      play(r,enabled&&!r.hold&&!hidden&&!document.hidden&&(freeFilms||!video.error)?video:null)
       r.node.classList.toggle('holding',r.hold)
     }
     toggle?.setAttribute('aria-checked',String(enabled))
@@ -271,7 +333,7 @@
     })
     navigator.connection?.addEventListener?.('change',()=>{
       save=!!navigator.connection.saveData
-      enabled=!save&&!reduce.matches
+      enabled=!manualOff&&!save&&!reduce.matches
       layout()
     })
   }

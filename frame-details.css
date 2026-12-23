@@ -1,0 +1,42 @@
+/* VI. Text and control move inside the uninterrupted glass lens. */
+.frame-six nav.dock .nav-pair.reading button{
+  pointer-events:none;opacity:0;translate:0 -7px
+}
+.frame-six nav.dock .dock-detail{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  overflow:clip;border-radius:inherit;color:inherit;white-space:nowrap;
+  font:inherit;touch-action:manipulation
+}
+.frame-six nav.dock .dock-detail[inert]{opacity:0;pointer-events:none;translate:0 7px}
+.frame-six .dock-detail>span{
+  display:flex;align-items:center;flex:none;width:max-content;
+  gap:1.25em;padding-inline:1.28em 5px
+}
+.frame-six .dock-detail i{
+  position:relative;width:calc(var(--key) - 10px);aspect-ratio:1;border-radius:50%;
+  background:var(--opal);box-shadow:var(--opal-rim);color:#000
+}
+.frame-six .dock-detail i:before{
+  content:"";position:absolute;inset:0;background:var(--plus)
+}
+.frame-six .dock-detail:active i{scale:.93}
+@media(max-width:370px){
+  .frame-six .dock-detail>span{font-size:13px;gap:.6em;padding-left:1em}
+}
+@media(prefers-reduced-motion:no-preference){
+  .frame-six nav.dock .nav-pair :is(button,.dock-detail){
+    transition:opacity .22s ease .11s,translate .38s var(--rail-ease) .09s,scale .23s var(--rail-ease)
+  }
+  .frame-six nav.dock .nav-pair :is(button,.dock-detail)[inert]{
+    transition:opacity .14s ease,translate .23s var(--rail-ease)
+  }
+  .frame-six .dock-detail i{
+    transition:transform .41s var(--rail-ease) .11s,scale .2s var(--rail-ease),box-shadow .2s
+  }
+  .frame-six .dock-detail[inert] i{
+    transform:scale(.72);transition:transform .2s ease
+  }
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  .frame-six .dock-detail:hover i{box-shadow:var(--opal-rim),0 0 15px #fff3}
+}

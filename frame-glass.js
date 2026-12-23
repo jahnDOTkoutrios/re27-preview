@@ -4,6 +4,7 @@
   const controls=[...document.querySelectorAll('[data-glass]')]
   const joined=controls.some(el=>el.dataset?.glass==='pair')
   const graphite=document.body.classList.contains('frame-seven')
+  const dock=document.querySelector('.frame-six .dock')
   const loupe=controls.find(el=>el.dataset?.glass==='loupe')
   const reels=[...document.querySelectorAll('main .reel')]
   if(!controls.length||!reels.length||!window.createGlassOptics?.prepare)return
@@ -49,7 +50,7 @@
   }
   function idle(){
     for(const [el,face] of faces)if(!face.canvas.hidden)hide(el,face)
-    watch(new Set())
+    if(watching.size)watch(new Set())
     hand.fill(0)
     target.fill(0)
     dirty=true
@@ -237,6 +238,9 @@
 
   function render(now){
     frame=0
+    // The six part keys sit over a black stage. No film is sampled here,
+    // so avoid measuring every reel while the captions change.
+    if(dock&&dock.classList.contains('show-parts'))return idle()
     const panel=document.querySelector('dialog[open]')
     if(opaque.matches||document.hidden||(panel&&panel.dataset?.rail!=='wave'))return idle()
     const sources=films()
@@ -313,6 +317,7 @@
     for(const event of ['pointermove','pointerdown','pointerup','pointerleave','pointercancel'])on(target,event,pointer)
   }
   for(const shot of document.querySelectorAll('main .reel .shot'))cuts.observe(shot,{attributeFilter:['hidden']})
+  if(dock)cuts.observe(dock,{attributeFilter:['class']})
   if(loupe)cuts.observe(loupe,{attributeFilter:['style']})
   for(const event of ['resize','scroll','pageshow'])on(window,event,wake,true)
   for(const event of ['load','playing','pause','seeked','reviewchange','ended','error'])on(document,event,invalidate,true)

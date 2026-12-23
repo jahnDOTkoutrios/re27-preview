@@ -18,7 +18,7 @@
   const optional=!!root.dataset?.overview
   // On VI the text follows the opening motion. Only a chosen letter
   // takes the camera off the wide shot.
-  let inspecting=-1
+  let inspecting=-1, pressed=-1, incoming, outgoing
   const rejoin=relight&&find('#reassemble')
   const duration=relight?1.38:1
   const end=Number(slider.max)
@@ -115,13 +115,20 @@
 
   function select(part){
     if(optional){
-      if(part===active&&index.classList.contains('zoomed')===(inspecting>=0))return
-      index.classList.toggle('zoomed',inspecting>=0)
-      stops.forEach((el,i)=>{
-        el.setAttribute('aria-current',String(part===i?'step':'false'))
-        el.setAttribute('aria-pressed',String(inspecting===i))
-      })
-      root.classList.toggle('inspecting',inspecting>=0)
+      if(pressed!==inspecting){
+        stops[pressed]?.setAttribute('aria-pressed','false')
+        stops[inspecting]?.setAttribute('aria-pressed','true')
+        pressed=inspecting
+        index.classList.toggle('zoomed',pressed>=0)
+        root.classList.toggle('inspecting',pressed>=0)
+      }
+      if(part===active)return
+      // Cancel just our two fades. Querying each subtree for animations
+      // after changing attributes forces an immediate style update.
+      outgoing?.cancel()
+      incoming?.cancel()
+      stops[active]?.setAttribute('aria-current','false')
+      stops[part]?.setAttribute('aria-current','step')
     }
     if(part===active)return
     const reverse=part<active
@@ -129,15 +136,15 @@
     old?.setAttribute('aria-hidden','true')
     next?.setAttribute('aria-hidden','false')
     if(!reduce.matches){
-      for(const card of cards)for(const a of card.getAnimations({subtree:true}))a.cancel()
       const direction=reverse?-1:1
       if(optional){
         // Move the letter and text as a single group, with no overlap.
-        old?.animate([{opacity:1,translate:'0 0'},{opacity:0,translate:'0 '+(-7*direction)+'px'}],
+        outgoing=old?.animate([{opacity:1,translate:'0 0'},{opacity:0,translate:'0 '+(-7*direction)+'px'}],
           {duration:95,easing:'ease-out'})
-        next?.animate([{opacity:0,translate:'0 '+(13*direction)+'px'},{opacity:1,translate:'0 0'}],
+        incoming=next?.animate([{opacity:0,translate:'0 '+(13*direction)+'px'},{opacity:1,translate:'0 0'}],
           {duration:285,delay:old?72:0,easing:'cubic-bezier(.2,.73,.2,1)',fill:'backwards'})
       }else{
+        for(const card of cards)for(const a of card.getAnimations({subtree:true}))a.cancel()
         old?.animate([{opacity:1,translate:'0 0'},{opacity:0,translate:'0 '+(-16*direction)+'px'}],
         {duration:relight?145:180,easing:'ease-out'})
         if(next)[...next.children].forEach((el,i)=>el.animate([
@@ -248,7 +255,7 @@
     const spread=optional&&inspecting>=0&&!photo.hidden?Number(slider.value):end
     function step(now){
       const t=clamp((now-start)/(optional?440:snap?300:530))
-      if(spread<end)scrub(Math.round(mix(spread,end,smooth(t*2))))
+      if(spread<end)scrub(mix(spread,end,smooth(t*2)))
       const f=snap?smooth(t):1-Math.pow(1-t,4)
       pose=f===1?target:{z:mix(origin.z,target.z,f),y:mix(origin.y,target.y,f)}
       shift(f===1?targetLead:mix(from,targetLead,f))
@@ -257,10 +264,12 @@
     }
     moving=requestAnimationFrame(step)
   }
+  let lastPower, lastSeated
   function scrub(n,returning=false,power=0){
     if(relight){
-      model.classList.toggle('seated',returning&&n===0)
-      model.style.setProperty('--power',power)
+      const seated=returning&&n===0
+      if(lastSeated!==seated)model.classList.toggle('seated',lastSeated=seated)
+      if(lastPower!==power)model.style.setProperty('--power',lastPower=power)
       if(!!slider.dataset.returning!==returning){
         if(returning)slider.dataset.returning='true'
         else delete slider.dataset.returning
@@ -308,7 +317,7 @@
     dismissal?.abort()
     const owner=dismissal=new AbortController()
     const opts={signal:owner.signal,passive:false}
-    let tail
+    let tail,touchY
     const finish=()=>{clearTimeout(tail);owner.abort();if(dismissal===owner)dismissal=null}
     function close(e){
       if(e.cancelable)e.preventDefault()
@@ -320,8 +329,13 @@
       clearTimeout(tail)
       tail=setTimeout(finish,90)
     },opts)
+    // A tap on another letter can drift a few pixels before touchend.
+    addEventListener('touchstart',e=>{
+      touchY=e.touches.length===1?e.touches[0].clientY:undefined
+    },{signal:owner.signal,passive:true})
     addEventListener('touchmove',e=>{
       if(e.touches.length!==1)return
+      if(touchY!==undefined&&Math.abs(e.touches[0].clientY-touchY)<10)return
       if(inspecting<0){if(e.cancelable)e.preventDefault();return}
       close(e)
       addEventListener('touchend',finish,{signal:owner.signal,once:true})
@@ -337,8 +351,8 @@
   }
   function readOverview(here,unit,spread,closing){
     const still=!unit||photo.hidden
-    const handoff=still||spread===1&&closing<.002
-    const show=here&&(still||spread>=.06&&closing<.002)
+    const handoff=still||spread>=.995&&closing<.01
+    const show=here&&(still||spread>=.06&&closing<.002||inspecting>=0&&handoff)
     partsMode(keysFit.matches&&show)
     if(inspecting>=0){
       if(here&&handoff)return
@@ -359,16 +373,16 @@
       // The rendered poses already ease at their endpoints. Drive them
       // directly and bring the light up once the final contact seats.
       const closed=clamp(closing/.76)
-      scrub(Math.round(end*(1-closed)),true,smooth((closing-.76)/.17))
+      scrub(end*(1-closed),true,smooth((closing-.76)/.17))
     }else{
-      scrub(Math.round(end*spread*(1.55-.55*spread)))
+      scrub(end*spread*(1.55-.55*spread))
     }
   }
   function read(){
     scheduled=0
     const {top,bottom,t,unit,spread,closing}=measure()
     // During the eased handoff the bench travels beyond the end of the tour.
-    visible=top<innerHeight&&(bottom>0||(relight&&guided&&bench.getBoundingClientRect().bottom>0))
+    visible=top<innerHeight&&(bottom>0||(!optional&&relight&&guided&&bench.getBoundingClientRect().bottom>0))
     document.body.classList.toggle('in-tour',top<innerHeight*.48&&bottom>innerHeight*.55)
     if(optional){
       const here=visible&&top<innerHeight*.18&&bottom>innerHeight*.64
@@ -430,7 +444,7 @@
       return
     }
     manual=scrollY
-    if(relight)model.style.setProperty('--power',0)
+    if(relight)model.style.setProperty('--power',lastPower=0)
     if(target.z!==1||target.part!==-1)move(overview,true)
   }
   slider.addEventListener('input',takeOver)
@@ -448,8 +462,10 @@
         const still=!unit||photo.hidden
         // Rebase within the pinned section. Switching parts stays in
         // place, and the next scroll begins precisely at reassembly.
-        if(unit)scrollTo({top:scrollY+top+turn,behavior:'instant'})
-        else if(Math.abs(top)>100)bench.scrollIntoView({behavior:'instant',block:'start'})
+        if(inspecting<0){
+          if(unit)scrollTo({top:scrollY+top+turn,behavior:'instant'})
+          else if(Math.abs(top)>100)bench.scrollIntoView({behavior:'instant',block:'start'})
+        }
         inspecting=i
         partsMode(keysFit.matches)
         if(still){
