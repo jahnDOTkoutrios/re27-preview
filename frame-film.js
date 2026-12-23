@@ -4,7 +4,7 @@
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
   const save=!!navigator.connection?.saveData
   const toggle=document.querySelector('#motion')
-  let enabled=!reduce.matches&&!save, active=null, playing=null, tick=0, pending=false
+  let manualOff=false, enabled=!reduce.matches&&!save, active=null, playing=null, tick=0, pending=false
   const reels=[...document.querySelectorAll('.reel')].map(node=>{
     const shots=[...node.querySelectorAll('.shot')]
     const buttons=[...node.querySelectorAll('.splice button')]
@@ -12,7 +12,7 @@
     const reel={node,shots,buttons,videos,i:0,hold:false}
     videos.forEach((v,i)=>{
       v.onplaying=()=>v.classList.add('loaded')
-      v.onerror=()=>{v.classList.remove('loaded');v.classList.add('unavailable')}
+      v.onerror=()=>{v.classList.remove('loaded');v.classList.add('unavailable');if(playing===v)layout()}
       v.onended=()=>{if(active===reel&&playing===v&&shots.length>1)choose(reel,i+1)}
     })
     buttons.forEach((b,i)=>{
@@ -72,6 +72,10 @@
     playing=next
     if(!next)return
     if(!next.src)next.src=next.dataset.src
+    if(!save&&active.shots.length>1){
+      const upcoming=active.shots[(active.i+1)%active.shots.length]
+      upcoming.querySelector('img').loading='eager'
+    }
     next.play().catch(e=>{
       if(playing!==next||e.name==='AbortError')return
       if(e.name==='NotAllowedError'){enabled=false;layout()}
@@ -104,10 +108,11 @@
   }
   toggle.onclick=()=>{
     enabled=!enabled
+    manualOff=!enabled
     if(enabled)for(const reel of reels)reel.hold=false
     layout()
   }
-  reduce.addEventListener?.('change',()=>{enabled=!save&&!reduce.matches;layout()})
+  reduce.addEventListener?.('change',()=>{enabled=!manualOff&&!save&&!reduce.matches;layout()})
   addEventListener('scroll',queue,{passive:true,capture:true})
   addEventListener('resize',queue)
   addEventListener('pageshow',layout)

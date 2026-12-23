@@ -1,0 +1,225 @@
+/* Full Frame III. Keep the page black. Give only the things you can touch a rim. */
+.frame-tour{
+  --edge-light:inset 0 0 0 1px #ffffff24,inset 0 1px 0 #ffffff30,inset 0 -1px 0 #ffffff0d;
+  --lens:linear-gradient(154deg,#ffffff19,transparent 35% 66%,#ffffff0a),#0009;
+  --polish:blur(24px) saturate(.75) brightness(.85)
+}
+.frame-tour .chapter+.chapter .chapter-lead,.frame-tour footer{border:0}
+.frame-tour .chapter-lead{grid-template-columns:26% 1fr}
+.frame-tour .caption{align-items:center}
+.frame-tour .chapter .caption-copy .reel{
+  height:auto;min-height:0;aspect-ratio:16/9;margin-top:clamp(28px,3.2vw,64px)
+}
+.frame-tour .chapter .caption-copy .reel .shot{cursor:default}
+.frame-tour #specifications{border-bottom:0}
+.frame-tour #specifications .register dl div{border-color:#ffffff40}
+.frame-tour .dock{
+  transition:left .7s var(--ease),translate .7s var(--ease),opacity .2s,scale .4s var(--ease)
+}
+.frame-tour .dock .menu-key>span{display:grid;overflow:clip;height:1.25em;line-height:1.25em}
+.frame-tour .dock .menu-key span span{transition:translate .57s var(--ease),opacity .4s}
+.frame-tour .dock .menu-key span span+span,.frame-tour.past-title .dock .menu-key span span:first-child{opacity:0}
+.frame-tour.past-title .dock .menu-key span span{translate:0 -100%}
+.frame-tour.past-title .dock .menu-key span span+span{opacity:1}
+.frame-tour :is(.dock,.splice,.menu-inner,.learn,.choice,.figure-switch,.panel-bar button,.more-info),
+.frame-tour #exploded.assembly .bench .wire-view,.frame-tour #preorder .reserve{
+  background:var(--lens);box-shadow:var(--edge-light),0 6px 22px #0002;
+  backdrop-filter:var(--polish);-webkit-backdrop-filter:var(--polish)
+}
+.frame-tour :is(.learn,.choice,.figure-switch,.more-info,.panel-bar button),
+.frame-tour #exploded.assembly .bench .wire-view,.frame-tour #preorder .reserve{
+  background-color:#ffffff12
+}
+.frame-tour #menu{
+  background:linear-gradient(142deg,#ffffff10,transparent 48%,#ffffff08),#000b;
+  backdrop-filter:blur(36px) saturate(.7);-webkit-backdrop-filter:blur(36px) saturate(.7);
+  box-shadow:var(--edge-light),0 18px 78px #0006
+}
+.frame-tour #menu .menu-inner{position:relative;isolation:isolate;background:none;backdrop-filter:none;box-shadow:none}
+.frame-tour #menu nav{align-items:stretch}
+.frame-tour #menu nav a{transition:color .26s;translate:none}
+.frame-tour #menu nav a:hover:before{scale:0}
+.frame-tour #menu nav a[aria-current]:before{scale:1;box-shadow:0 0 9px #fff7}
+.frame-tour #menu .menu-inner:before{
+  content:"";pointer-events:none;position:absolute;z-index:-1;
+  inset:0;opacity:var(--lit,0);border-radius:30px;
+  background:radial-gradient(116px 54px at var(--x) var(--y),#fff2,transparent);
+  transition:opacity .35s
+}
+.frame-tour #menu .menu-foot{border-color:#ffffff30}
+.frame-tour .panel{box-shadow:var(--edge-light),0 24px 100px #0009}
+.frame-tour :is(.learn,.more-info,.reserve,.choice){position:relative}
+.frame-tour :is(.dock,.learn,.more-info,.splice,.reserve,.choice,.figure-switch,.wire-view,.menu-inner,.tour-index button,.panel-bar button):after{
+  content:"";pointer-events:none;position:absolute;inset:0;z-index:4;
+  opacity:0;border-radius:inherit;
+  background:radial-gradient(ellipse 95px 60px at var(--x,50%) var(--y,50%),#ffffff47,transparent);
+  box-shadow:inset 0 1px 0 #ffffff36
+}
+.frame-tour .menu-inner:after{border-radius:30px}
+.frame-tour .reserve:after{background:radial-gradient(ellipse 78px 42px at var(--x,50%) var(--y,50%),#0002,transparent)}
+.frame-tour .lit:after{animation:illuminate .74s var(--ease)}
+@keyframes illuminate{0%{opacity:0}12%{opacity:1}100%{opacity:0}}
+.frame-tour #menu[open] .menu-inner{animation:none}
+.frame-tour #menu[open] .menu-inner:after{
+  animation:illuminate .94s var(--ease);
+  background:radial-gradient(ellipse 70% 72% at 27% 105%,#fff2,transparent)
+}
+.frame-tour .dock .reserve,.frame-tour .learn i{box-shadow:0 0 14px #ffffff15}
+.frame-tour .dock :is(.menu-key,.reserve):active,.frame-tour .learn:active{scale:1}
+.frame-tour .learn:hover i{rotate:none}
+.frame-tour :is(.dock,.figure-switch,.wire-view,.learn,.splice,.tour-index) button{touch-action:manipulation}
+
+/* One uninterrupted stage, with the captions in the margins. */
+html .frame-ten.frame-tour #exploded.assembly{height:auto;position:relative;overflow-anchor:none}
+html .frame-ten.frame-tour #exploded.assembly.guided{height:560svh}
+html .frame-ten.frame-tour #exploded.assembly .bench{
+  display:block;isolation:isolate;position:relative;overflow:clip;
+  padding:0;min-height:590px;height:100svh;top:0;
+  --clear:calc(var(--bottom) + 105px)
+}
+html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
+.frame-tour #exploded .model-head{
+  position:absolute;top:5.6%;left:var(--pad);z-index:1
+}
+.frame-tour #exploded .model-head h3{font-size:clamp(26px,2.7vw,50px)}
+.frame-tour #exploded .model{
+  position:absolute;inset:0 25% var(--bottom);
+  display:flex;flex-direction:column;align-items:center
+}
+.frame-tour #exploded .viewport{
+  position:relative;isolation:isolate;min-height:0;flex:auto;
+  width:100%;overflow:clip;touch-action:pan-y pinch-zoom;
+  --veil:linear-gradient(transparent,#000 var(--fade,1%) calc(100% - var(--fade,1%)),transparent);
+  -webkit-mask-image:var(--veil);mask-image:var(--veil)
+}
+.frame-tour #exploded .bench .viewport .render{
+  position:absolute;left:50%;top:50%;translate:-50% -50%;
+  width:auto;height:100%;margin:0;max-width:none;touch-action:pan-y pinch-zoom
+}
+.frame-tour #exploded .viewport.split:has(.wire-art) .object{
+  visibility:visible!important;clip-path:inset(0 calc(50% - var(--cut)) 0 0)
+}
+.frame-tour #exploded .viewport.split .wire-art{clip-path:inset(0 0 0 calc(50% + var(--cut)))}
+.frame-tour .divider{position:absolute;inset:0}
+.frame-tour .divider i{
+  position:absolute;inset:12% auto 12% var(--split);
+  width:1px;background:linear-gradient(transparent,white 12% 88%,transparent);
+  filter:drop-shadow(0 0 2px #0007)
+}
+.frame-tour .divider i:before{
+  content:"";position:absolute;left:50%;top:50%;translate:-50% -50%;
+  width:28px;height:28px;box-shadow:var(--edge-light);border-radius:50%;
+  background:linear-gradient(#fff 0 0) center / 1px 11px no-repeat,var(--lens);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)
+}
+.frame-tour .divider:focus-within i:before{outline:1px solid #fff;outline-offset:4px}
+.frame-tour .divider input{
+  appearance:none;-webkit-appearance:none;position:absolute;inset:0;width:100%;height:100%;
+  margin:0;padding:0;opacity:0;cursor:ew-resize;touch-action:pan-y pinch-zoom
+}
+.frame-tour .divider input::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:1px;height:100%}
+.frame-tour .divider input::-moz-range-thumb{width:1px;height:100%}
+.frame-tour #exploded .bench .wire-view{margin:4px 0 0;max-width:100%;--cell:calc((100% - 8px)/3)}
+.frame-tour #exploded .bench .wire-view:before{inset:4px auto 4px 4px;width:var(--cell);box-shadow:0 0 16px #fff2}
+.frame-tour #exploded .bench .wire-view.lines:before{transform:translateX(200%)}
+.frame-tour #exploded .bench .wire-view.comparing:before{transform:translateX(100%)}
+.frame-tour #exploded .bench .wire-view button{
+  min-width:0;width:6.25em;height:38px;min-height:38px;transition:color .28s
+}
+.frame-tour #exploded .scrub{margin:5px 0 0;max-width:min(92%,372px);flex:none;--grip:20px}
+.frame-tour #exploded .travel i:after{
+  background:linear-gradient(90deg,#fff8,white var(--progress));
+  box-shadow:0 0 9px #fff6;clip-path:inset(-6px calc(100% - var(--progress,0%)) -6px 0)
+}
+.frame-tour #exploded .travel input{
+  --cap:radial-gradient(circle at 42% 35%,#fff 22%,#fffd 70%,#fff);
+  --shine:0 0 0 3px black,0 0 16px #fff4
+}
+.frame-tour #exploded .travel input:active{--shine:0 0 0 3px black,0 0 26px #fff8}
+.frame-tour #exploded .travel input::-webkit-slider-thumb{background:var(--cap);box-shadow:var(--shine);transform:none}
+.frame-tour #exploded .travel input::-moz-range-thumb{background:var(--cap);box-shadow:var(--shine);transform:none}
+.frame-tour #exploded .scrub button:active{transform:none}
+.frame-tour .tour-copy,.frame-tour .tour-index{
+  position:absolute;top:calc((100% - var(--clear)) / 2);translate:0 -50%
+}
+.frame-tour .tour-copy{left:var(--pad);width:21%;display:grid}
+.frame-tour .tour-card{grid-area:1/1;align-self:center}
+.frame-tour .tour-card[aria-hidden=true]{opacity:0;pointer-events:none}
+.frame-tour .tour-card small{
+  display:block;font-size:var(--fact-size);font-variant-numeric:tabular-nums;opacity:.75;
+  letter-spacing:.015em;margin-bottom:18px
+}
+.frame-tour .tour-card h4{
+  margin:0 0 14px;font:inherit;font-size:clamp(24px,2.5vw,46px);line-height:1.08;
+  text-wrap:balance
+}
+.frame-tour .tour-card p{font-size:clamp(16px,1.31vw,22px);line-height:1.32;max-width:28ch;text-wrap:pretty}
+.frame-tour .guided .by-hand,.frame-tour #exploded:not(.guided) .for-scroll{display:none}
+.frame-tour .tour-index{
+  right:var(--pad);width:clamp(165px,14vw,232px);display:grid;isolation:isolate
+}
+.frame-tour .tour-index button{
+  position:relative;border-radius:40px;height:clamp(46px,5.6svh,66px);
+  display:flex;align-items:center;text-align:left;opacity:.66;
+  padding-left:1.3em;font-size:var(--controls)
+}
+.frame-tour .tour-index button span:first-child{width:2.2em;font-size:var(--fact-size);letter-spacing:.025em}
+.frame-tour .tour-index button:is(:hover,:focus-visible,[aria-pressed=true]){opacity:1}
+.frame-tour .tour-index i{
+  position:absolute;inset:2px 0 auto;height:calc(100%/6 - 4px);border-radius:50px;
+  background:var(--lens),#ffffff14;box-shadow:var(--edge-light);
+  pointer-events:none;opacity:0;translate:0 calc(var(--stop,0) * (100% + 4px));
+  transition:translate .46s var(--ease),opacity .28s
+}
+.frame-tour .tour-index.selected i{opacity:1}
+.frame-tour .tour-skip{
+  position:absolute;right:var(--pad);bottom:var(--bottom);height:52px;
+  display:flex;align-items:center;font-size:var(--controls);opacity:.77
+}
+.frame-tour .tour-skip:hover{opacity:1}
+@media(min-width:861px){
+  .frame-tour.in-tour .dock{left:var(--pad);translate:0 0}
+  .frame-tour.in-tour #menu{margin-left:var(--pad);transform-origin:20% bottom}
+}
+@media(max-width:860px){
+  .frame-tour .chapter-lead{grid-template-columns:1fr}
+  html .frame-ten.frame-tour #exploded.assembly .bench{--clear:calc(254px + var(--bottom))}
+  .frame-tour #exploded .model-head{top:0;left:var(--pad);height:52px}
+  .frame-tour #exploded .model-head h3{font-size:clamp(21px,5.5vw,28px)}
+  .frame-tour .tour-skip{top:0;bottom:auto;font-size:var(--fact-size)}
+  .frame-tour #exploded .model{inset:48px 0 calc(var(--clear) - 16px)}
+  .frame-tour #exploded .scrub{max-width:min(90%,340px);margin-top:0}
+  .frame-tour .tour-copy{width:calc(100% - 2*var(--pad));top:auto;bottom:calc(111px + var(--bottom));translate:none;height:110px}
+  .frame-tour .tour-card{align-self:center;position:relative}
+  .frame-tour .tour-card h4{margin-bottom:7px;font-size:clamp(22px,5.8vw,30px)}
+  .frame-tour .tour-card small{position:absolute;left:calc(100% - 52px);top:5px;font-size:12px}
+  .frame-tour .tour-card:first-child small{left:calc(100% - 114px)}
+  .frame-tour .tour-card p{font-size:16px;max-width:40ch}
+  .frame-tour .tour-index{
+    width:min(88%,390px);top:auto;right:50%;bottom:calc(61px + var(--bottom));translate:50% 0;
+    grid-template-columns:repeat(6,1fr)
+  }
+  .frame-tour .tour-index button{justify-content:center;height:44px;padding:0}
+  .frame-tour .tour-index button span:first-child{width:auto;font-size:14px}
+  .frame-tour .tour-index button span+span{display:none}
+  .frame-tour .tour-index i{inset:2px auto auto 0;width:calc(100% / 6);height:40px;translate:calc(var(--stop,0) * 100%) 0}
+  .frame-tour .tour-card:first-child small{white-space:nowrap}
+}
+@media(max-height:700px) and (max-width:860px){
+  html .frame-ten.frame-tour #exploded.assembly .bench{--clear:calc(232px + var(--bottom))}
+  .frame-tour .tour-copy{height:94px;bottom:calc(109px + var(--bottom))}
+  .frame-tour .tour-card p{font-size:15px}
+  .frame-tour .tour-card h4{font-size:21px;margin-bottom:4px}
+}
+@media(max-width:365px){
+  .frame-tour .tour-card p{font-size:14px}
+  .frame-tour .tour-card h4{font-size:21px}
+  .frame-tour #exploded .bench .wire-view button{width:6em}
+}
+@media(prefers-reduced-motion:reduce){
+  .frame-tour #exploded .tour-index i,.frame-tour .dock,.frame-tour .dock .menu-key span span{transition:none}
+}
+@media(prefers-reduced-transparency:reduce){
+  .frame-tour :is(.dock,.learn,.splice,.figure-switch,.panel-bar button),.frame-tour #menu{background:#000}
+  .frame-tour .lit:after,.frame-tour #menu .menu-inner:before{display:none}
+}

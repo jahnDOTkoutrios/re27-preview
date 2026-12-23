@@ -46,7 +46,15 @@
     notify(true)
   }
   const locate=dialog.querySelector('.locate')
-  if(locate)locate.onclick=()=>{
+  if(locate)locate.onclick=e=>{
+    const spot=document.querySelectorAll('#exploded [data-focus]')[part]
+    if(spot){
+      e.preventDefault()
+      dialog.close()
+      spot.click()
+      spot.focus({preventScroll:true})
+      return
+    }
     const entry=document.querySelectorAll('#exploded .part-list details')[part]
     dialog.close()
     // A previous manual scrub can have collapsed an already selected part.

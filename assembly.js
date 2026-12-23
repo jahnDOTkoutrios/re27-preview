@@ -7,6 +7,7 @@
   const details=[...root.querySelectorAll('details')], note=root.querySelector('.model-note')
   const scrub=root.querySelector('.scrub'), cycle=root.querySelector('.cycle')
   const bench=root.querySelector('.bench'), ruler=root.querySelector('.travel i')
+  const tour=root.dataset?.tour
   const ends=[...root.querySelectorAll('[data-frame]')]
   const [file,release]=bitmap.getAttribute('src').split('?')
   const end=Number(slider.max), base=file.slice(0,-8), suffix=release?'?'+release:''
@@ -127,7 +128,7 @@
   }
   model.onpointermove=event=>{
     if(!drag||drag.id!==event.pointerId)return
-    render(drag.initial+end*(event.clientX-drag.start)/(model.offsetWidth*.44))
+    render(drag.initial+end*(event.clientX-drag.start)/((tour?model.parentElement.clientWidth:model.offsetWidth)*.44))
   }
   model.onpointerup=model.onpointercancel=model.onlostpointercapture=()=>{drag=null}
 
@@ -176,9 +177,9 @@
     if(next!==value)render(next)
   }
   function schedule(){
-    if(bench&&!controlled&&!pending)pending=requestAnimationFrame(follow)
+    if(bench&&!tour&&!controlled&&!pending)pending=requestAnimationFrame(follow)
   }
-  if(bench){
+  if(bench&&!tour){
     addEventListener('scroll',schedule,{passive:true})
     addEventListener('resize',schedule)
     addEventListener('pageshow',schedule)
