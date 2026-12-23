@@ -1,6 +1,12 @@
 ;(() => {
   const sheet=document.querySelector('#order')
+  const inner=sheet.querySelector('.panel-inner')
+  const scroller=()=>matchMedia('(min-width:601px)').matches?inner:sheet
   let closePicker
+  const dismissPicker=()=>closePicker?.()
+  sheet.addEventListener('close',()=>{dismissPicker();inner.scrollTop=0})
+  sheet.addEventListener('scroll',dismissPicker)
+  inner.addEventListener('scroll',dismissPicker)
   function picker(field){
     const button=field.querySelector('button')
     const value=button.querySelector('.order-value')
@@ -94,8 +100,6 @@
     function outside(e){if(!field.contains(e.target))close()}
     sheet.addEventListener('pointerdown',outside)
     sheet.addEventListener('focusin',outside)
-    sheet.addEventListener('close',close)
-    sheet.addEventListener('scroll',close)
     return {items,sync,choose,get index(){return selected},get item(){return items[selected]}}
   }
   const region=picker(sheet.querySelector('#order-region'))
@@ -115,7 +119,8 @@
       const from=copy.offsetHeight
       const top=copy.getBoundingClientRect().top
       const bounds=sheet.getBoundingClientRect()
-      const start=sheet.scrollTop
+      const surface=scroller()
+      const start=surface.scrollTop
       button.setAttribute('aria-expanded',String(opening))
       copy.inert=!opening
       copy.style.height=''
@@ -125,7 +130,7 @@
       const lift=Math.max(0,Math.min(top-bounds.top-button.offsetHeight-54,top+to-bounds.bottom+tail))
       follow=opening?button:null
       if(matchMedia('(prefers-reduced-motion: reduce)').matches){
-        if(opening&&lift)sheet.scrollTop=start+lift
+        if(opening&&lift)surface.scrollTop=start+lift
         return
       }
       const begin=performance.now()
@@ -133,7 +138,7 @@
         const t=Math.min(1,Math.max(0,(now-begin)/(opening?360:280)))
         const amount=1-(1-t)**3
         copy.style.height=t===1?'':(from+(to-from)*amount)+'px'
-        if(follow===button&&lift)sheet.scrollTop=start+lift*amount
+        if(follow===button&&lift)surface.scrollTop=start+lift*amount
         if(t<1)frame=requestAnimationFrame(step)
       }
       step(begin)

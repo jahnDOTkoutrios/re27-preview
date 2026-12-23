@@ -17,6 +17,8 @@
   // Keep the live buttons before the tour moves them into the dock.
   const parts=root.dataset?.overview?[...root.querySelectorAll('[data-focus]')]:[]
   const continuous=!!root.dataset?.overview&&!navigator.connection?.saveData
+  const filename=i=>(Number.isInteger(i)?'':'half-')+String(Math.floor(i)).padStart(3,'0')+'.webp'+suffix
+  const sample=n=>Math.round(n*2)/2
   const closing=i=>relight&&!!slider.dataset.returning&&i<5
   const source=i=>closing(i)&&seated.has(i)?seated.get(i):load(i)
   const seated=new Map()
@@ -24,14 +26,14 @@
   function prepareReturn(){
     if(!relight||preparing||navigator.connection?.saveData)return
     preparing=true
-    for(let i=0;i<5;i++){
+    for(let i=0;i<5;i+=(continuous&&!reduce.matches ? .5 : 1)){
       const image=new Image()
       image.decoding='async'
       image.onload=()=>{
         seated.set(i,image)
         if(closing(i))arrived(i,image)
       }
-      image.src=base+'seat-'+String(i).padStart(3,'0')+'.webp'+suffix
+      image.src=base+'seat-'+filename(i)
     }
     const on=new Image()
     on.alt=''
@@ -49,7 +51,7 @@
   const clamp=n=>Math.round(Math.max(0,Math.min(end,n)))
   function arrived(i,image){
     if(bitmap.hidden||i===end&&position===end&&detailImage)return
-    if(continuous&&position>0&&position<end&&Math.abs(i-position)<1){
+    if(continuous&&position>0&&position<end&&(i===sample(position)||i===value)){
       if(drawPose(position))return
     }
     if(i===value&&source(i)===image){
@@ -63,7 +65,7 @@
     memory.set(i,image)
     image.onload=()=>arrived(i,image)
     image.onerror=()=>{if(memory.get(i)===image&&(i===end||i===0))fallback()}
-    image.src=base+String(i).padStart(3,'0')+'.webp'+suffix
+    image.src=base+filename(i)
     return image
   }
   // Only the final pose is magnified. The narrow strip shares its vertical
@@ -105,6 +107,7 @@
     if(navigator.connection?.saveData)return
     detail()
     for(let n=1;n<end;n++)load(n)
+    if(continuous&&!reduce.matches)for(let n=.5;n<end;n++)load(n)
     if(parts.length&&matchMedia('(any-hover:hover) and (any-pointer:fine)').matches)requestLight()
   }
   function mark(){
@@ -125,12 +128,11 @@
     for(const el of ends)el.classList.toggle('reached',+el.dataset.frame===value)
     if(ruler)ruler.style.setProperty('--progress',100*value/end+'%')
   }
-  // Project the lens, LED board, heatsink, collar and socket into the same
-  // camera as blender/assembly_v3.py. Adjacent renders change scale as well
-  // as spacing. Blending them unregistered produces a double silhouette.
+  // Only hit testing and hover lighting need the Blender camera projection.
   const guides=[]
   function projection(i){
-    if(guides[i])return guides[i]
+    const index=i*2
+    if(guides[index])return guides[index]
     const t=i/end, spread=t/(2.75-1.75*t)
     const start=8*Math.PI/180, finish=Math.asin(1/Math.sqrt(3))
     const tilt=start+(finish-start)*t, c=Math.cos(tilt), s=Math.sin(tilt)
@@ -138,21 +140,12 @@
     const full=380.979*Math.cos(finish)+36*Math.sin(finish)
     const field=((106.6+274.379*spread)*c+(42-6*spread)*s)*(1.105+(371/full-1.105)*spread)
     const y=(z,travel,radius)=>1280*(.5-((z+travel*spread-center)*c-radius*s)/field)
-    // When boards are inside the shell, collapse their guides together
-    // instead of letting an occluded part move in front of the housing.
-    const rim=y(.3,155.636,30), bowl=Math.max(rim+18,y(.3,0,30))
-    const led=Math.min(bowl-12,Math.max(rim+6,y(1.8,78.216,23)))
-    const control=Math.min(bowl-6,Math.max(led+6,y(-8,49.062,0)))
-    const collar=y(-52.3,0,14), base=Math.max(collar+6,y(-50.5,-115.343,12))
-    const guide={field,y,rows:[0,y(31.8,155.636,0),rim,led,
-      control,bowl,collar,base,y(-78,-115.343,0),1280]}
-    if(Number.isInteger(i))guides[i]=guide
-    return guide
+    return guides[index]={field,y}
   }
   // The pointer and the lighting mask share the camera bounds. While the
   // bulb is closing, only the visible portion of each board can respond.
   function partBounds(py){
-    const {field,y}=projection(position)
+    const {field,y}=projection(sample(position))
     const rim=y(.3,155.636,30),ledge=y(.3,0,30)
     const board=y(1.8,78.216,23),collar=y(-50.5,0,14)
     const socket=y(-49,-115.343,-12)
@@ -261,7 +254,7 @@
   function paintLight(resume=false){
     const i=parts.indexOf(previewed)
     const open=position===end
-    if(handoff||canvas&&!canvas.hidden&&painted!==position)return
+    if(handoff||canvas&&!canvas.hidden&&painted!==sample(position))return
     if(!open&&canvas&&!canvas.hidden){
       litPose=position
       tint(i)
@@ -332,23 +325,36 @@
   }
   // Ask for the next few WebP decodes before the scroll needs their pixels.
   // Do not hold a second collection of full-size bitmaps in memory.
-  let canvas,ctx,lastPair=-1,handoff,painted
-  function prepareAhead(low){
-    if(lastPair===low)return
-    const step=low>lastPair?1:-1
-    lastPair=low
-    for(let k=1;k<=3;k++){
-      const i=(step===1?low+1:low)+k*step
-      if(i>=0&&i<=end)source(i).decode?.().catch(()=>{})
+  let canvas,ctx,lastPose=-1,handoff,painted,paintedImage
+  let ahead=new Set()
+  function prepareAhead(pose){
+    if(lastPose===pose)return
+    const step=pose>lastPose ? .5 : -.5
+    lastPose=pose
+    const next=new Set()
+    for(let k=1;k<=4;k++){
+      const i=pose+k*step
+      if(i<0||i>end)break
+      const image=source(i)
+      if(!ahead.has(image))image.decode?.().catch(()=>{})
+      next.add(image)
     }
+    ahead=next
   }
   function drawPose(n){
     handoff=null
-    const low=Math.floor(n), f=n-low, a=source(low), b=source(Math.ceil(n))
-    prepareAhead(low)
-    const readyA=a.complete&&a.naturalWidth,readyB=b.complete&&b.naturalWidth
-    // Keep the previous pose on screen during a fast jump on a cold cache.
-    if(!readyA&&!readyB)return !!ctx&&!canvas.hidden&&!ctx.isContextLost?.()
+    const pose=sample(n)
+    prepareAhead(pose)
+    // Keep the dark return dark even when a new midpoint is still loading.
+    // The original integer frames also cover missing midpoint requests.
+    let frame=pose
+    if(closing(frame)&&!seated.has(frame)&&seated.has(value))frame=value
+    let img=source(frame)
+    if(!img.complete||!img.naturalWidth){
+      frame=value
+      img=source(frame)
+    }
+    if(!img.complete||!img.naturalWidth)return !!ctx&&!canvas.hidden&&!ctx.isContextLost?.()
     if(!canvas){
       canvas=document.createElement('canvas')
       // Only the middle half of each square contains artwork.
@@ -364,39 +370,22 @@
       model.append(canvas)
     }
     if(!ctx||ctx.isContextLost?.())return false
-    const left=projection(low),right=projection(low+1)
-    const field=left.field+(right.field-left.field)*f
-    const rows=left.rows.map((y,i)=>y+(right.rows[i]-y)*f)
+    if(!canvas.hidden&&paintedImage===img)return true
     if(shades.length)resetShading(false)
-    ctx.clearRect(0,0,640,1280)
-    ctx.globalCompositeOperation='lighter'
-    function layer(img,guide,alpha){
-      ctx.globalAlpha=alpha
-      const w=640*guide.field/field
-      // Meet on whole output pixels, then map those boundaries back into
-      // the source. This preserves subpixel travel without transparent seams.
-      let sy=0,dy=0
-      for(let j=1;j<rows.length;j++){
-        const bottom=Math.round(rows[j]),offset=bottom-rows[j]
-        const k=offset>0?j+1:j-1
-        const ratio=(guide.rows[k]-guide.rows[j])/(rows[k]-rows[j])
-        const edge=guide.rows[j]+offset*ratio
-        ctx.drawImage(img,320,sy,640,edge-sy,320-w/2,dy,w,bottom-dy)
-        sy=edge
-        dy=bottom
-      }
-    }
-    const weight=f*f*(3-2*f)
-    if(readyA)layer(a,left,readyB?1-weight:1)
-    if(f&&readyB)layer(b,right,readyA?weight:1)
-    painted=n
+    // Each Cycles pose has the same vertical gate. The new renders trim
+    // transparent side margins, so centre them at native pixel scale.
+    ctx.globalCompositeOperation='source-over'
+    ctx.globalAlpha=1
+    ctx.clearRect(0,0,canvas.width,canvas.height)
+    ctx.drawImage(img,(canvas.width-img.naturalWidth)/2,0)
+    paintedImage=img
+    painted=frame
     if(canvas.hidden)canvas.hidden=false
     if(previewed)paintLight()
     if(bitmap.style.opacity!=='0')bitmap.style.opacity='0'
     return true
   }
-  // Interpolate neighbouring, already loaded poses in both directions.
-  // At rest always leave one sharp image.
+  // Legacy tours without the overview still use the original crossfade.
   const blendable=relight&&!navigator.connection?.saveData&&CSS.supports('mix-blend-mode','plus-lighter')
   let between,shown=0,blendFrame=0
   function showStill(){

@@ -760,17 +760,16 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 /* The first 18svh starts the opening. Each explanation then runs for
    42svh as the bulb continues to separate. No stops or idle interval. */
 html .frame-ten.frame-tour #exploded.assembly.guided[data-overview]{
-  --rejoin:270svh;height:calc(100svh + var(--rejoin) + 138svh)
+  --rejoin:270svh;height:calc(100svh + var(--rejoin) + 156svh)
 }
 /* Share a first baseline, including when the description wraps. The
    incoming delay also keeps skipped captions quiet during a fast swipe. */
 @media(prefers-reduced-motion:no-preference){
   #exploded[data-overview] .tour-card{
-    transition:opacity .31s ease-out .13s,translate .42s var(--ease) .1s
+    transition:opacity .29s ease-out .16s
   }
   #exploded[data-overview] .tour-card[aria-hidden=true]{
-    translate:0 5px;
-    transition:opacity .16s ease-in,translate .22s ease-in
+    transition:opacity .16s ease-in
   }
 }
 #exploded[data-overview] .tour-card{

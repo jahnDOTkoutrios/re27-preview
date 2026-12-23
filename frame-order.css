@@ -1,5 +1,5 @@
 /* Keep the same image and right-hand measure as the edition sheet. */
-.frame-six #order{--order-gap:21px;--order-pad:clamp(22px,3.5vw,44px);overflow-y:auto;overflow-anchor:none;overscroll-behavior:contain}
+.frame-six #order{--order-gap:21px;--order-pad:clamp(22px,3.5vw,44px);overflow-y:auto;overflow-anchor:none;overscroll-behavior:none}
 #order .order-options{font-size:clamp(14px,1.2vw,16px);line-height:1.3}
 #order .order-options .order-intro{margin:0 0 var(--order-gap);text-wrap:pretty}
 #order .order-field{position:relative;min-height:52px;margin-bottom:9px}
@@ -70,13 +70,17 @@
 @media(min-width:601px){
   .frame-six #order{
     --sheet-height:min(clamp(560px,63vw,630px),100dvh - 72px);
-    height:var(--sheet-height)
+    height:var(--sheet-height);overflow:hidden;--photo-width:46%
   }
+  /* Anchor the image to the dialog outside the scrolling grid. Wheel
+     gestures over the photo still reach the full-width scroll surface. */
   .frame-six #order .edition-pictures{
-    position:sticky;top:0;align-self:start;height:calc(var(--sheet-height) - 2px)
+    position:absolute;inset:0 auto 0 0;width:var(--photo-width);height:100%;pointer-events:none
   }
   .frame-six #order .panel-inner{
-    min-height:100%;align-content:start;
+    position:static;height:100%;min-height:0;overflow-y:auto;overflow-anchor:none;
+    scrollbar-width:none;overscroll-behavior:none;align-content:start;
+    grid-template-columns:var(--photo-width) minmax(0,1fr);
     grid-template-rows:max(60px,(var(--sheet-height) - 460px) / 2) max-content max-content minmax(26px,1fr)
   }
 }

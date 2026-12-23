@@ -371,10 +371,10 @@
       stops[active].style.setProperty('--part-fill',Math.round((slot-active)*1000)/10)
     }
     if(closing>0){
-      // The rendered poses already ease at their endpoints. Drive them
-      // directly and bring the light up once the final contact seats.
-      const closed=clamp(closing/.76)
-      scrub(end*(1-closed),true,smooth((closing-.76)/.17))
+      // Preserve the 105svh closing stroke. Let the contact seat for 2svh,
+      // raise the light over 30svh and hold it for the final 19svh.
+      const travel=closing*156
+      scrub(end*(1-clamp(travel/105)),true,smooth((travel-107)/30))
     }else{
       scrub(end*spread*(1.55-.55*spread))
     }
