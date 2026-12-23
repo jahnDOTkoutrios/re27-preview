@@ -40,7 +40,11 @@
     if(relight&&t>=stopsAt[0]){
       const position=(t-stopsAt[0])/spacing
       if(active>=0&&Math.abs(position-active)<.58)return cameras[active]
-      return cameras[Math.min(cameras.length-1,Math.round(position))]
+      // Apply the same detent threshold across long swipes, not only
+      // at the current stop. A full viewport can't leap over two stops
+      // from just before a boundary.
+      const stop=active<0?Math.round(position):position>active?Math.floor(position+.42):Math.ceil(position-.42)
+      return cameras[Math.max(0,Math.min(cameras.length-1,stop))]
     }
     let from=overview
     for(let i=0;i<=cameras.length;i++){
@@ -114,10 +118,10 @@
       for(const card of cards)for(const a of card.getAnimations({subtree:true}))a.cancel()
       const direction=reverse?-1:1
       old?.animate([{opacity:1,translate:'0 0'},{opacity:0,translate:'0 '+(-16*direction)+'px'}],
-        {duration:180,easing:'ease-out'})
+        {duration:relight?145:180,easing:'ease-out'})
       if(next)[...next.children].forEach((el,i)=>el.animate([
         {opacity:0,translate:'0 '+(22*direction)+'px'}, {opacity:1,translate:'0 0'}
-      ],{duration:390,delay:82+32*i,easing:'cubic-bezier(.2,.78,.17,1)',fill:'backwards'}))
+      ],{duration:relight?290:390,delay:relight?50+24*i:82+32*i,easing:'cubic-bezier(.2,.78,.17,1)',fill:'backwards'}))
     }
     // Returning to the overview should lift the selection in place,
     // without carrying a fading white key all the way from F back to A.
@@ -200,7 +204,7 @@
     }
     const origin=pose, start=performance.now()
     function step(now){
-      const t=clamp((now-start)/(snap?340:530))
+      const t=clamp((now-start)/(snap?300:530))
       const f=1-Math.pow(1-t,snap?3:4)
       pose=f===1?target:{z:mix(origin.z,target.z,f),y:mix(origin.y,target.y,f)}
       paint()
@@ -271,7 +275,9 @@
   function queue(){if(!scheduled)scheduled=requestAnimationFrame(read)}
   function resize(){
     if(dock)dock.classList.toggle('keys-fit',keysFit.matches)
-    guided=!reduce.matches&&!save&&innerHeight>=590
+    // The stage is sized in stable viewport units. Safari's moving toolbar
+    // must not switch the whole tour between guided and unguided layouts.
+    guided=!reduce.matches&&!save&&bench.offsetHeight>=590
     root.classList.toggle('guided',guided)
     width=viewport.clientWidth
     height=Math.min(viewport.clientHeight,width*1.84)

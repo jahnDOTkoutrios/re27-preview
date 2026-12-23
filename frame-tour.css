@@ -203,7 +203,7 @@ html .frame-ten.frame-tour #exploded.assembly.guided{height:560svh}
 /* Keep the opening and closing runs at their original speed. Give each
    letter a full step, including the lens and the base at either end. */
 html .frame-ten.frame-tour #exploded.assembly.guided[data-return]{
-  --part-step:max(76svh,560px);
+  --part-step:max(100svh,600px);
   --rejoin:calc(460svh * .325 + 6 * var(--part-step));
   height:calc(100svh + var(--rejoin) + 460svh * .48)
 }
@@ -356,10 +356,35 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   clip-path:inset(50%);pointer-events:none
 }
 @media(max-width:860px){
-  html .frame-ten.frame-tour #exploded.assembly[data-return] .bench{--clear:calc(186px + var(--bottom))}
-  .frame-tour #exploded[data-return] .tour-copy{bottom:calc(65px + var(--bottom))}
-  .frame-tour #exploded[data-return]:not(.inspecting) .model{bottom:calc(var(--bottom) + 60px)}
+  html .frame-ten.frame-tour #exploded.assembly[data-return] .bench{
+    display:grid;grid-template:"head" auto "copy" auto "model" minmax(0,1fr) / minmax(0,1fr);
+    align-items:stretch;gap:14px 0;
+    --model-reserve:calc(var(--bottom) + var(--key,46px) + 12px);
+    padding:max(12px,env(safe-area-inset-top)) 0 var(--model-reserve)
+  }
+  .frame-tour #exploded[data-return] .model-head{
+    position:relative;inset:auto;height:auto;min-height:32px;grid-area:head;
+    margin-inline:var(--pad)
+  }
+  .frame-tour #exploded[data-return] .tour-copy{
+    position:relative;inset:auto;translate:none;grid-area:copy;
+    height:auto;width:auto;margin-inline:var(--pad);z-index:1
+  }
   .frame-tour #exploded[data-return] .tour-card{align-self:start}
+  .frame-tour #exploded[data-return] .tour-card p{max-width:100%;text-wrap:pretty}
+  .frame-tour #exploded[data-return] .model,
+  .frame-tour #exploded[data-return]:not(.inspecting) .model{
+    grid-area:model;position:relative;inset:auto;min-height:0;transition:none
+  }
+  /* Keep the selected piece centred above the dock, but let neighbouring
+     pieces travel down to the edge of the stage, behind the controls. */
+  .frame-tour #exploded[data-return].inspecting .viewport{
+    overflow:visible;clip-path:inset(0 0 calc(-1 * var(--model-reserve)) 0)
+  }
+  .frame-tour #exploded[data-return].inspecting .model:before{
+    content:"";position:absolute;inset:0 0 auto;height:20px;z-index:1;
+    pointer-events:none;background:linear-gradient(#000,transparent)
+  }
 }
 @media(max-height:567px){
   .frame-tour.in-tour .dock{opacity:0;pointer-events:none}
@@ -414,15 +439,19 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   .frame-tour #versions a{flex:0 0 90%;scroll-snap-align:start}
   .frame-tour #versions span{margin-top:12px}
 }
-@media(max-width:860px){
-  /* Keep the grip and the edge of the metal cluster in the crop on narrow phones. */
-  .frame-tour:has(.coda) #assembly .film-track>.reel{
-    --film-height:clamp(330px,129vw,90svh);
-    height:var(--film-height)
+@media(max-width:860px),(max-width:1024px) and (max-height:470px) and (orientation:landscape){
+  /* Use the large viewport so the picture still reaches behind the
+     browser chrome when the toolbars appear. Keep the pinned travel
+     interval independent of changes in the visible viewport height. */
+  .frame-tour:has(.coda) :is(.cover,.film-track>.reel,#finale .reel){
+    height:100vh;height:100lvh;min-height:0
   }
-  @media(orientation:portrait){
-    .frame-tour:has(.coda) :is(#light,#material) .film-track>.reel{height:90svh}
-  }
+  .frame-tour:has(.coda) .film-track>.reel{background:transparent}
+  /* The black page surface scrolls with the document rather than being
+     provided by an opaque, viewport-constrained film or body canvas. */
+  html:has(.frame-tour .coda){color-scheme:dark;background:transparent}
+  .frame-tour:has(.coda){background:transparent}
+  .frame-tour:has(.coda) main{background:#000}
 }
 /* In IV the progress indicator belongs to its own film. Clip preserves
    the page as the nearest scroll container for sticky positioning. */
@@ -440,12 +469,6 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   :is(.frame-six,.frame-seven) .film-track{--last-hold:.8}
   .film-track::after{content:"";display:block;height:calc((var(--shots,3) + var(--last-hold,0)) * 45svh)}
   .frame-tour .film-track>.reel{position:sticky;top:0}
-  /* A portrait screen has room to centre the shorter shot above the dock. */
-  @media(max-width:860px){
-    .frame-tour #assembly .film-track>.reel{
-      top:max(0px,(100svh - var(--film-height) - var(--reserve)) / 2)
-    }
-  }
 }
 @media screen and (min-width:861px) and (min-height:640px) and (prefers-reduced-motion:no-preference){
   .frame-tour:has(.coda) :is(#light,#material) .caption{align-items:start}
