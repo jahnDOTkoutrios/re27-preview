@@ -11,7 +11,10 @@
   const motion=matchMedia('(prefers-reduced-motion: reduce)')
   const start=new URLSearchParams(location.hash.slice(1))
   const query=new URLSearchParams()
-  let buttonStudy=start.get('view')==='buttons'
+  const focused=stage.hasAttribute('data-smoked')
+  const titleModes=all('[data-title]')
+  const setting=(key,i,count,base)=>read(Number(start.get(key)?.split('.')[i]),count,base)
+  let buttonStudy=!focused&&start.get('view')==='buttons'
   const buttonIndices=(start.get('tests')||'').split('.').map(Number)
   const read=(value,count,base=0)=>Number.isInteger(value)&&value>=0&&value<count?value:base
   let power=read(Number(start.get('power')??85),101,85),expanded=false
@@ -19,11 +22,14 @@
   function restore(key,initial){
     const [p,m,...values]=(start.get(key)||'').split('.').map(v=>v?Number(v):NaN)
     const material=read(p,materials.length,initial)
-    return {material,button:read(buttonIndices[key==='b'?1:0],buttons.length),menu:read(m,menus.length),values:values.length===inputs.length&&values.every(x=>read(x,101,-1)>=0)?values:preset(material)}
+    const i=key==='b'?1:0
+    return {material,button:read(buttonIndices[i],buttons.length),menu:read(m,menus.length,focused&&!i?2:0),
+      title:setting('titles',i,titleModes.length,i?3:0),light:setting('light',i,2,1-i),
+      values:values.length===inputs.length&&values.every(x=>read(x,101,-1)>=0)?values:preset(material)}
   }
-  const banks=[restore('a',0),restore('b',1)]
+  const banks=[restore('a',0),restore('b',focused?0:1)]
   let bank=start.get('show')==='b'?1:0
-  let film=read(Number(start.get('scene')),films.length), playing=!motion.matches&&!navigator.connection?.saveData
+  let film=read(Number(start.get('scene')??(focused?2:0)),films.length), playing=!motion.matches&&!navigator.connection?.saveData
   let noticeId, mode='',kind='',edition=read(Number(start.get('edition')),3),slot=0,pop,focus=false,dx=0,dy=0
   const current=()=>banks[bank]
   const optics=window.createGlassOptics(stage,$('img',films[film]))
@@ -41,7 +47,10 @@
     }
     query.set('show',bank?'b':'a')
     query.set('scene',film)
-    query.set('tests',banks.map(b=>b.button).join('.'))
+    if(focused){
+      query.set('titles',banks.map(b=>b.title).join('.'))
+      query.set('light',banks.map(b=>b.light).join('.'))
+    }else query.set('tests',banks.map(b=>b.button).join('.'))
     if(buttonStudy)query.set('view','buttons')
     else query.delete('view')
     for(const [key,value] of Object.entries({open:mode,edition:edition||'',power:power===85?'':String(power),reveal:kind==='action'&&expanded?'1':''})){
@@ -119,7 +128,7 @@
   function chapterButton(index,i){
     const title=chapters[index]||'Pre-Order'
     const action=index===5?'order':'scene'
-    const special=kind==='split'||kind==='orbit'
+    const special=focused?kind!=='join'&&mode!=='picker':kind==='split'||kind==='orbit'
     const [x,y]=positions[i]
     const style=`--i:${i};--x:${x};--y:${y};--side:${i%2?-1:1};--row:${1-Math.floor(i/2)}`
     const label=kind==='index'?`<small>${two(i+1)}</small>${title}`:kind==='reel'?`<span>${title}</span>${icon('next')}`:title
@@ -127,6 +136,15 @@
   }
   function face(){
     const name='<span class="chapter-name"></span>'
+    if(focused){
+      const title=[
+        `<span class="fixed-title" data-glass>${name}</span>`,
+        btn('next','Next chapter','advance',name+'<small></small>','data-glass'),
+        btn('picker','Choose chapter','pick-title',name+icon('spin'),'data-glass aria-expanded="false"'),
+        trigger(name+icon('down'),'','data-glass')
+      ][current().title]
+      return trigger(icon('bars'),'solo-key','data-glass')+title+order('data-glass')
+    }
     switch(kind){
       case 'split':return trigger(icon('bars'),'solo-key','data-glass')+trigger(name+icon('down'),'','data-glass')+order('data-glass')
       case 'orbit':return trigger(icon('plus'),'solo-key','data-glass')+order('data-glass','Pre-Order '+icon('external'))
@@ -137,7 +155,10 @@
     }
   }
   function inside(){
+    if(focused&&mode==='picker')return ['chapter-list',`<div class="surface" data-glass></div>${top('Chapters')}<div class="menu-grid">${arrangement.slice(0,-1).map(chapterButton).join('')}</div>`]
     const items=arrangement.map(chapterButton).join('')
+    if(focused&&kind==='join')return ['joined',`<div class="surface" data-glass></div>${top('iiode Re27')}<div class="menu-grid">${items}</div>`]
+    if(focused&&kind!=='split')return ['spread '+kind,items+close(true)]
     switch(kind){
       case 'split':return ['spread',items+close(true)]
       case 'orbit':return ['orbit',items+close(true)]
@@ -161,9 +182,23 @@
     })
   }
   function updateChapter(){
-    all('.chapter-name',mock).forEach(el=>el.textContent=chapters[film])
+    all('.chapter-name',mock).forEach(el=>{
+      const animated=focused&&el.textContent&&el.textContent!==chapters[film]&&!motion.matches&&!mode
+      const previous=animated?el.offsetWidth:0
+      el.textContent=chapters[film]
+      if(animated){
+        el.getAnimations().forEach(a=>a.cancel())
+        el.animate([{width:previous+'px',opacity:0,translate:'0 .24em'},{width:el.offsetWidth+'px',opacity:1,translate:'0 0'}],
+          {duration:420,easing:'cubic-bezier(.22,.82,.18,1)'})
+      }
+    })
     all('[data-chapter]',mock).forEach(el=>el.setAttribute('aria-current',Number(el.dataset.chapter)===film))
     slot=arrangement.indexOf(film)
+    const advance=$('.advance',mock)
+    if(advance){
+      $('small',advance).textContent=two(slot+1)
+      advance.setAttribute('aria-label',chapters[film]+', next chapter '+chapters[arrangement[(slot+1)%chapters.length]])
+    }
     if(kind==='reel')wheel()
     fit()
   }
@@ -183,8 +218,32 @@
     const el=$(mode?'.interior':'.face',mock)
     if(!el)return
     const shell=$('.shell',mock)
+    if(focused)anchors()
     shell.style.width=el.offsetWidth+'px'
     shell.style.height=el.offsetHeight+'px'
+  }
+  // Map each destination back to one of the three resting centres.
+  // The same geometry drives the reverse trip, even after a chapter change.
+  function anchors(){
+    const panel=$('.interior',mock),face=$('.face',mock)
+    if(!panel.matches('.lift,.rail,.fold,.joined,.chapter-list'))return
+    const keys=[...face.children]
+    const destinations=all('.item,.x',panel)
+    const origins=destinations.map((el,i)=>{
+      let col=1
+      if(!el.matches('.x')&&panel.matches('.lift,.rail'))col=panel.matches('.lift')?i%3:Math.floor(i/2)
+      const key=keys[col]
+      return [el,key.offsetLeft+(key.offsetWidth-face.offsetWidth)/2-(el.offsetLeft+(el.offsetWidth-panel.offsetWidth)/2),
+        (panel.offsetHeight-el.offsetHeight)/2-el.offsetTop]
+    })
+    for(const [el,x,y] of origins){
+      el.style.setProperty('--start-x',x+'px')
+      el.style.setProperty('--start-y',y+'px')
+    }
+    const title=keys[1]
+    panel.style.setProperty('--sx',title.offsetWidth/panel.offsetWidth)
+    panel.style.setProperty('--sy',title.offsetHeight/panel.offsetHeight)
+    panel.style.setProperty('--shift',title.offsetLeft+(title.offsetWidth-face.offsetWidth)/2+'px')
   }
   // Four standalone controls test the same finish with different edge radii,
   // continuous tracking, small specular highlights and a moving inset.
@@ -263,6 +322,7 @@
     resize.disconnect()
     stage.style.removeProperty('--power')
     if(buttonStudy)return mountButton()
+    if(focused)sample.dataset.title=current().title
     kind=menus[current().menu][0]
     sample.dataset.kind=kind
     const [cls,content]=inside()
@@ -283,15 +343,24 @@
     const shell=$('.shell',mock),front=$('.face',mock)
     sample.classList.toggle('open',!!next)
     sample.classList.toggle('ordering',next==='order')
-    shell.toggleAttribute('data-glass',next==='order'||!['split','orbit'].includes(kind))
+    shell.toggleAttribute('data-glass',!focused&&(next==='order'||!['split','orbit'].includes(kind)))
     let panel=$('.interior',mock)
     if(next==='order'){
       panel.className='interior order-card'
-      panel.innerHTML=top('Pre-Order')+`<div class="edition">${btn('back','Previous edition','',icon('prev'))}${btn('forward','Next edition','',icon('next'))}</div><span class="edition-name"></span>`
+      panel.innerHTML=(focused?'<div class="surface" data-glass></div>':'')+top('Pre-Order')+`<div class="edition">${btn('back','Previous edition','',icon('prev'))}${btn('forward','Next edition','',icon('next'))}</div><span class="edition-name"></span>`
       const fragment=$('#products').content.cloneNode(true)
       $('.edition',panel).insertBefore(fragment,$('[data-action=forward]',panel))
       panel.append($('a',panel))
       updateEdition()
+    }else if(focused){
+      // Keep departing content mounted through the closing transition.
+      if(next&&(panel.classList.contains('order-card')||panel.classList.contains('chapter-list')!==(next==='picker'))){
+        const [cls,html]=inside()
+        panel.className='interior '+cls
+        panel.innerHTML=html
+        updateChapter()
+        void panel.offsetHeight
+      }
     }else if(old==='order'){
       const [cls,html]=inside()
       const refresh=()=>{
@@ -307,7 +376,8 @@
     front.inert=!!next
     front.setAttribute('aria-hidden',!!next)
     panel.inert=!next
-    all('.trigger',front).forEach(el=>el.setAttribute('aria-expanded',!!next))
+    all('.trigger',front).forEach(el=>el.setAttribute('aria-expanded',next==='menu'))
+    $('.pick-title',front)?.setAttribute('aria-expanded',next==='picker')
     if(next==='menu'&&panel.classList.contains('order-card')){
       const [cls,html]=inside()
       panel.className='interior '+cls
@@ -315,7 +385,7 @@
       updateChapter()
     }
     if(returnFocus&&lastKey){
-      $(next?'.x':old==='order'?'.face .order':'.face .trigger',mock)?.focus({preventScroll:true})
+      $(next?'.x':old==='order'?'.face .order':old==='picker'?'.face .pick-title':'.face .trigger',mock)?.focus({preventScroll:true})
     }
     fit()
     optics.draw()
@@ -373,6 +443,8 @@
     if(buttonStudy){buttonClick(el);updateLink();return}
     switch(el.dataset.action){
       case 'open':setMode('menu');break
+      case 'next':setFilm(arrangement[(slot+1)%chapters.length]);break
+      case 'picker':setMode('picker');break
       case 'order':setMode('order');break
       case 'back':updateEdition(-1);break
       case 'forward':updateEdition(1);break
@@ -402,6 +474,11 @@
   }
   function renderGlass(){
     const {material,values}=current()
+    if(focused){
+      stage.dataset.finish=material
+      stage.dataset.skylight=current().light?'on':'off'
+      $('#skylight').setAttribute('aria-pressed',!!current().light)
+    }
     const parameters={}
     inputs.forEach((el,i)=>{
       parameters[el.name]=values[i]/100
@@ -430,7 +507,10 @@
     all('[data-bank]').forEach((el,i)=>el.setAttribute('aria-pressed',i===bank))
     $('.banks').classList.toggle('second',bank===1)
     renderGlass()
-    if(kind!==(buttonStudy?buttons[current().button]:menus[current().menu])[0]){
+    titleModes.forEach((el,i)=>el.setAttribute('aria-pressed',current().title===i))
+    if(kind!==(buttonStudy?buttons[current().button]:menus[current().menu])[0]||
+       (focused&&sample.dataset.title!==String(current().title))){
+      if(mode==='picker'&&current().title!==2)mode=''
       center()
       layout()
       if(!motion.matches)mock.animate([{opacity:0,transform:'translateY(8px) scale(.965)'},{opacity:1,transform:'none'}],{duration:340,easing:'cubic-bezier(.2,.8,.2,1)'})
@@ -455,6 +535,18 @@
     })
   }
   all('[data-bank]').forEach((el,i)=>el.onclick=()=>{bank=i;refresh()})
+  titleModes.forEach((el,i)=>el.onclick=()=>{
+    hidePop()
+    if(mode)setMode('',false)
+    current().title=i
+    refresh()
+  })
+  if(focused)$('#skylight').onclick=()=>{
+    current().light=1-current().light
+    renderGlass()
+    updateLink()
+    announce(current().light?'Film light on':'Film light off')
+  }
   $('#adjust').onclick=()=>togglePop('settings')
   $('#done').onclick=()=>{hidePop();if(lastKey)$('#adjust').focus()}
   $('#reset').onclick=()=>{current().values=preset(current().material);renderGlass();updateLink()}
@@ -471,7 +563,7 @@
     $('#focus').setAttribute('aria-pressed',focus)
     $('#focus').setAttribute('aria-label',focus?'Exit context':'In context')
     $('#focus').title=focus?'Back to studies (F)':'Preview at actual size (F)'
-    for(const el of all('h1,.view-switch,#copy,footer,.reels'))el.inert=focus
+    for(const el of all('h1,.view-switch,#copy,#skylight,footer,.reels'))el.inert=focus
     fit()
     if(focus)announce(matchMedia('(pointer:coarse)').matches?'Swipe to change scenes':'Scroll to change scenes')
   }
@@ -541,10 +633,15 @@
   refresh()
   setFilm(film)
   if(!buttonStudy&&['order','menu'].includes(start.get('open')))setMode(start.get('open'),false)
+  if(focused&&current().title===2&&start.get('open')==='picker')setMode('picker',false)
   if(kind==='action'&&start.get('reveal')==='1')$('.reveal',mock).click()
   const updateRenderer=()=>{
     const basic=!stage.classList.contains('has-optics')
     $('.fallback').hidden=!basic
+    if(focused){
+      $('#skylight').disabled=basic
+      $('#skylight').title=basic?'Film light requires WebGL':'Let the film above each button light its rim'
+    }
     inputs.forEach(el=>el.disabled=basic&&!['milk','frost','tint','rim'].includes(el.name))
   }
   new MutationObserver(updateRenderer).observe(stage,{attributeFilter:['class']})

@@ -7,12 +7,12 @@
   for(const figure of document.querySelectorAll('[data-plates]')){
     const ink=figure.querySelector('.plate-ink')
     const keys=figure.querySelectorAll('.plate-key>div')
-    let index=Number(figure.dataset.plates),visible=false,current=null,timer
+    let index=Number(figure.dataset.plates),visible=false,current=null,timer,running=false
 
     function show(next){
       const art=drawings[next].cloneNode(true)
       art.classList.add('draw')
-      if(current){
+      if(current&&next!==index){
         const previous=current
         const fade=previous.animate([{opacity:1},{opacity:0}],{duration:200,fill:'forwards'})
         fade.onfinish=()=>previous.remove()
@@ -29,16 +29,18 @@
       const play=visible&&!still&&!document.hidden&&!document.querySelector('dialog[open]')
       figure.classList.toggle('cycling',play)
       if(still&&current)current.classList.remove('draw')
+      const resume=play&&!running
+      running=play
       if(!play)return
-      if(!current)show(index)
+      if(resume)show(index)
       else if(advance===true)show((index+1)%drawings.length)
       timer=setTimeout(()=>schedule(true),4800)
     }
     const observer=new IntersectionObserver(entries=>{
       const entry=entries.at(-1)
-      visible=entry.isIntersecting&&entry.intersectionRatio>=.3
+      visible=entry.isIntersecting&&entry.intersectionRatio>=.12
       schedule()
-    },{threshold:.3})
+    },{threshold:.12})
     observer.observe(figure)
     document.addEventListener('visibilitychange',schedule)
     document.addEventListener('reviewchange',schedule)

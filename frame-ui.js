@@ -68,13 +68,23 @@
     document.fonts?.ready.then(fit)
     addEventListener('resize',fit)
   }
+  // In IV the entrances can play again. Reset beyond the viewport so
+  // the animation's own translation cannot immediately trigger an exit.
+  const replay=q('#finale')
+  const reset=replay&&new IntersectionObserver(entries=>{
+    for(const {target,isIntersecting} of entries){
+      if(isIntersecting)continue
+      target.classList.remove('entered')
+      target.querySelector('.tracing')?.classList.remove('draw')
+    }
+  },{rootMargin:'40px 0px'})
   const arrive=new IntersectionObserver(entries=>{
     for(const e of entries){
       if(!e.isIntersecting)continue
       e.target.classList.add('entered')
-      arrive.unobserve(e.target)
+      if(!replay)arrive.unobserve(e.target)
     }
-  },{rootMargin:'0px 0px -7% 0px'})
+  },{rootMargin:replay?'0px':'0px 0px -7% 0px'})
   // Animate at the film edge itself, once it clears the floating dock.
   // Re-arm only when fully off screen so small scroll reversals stay still.
   const grip=new IntersectionObserver(entries=>{
@@ -89,7 +99,10 @@
     if(el===views&&el.closest('[data-tour]'))continue
     el.classList.add('waiting')
     if(names.length&&el.matches('.splice'))grip.observe(el)
-    else arrive.observe(el)
+    else{
+      arrive.observe(el)
+      reset?.observe(el)
+    }
   }
   // The plates keep their static image fallback for printing, reduced motion
   // and standalone use. Only trace a shape when someone can actually see it.
@@ -98,14 +111,17 @@
     for(const entry of entries){
       const slot=entry.target
       if(!entry.isIntersecting)continue
-      const drawing=artwork[+slot.dataset.inspect].cloneNode(true)
-      slot.prepend(drawing)
+      const drawing=slot.querySelector('.tracing')||artwork[+slot.dataset.inspect].cloneNode(true)
+      if(!drawing.parentNode)slot.prepend(drawing)
       drawing.classList.add('draw')
-      trace.unobserve(slot)
+      if(!replay)trace.unobserve(slot)
     }
   },{threshold:.14})
   if(!reduce.matches){
-    for(const el of all('.line-art,.spec-figures button'))trace.observe(el)
+    for(const el of all('.line-art,.spec-figures button')){
+      trace.observe(el)
+      reset?.observe(el)
+    }
   }
   // Each secondary page has its own address. Switching sheets keeps a single
   // history entry so Back can return to the film at the exact same position.

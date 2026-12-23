@@ -52,6 +52,26 @@
   let guided=false, manual=null, internal=false, active=-1, scheduled=0
   let target=overview, pose=overview, moving=0
   let width=0, height=0, maxZoom=1, visible=false
+
+  // IV trades the two actions for the six stops within the same glass shell.
+  // Move the live controls once so clicks, keyboard input and the drawings
+  // all refer to the same selection, including when a phone rotates.
+  const dock=relight&&document.querySelector('.dock')
+  const desktop=matchMedia('(min-width:861px) and (min-height:568px)')
+  const actions=dock?[...dock.children]:[]
+  if(dock){
+    index.inert=true
+    dock.append(index)
+  }
+  function partsMode(show){
+    if(!dock||index.inert===!show)return
+    const focused=dock.contains(document.activeElement)
+    dock.classList.toggle('show-parts',show)
+    index.inert=!show
+    for(const el of actions)el.inert=show
+    if(focused)(show?stops[Math.max(0,active)]:actions[0]).focus({preventScroll:true})
+  }
+
   function select(part){
     if(part===active)return
     const reverse=part<active
@@ -168,14 +188,16 @@
   function read(){
     scheduled=0
     const {top,travel,bottom}=measure()
-    visible=top<innerHeight&&bottom>0
+    // During the eased handoff the bench travels beyond the end of the tour.
+    visible=top<innerHeight&&(bottom>0||(relight&&guided&&bench.getBoundingClientRect().bottom>0))
     document.body.classList.toggle('in-tour',top<innerHeight*.48&&bottom>innerHeight*.55)
+    const t=guided&&travel?clamp(-top/travel)*duration:0
+    partsMode(desktop.matches&&top<innerHeight*.18&&bottom>innerHeight*.64&&t<1.13)
     if(!visible){manual=null;return}
     if(!guided||!travel||photo.hidden)return
     if(manual!==null&&Math.abs(scrollY-manual)<48)return
     const resume=manual!==null
     manual=null
-    const t=clamp(-top/travel)*duration
     if(relight&&t>returnAt){
       // Come back to the closed pose in darkness. Allow a pause for the
       // last contact before the light rises, even when scrolling backwards.
@@ -214,6 +236,7 @@
       if(guided&&travel)scrollTo({top:scrollY+top+travel*t/duration,behavior:'instant'})
       else if(top>100||top< -100)bench.scrollIntoView({behavior:'instant',block:'start'})
       manual=scrollY
+      partsMode(desktop.matches)
       if(photo.hidden)select(reset?-1:i)
       else{
         scrub(end)

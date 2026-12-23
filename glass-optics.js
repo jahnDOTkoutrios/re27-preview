@@ -6,14 +6,29 @@
 ;(() => {
   const vertex = `#version 300 es
     precision highp float;
-    uniform vec2 viewport;
+    uniform sampler2D scene;
+    uniform vec2 viewport, cover;
+    uniform float density, skylight;
     uniform vec4 box;
     out vec2 point;
+    out vec3 sky;
     void main() {
       // Only shade the bounds of each control, including one antialias pixel.
       vec2 corner = vec2(gl_VertexID & 1, gl_VertexID >> 1);
       point = (corner - .5) * (box.zw + 2.);
       gl_Position = vec4(((box.xy + point) / viewport - .5) * vec2(2., -2.), 0., 1.);
+      // Sample broad patches of the current film above each shape. The
+      // two ends share the centre sample and interpolate across the glass.
+      sky = vec3(0.);
+      if (skylight > 0.) {
+        float span = clamp(box.w,44.,104.);
+        float lod = max(0.,log2(span*density));
+        vec2 uv = (box.xy-vec2(0.,box.w*.5)-viewport*.5)/cover + .5;
+        float side = point.x*.78;
+        sky = .49*textureLod(scene,uv+vec2(side,-.62*span)/cover,lod).rgb
+            + .29*textureLod(scene,uv+vec2(side*.7,-1.48*span)/cover,lod+.55).rgb
+            + .22*textureLod(scene,uv-vec2(0.,.86*span)/cover,lod+.35).rgb;
+      }
     }`
   const fragment = `#version 300 es
     precision highp float;
@@ -22,9 +37,11 @@
     uniform vec4 box, hand;             // centres and extents in CSS pixels
     uniform vec4 glass;                 // frost, bend, reflected light, tint
     uniform vec4 finish;                // fluting, opal, sandblast, inset
+    uniform vec4 profile;               // graphite, bevel, smoke lens, reeded
     uniform vec3 impulse;               // contact position and age in seconds
-    uniform float spread, density, radius, opacity;
+    uniform float spread, density, radius, opacity, skylight;
     in vec2 point;
+    in vec3 sky;
     out vec4 result;
 
     float sat(float x) { return clamp(x, 0., 1.); }
@@ -92,20 +109,32 @@
       // Rounded cross section. At the border the surface faces sideways,
       // rolling into a nearly flat inner plateau with a shallow convex lens.
       float shoulder = min(min(h.x,h.y)*.78, min(32., r*.9+1.));
+      shoulder *= 1. + dot(profile,vec4(-.13,-.62,.16,-.17));
       float roll = sat(1. - max(d,0.)/max(1.,shoulder));
       float tilt = roll*roll*(1.9-.9*roll);
+      // A narrow chamfer has a constant slope between its two polished
+      // joins. A curved lens bends smoothly all the way across the face.
+      float chamfer = .62*smoothstep(.06,.26,roll) + .38*smoothstep(.8,1.,roll);
+      tilt = mix(tilt,.61*tilt,profile.x);
+      tilt = mix(tilt,chamfer,profile.y);
+      tilt = mix(tilt,roll*(1.26-.26*roll),profile.z);
       float z = sqrt(max(.001,1.-tilt*tilt));
       vec3 ray = refract(vec3(0.,0.,-1.),vec3(n*tilt,z),.69);
       vec2 slip = ray.xy / max(.45,-ray.z) * shoulder * (1.68 + .32*press);
       slip -= point * min(.08, 11./max(h.x,h.y));
+      slip -= profile.z * point * min(.19,24./max(h.x,h.y)) * (1.-roll);
       vec2 through = pixel + bend*slip + delta*press*.09;
       // The rounded ridges in the lens have a shallow centre and a steep
       // return at each valley. Ease them into the polished shoulder.
       float land = smoothstep(.55,clamp(.67*shoulder,2.,12.),d);
       float ribs = finish.x*land;
+      // Fade the reeds under the type. Most of the detail lives on the
+      // flanks, curving gently round the ends of the pills.
+      float flank = smoothstep(.25,.88,length(local*vec2(1.,.8)));
+      ribs *= mix(1.,.045+.955*flank,profile.w);
       float flute = 0., valley = 0.;
       if (ribs>.001) {
-        float phase = point.x * (6.2831853/11.6);
+        float phase = point.x * (6.2831853/11.6) * (1.-profile.w*(.21+.05*local.y*local.y));
         float c = cos(phase);
         flute = .59*sin(phase)/(1.+.785*c);
         valley = bell((c+1.)*5.2);
@@ -139,7 +168,9 @@
       }
       // Absorption rises below the bevel, then drops at grazing angles.
       float well = bell((d-.18*shoulder)/max(1.,shoulder*.21));
-      col *= (1.-ink*.92)*(1.-well*.23*bend);
+      float facet = smoothstep(.11,.31,roll)*(1.-smoothstep(.68,.97,roll));
+      float clearEdge = .145*profile.y*facet + .18*profile.z*tilt + .075*profile.w*ribs;
+      col *= (1.-ink*(.92-clearEdge))*(1.-well*.23*bend);
       col += vec3(.94,.97,1.) * ((.008+.069*frost)*(.62+.38*top));
       vec3 opal = mix(vec3(.789,.822,.868),vec3(.977,.957,.933),top);
       col = mix(col,opal,milk*(.98-.18*tilt));
@@ -161,6 +192,10 @@
       float pool = bell(d/max(1.1,shoulder*.43));
       float echoLight = bell((d-shoulder*.46)/max(1.,shoulder*.19));
       float glint = .08+.91*pow(sat(key),4.)+.76*pow(sat(fill),4.);
+      // Replace a fraction of the fixed key with light from above. Only
+      // the upper shoulder catches it. Leave the pointer reflection intact.
+      float overhead = skylight*sat(-n.y)*sat(-n.y);
+      glint *= 1.-.38*overhead;
       glint += nearHand*(.2+.94*facing);
       float spec = lip*glint + pool*(.025+.19*glint)
                  + echoLight*bend*(.017+.081*pow(sat(-key),4.));
@@ -168,9 +203,23 @@
       spec += nearHand*(.086+.18*bell(length(delta)/31.))+press*.14;
       spec += ribs*(.18*bell((flute+.55)*4.1)*(.75+.4*top+.64*nearHand)
                   + .082*bell((flute-.75)*3.4));
+      // Diffuse the highlight in graphite. The cut edge catches a narrow
+      // reflection along its inner join, while the lens has a broad return.
+      float join = bell((d-.83*shoulder)/max(aa*1.7,.76));
+      spec += profile.x*(.29*pool-.74*lip)*glint;
+      spec += profile.y*(.19*join*(.13+fill*fill+.54*nearHand*facing)
+                         + facet*(.035+.13*glint)-.28*lip*glint);
+      spec += profile.z*(.26*pool*glint+.15*echoLight*(.16+sat(-key))+.05*lift);
       spec += flash;
       vec3 reflected = mix(vec3(.86,.937,1.),vec3(1.,.969,.921),top);
       col += (1.-col*.77)*reflected*(shine*spec);
+      if (overhead > 0.) {
+        float luma = dot(sky,vec3(.2126,.7152,.0722));
+        vec3 light = mix(vec3(luma),sky,.63);
+        float catchLight = (1.02-.71*profile.x)*lip + (.32+.15*profile.x)*pool
+                         + .14*profile.y*join + .09*profile.z*echoLight;
+        col += (1.-col*.77)*light*(shine*overhead*catchLight);
+      }
       // Tiny stationary dither prevents banding in dark frosted areas.
       float noise = fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
       col += (noise-.5)*(.002+.017*frost);
@@ -215,7 +264,7 @@
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
     const U = {}
-    for (const key of 'viewport cover box hand glass finish impulse spread density radius opacity'.split(' ')) {
+    for (const key of 'viewport cover box hand glass finish profile impulse spread density radius opacity skylight'.split(' ')) {
       U[key] = gl.getUniformLocation(program,key)
     }
 
@@ -224,7 +273,9 @@
     const opaque = matchMedia('(prefers-reduced-transparency: reduce)')
     const params = ['frost','refraction','rim','tint','dispersion','ribs','milk','grain']
     const hand = params.length
-    const target = [.4,.67,.6,.59,.2,0,0,0, 0,0,0,0]
+    const profile = hand+4
+    const skylight = profile+4
+    const target = [.4,.67,.6,.59,.2,0,0,0, 0,0,0,0, 0,0,0,0, 0]
     const state = target.slice()
     let ripple=null
     let lastTime=0, frame=0, seen=true, disposed=false, changed=true, upload=true
@@ -332,10 +383,15 @@
       const key=[width,height,w,h,...shapes].join(',')
       const dt=Math.max(1,Math.min(64,now-lastTime))
       lastTime=now
+      // Only the Split study supplies a finish number. Zero weights retain
+      // the original profile. Ease the geometry along with the eight sliders.
+      const finish=Number(stage.dataset?.finish)
+      for(let i=0;i<4;i++)target[profile+i]=finish===i+1?1:0
+      target[skylight]=stage.dataset?.skylight==='on'?1:0
       for(let i=0;i<target.length;i++){
         if (target[i]===state[i]) continue
         const gap=target[i]-state[i]
-        const tau=i<hand?94:i===hand+2?135:i===hand+3?59:64
+        const tau=i<hand||i>=profile?94:i===hand+2?135:i===hand+3?59:64
         state[i]=reduced.matches || Math.abs(gap)<.0006 ? target[i] : state[i]+gap*(1-Math.exp(-dt/tau))
         changed=true
       }
@@ -377,6 +433,8 @@
       if (ripple) gl.uniform3f(U.impulse,ripple.x-rect.left,ripple.y-rect.top,Math.max(0,now-ripple.start)/1000)
       else gl.uniform3f(U.impulse,0,0,-1)
       gl.uniform4f(U.glass,state[0],state[1],state[2],state[3])
+      gl.uniform4f(U.profile,state[profile],state[profile+1],state[profile+2],state[profile+3])
+      gl.uniform1f(U.skylight,state[skylight])
       gl.uniform1f(U.spread,state[4])
       for(const [x,y,bw,bh,r,a,inset] of shapes) {
         gl.uniform4f(U.finish,state[5],state[6],state[7],inset)

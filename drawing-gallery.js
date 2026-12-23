@@ -1,0 +1,150 @@
+// Full Frame IV. The drawing is always shown at its fitted size.
+(() => {
+  const dialog=document.querySelector('#inspection')
+  const field=dialog.querySelector('.drawing-stage')
+  const art=document.querySelector('#linework').content.querySelectorAll('svg')
+  const tabs=[...dialog.querySelectorAll('[data-slide]')]
+  const caption=dialog.querySelector('p')
+  const title=dialog.querySelector('h2')
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+  const notify=open=>document.dispatchEvent(new CustomEvent('reviewchange',{detail:{open}}))
+  const wrap=n=>(n+tabs.length)%tabs.length
+  const ease='cubic-bezier(.19,.78,.17,1)'
+  let part=0, paused=false, progress=null, drag=null, closing=false
+  const automatic=()=>!reduce.matches&&!navigator.connection?.saveData
+
+  // A single clock drives both the selected mark and slide advance. Tapping
+  // that mark pauses it. Manual navigation leaves time to read the drawing.
+  function playback(){
+    const playing=automatic()&&!paused
+    const tab=tabs[part]
+    dialog.classList.toggle('playing',playing)
+    title.setAttribute('aria-live',playing?'off':'polite')
+    tab.setAttribute('aria-label',tab.dataset.title+(automatic()?(playing?', pause gallery':', play gallery'):''))
+    if(!playing||document.hidden||drag||closing||!dialog.open){
+      progress?.pause()
+      return
+    }
+    if(progress)return progress.play()
+    progress=tab.querySelector('i').animate(
+      [{'--elapsed':'0%'},{'--elapsed':'100%'}],{duration:6200,fill:'both'})
+    progress.onfinish=()=>select(part+1,1)
+  }
+  function stop(){
+    if(progress){progress.onfinish=null;progress.cancel();progress=null}
+  }
+  function select(index,direction=0){
+    stop()
+    part=wrap(index)
+    const tab=tabs[part]
+    for(const key of tabs){
+      key.setAttribute('aria-pressed',String(key===tab))
+      key.setAttribute('aria-label',key.dataset.title)
+    }
+    const next=art[part].cloneNode(true)
+    const before=field.lastElementChild
+    const offset=drag?.dx||0
+    drag=null
+    field.classList.remove('dragging')
+    if(before&&direction&&!reduce.matches){
+      field.replaceChildren(before,next)
+      const exit=before.animate([{opacity:1,translate:offset+'px 0'},{opacity:0,translate:(offset-direction*50)+'px 0'}],
+        {duration:220,easing:ease,fill:'forwards'})
+      exit.onfinish=()=>before.remove()
+    }else field.replaceChildren(next)
+    title.textContent=tab.dataset.title
+    caption.textContent=tab.dataset.copy
+    if(!reduce.matches){
+      next.classList.add('draw')
+      if(direction)next.animate([{translate:direction*48+'px 0'},{translate:'0 0'}],{duration:520,easing:ease})
+      for(const label of [caption,title]){
+        label.getAnimations().forEach(a=>a.cancel())
+        label.animate([{opacity:0,translate:'0 7px'},{opacity:1,translate:'0 0'}],{duration:390,easing:ease})
+      }
+    }
+    playback()
+  }
+  function step(delta){
+    if(closing)return
+    paused=true
+    select(part+delta,delta)
+  }
+  function dismiss(){
+    if(closing)return
+    closing=true
+    stop()
+    if(reduce.matches)return dialog.close()
+    dialog.classList.add('leaving')
+    const fade=dialog.animate([{opacity:1},{opacity:0}],{duration:240,easing:'ease-out'})
+    fade.onfinish=()=>dialog.close()
+  }
+  for(const button of document.querySelectorAll('.spec-figures [data-inspect]')){
+    button.onclick=()=>{
+      paused=false
+      closing=false
+      dialog.showModal()
+      select(Number(button.dataset.inspect))
+      notify(true)
+    }
+  }
+  for(const button of dialog.querySelectorAll('[data-step]'))button.onclick=()=>step(Number(button.dataset.step))
+  tabs.forEach((tab,i)=>tab.onclick=()=>{
+    if(closing)return
+    if(i===part){
+      paused=!paused
+      playback()
+    }else{
+      paused=true
+      select(i,Math.sign(i-part))
+    }
+  })
+  dialog.querySelector('[data-dismiss]').onclick=dismiss
+  dialog.oncancel=e=>{e.preventDefault();dismiss()}
+  dialog.onclose=()=>{
+    stop()
+    drag=null
+    field.replaceChildren()
+    dialog.classList.remove('leaving')
+    notify(false)
+  }
+  dialog.onkeydown=e=>{
+    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+      e.preventDefault()
+      step(e.key==='ArrowRight'?1:-1)
+    }else if(e.key===' '&&e.target===dialog){
+      e.preventDefault()
+      tabs[part].click()
+    }
+  }
+  field.onpointerdown=e=>{
+    if(!e.isPrimary||e.button!==0||closing)return
+    field.setPointerCapture(e.pointerId)
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0}
+    field.classList.add('dragging')
+    playback()
+  }
+  field.onpointermove=e=>{
+    if(drag?.id!==e.pointerId)return
+    drag.dx=(e.clientX-drag.x)*.48
+    if(!reduce.matches)field.lastElementChild.style.translate=drag.dx+'px 0'
+  }
+  field.onpointerup=field.onpointercancel=field.onlostpointercapture=e=>{
+    if(drag?.id!==e.pointerId)return
+    const delta=e.clientX-drag.x
+    if(e.type==='pointerup'&&Math.abs(delta)>Math.max(28,Math.abs(e.clientY-drag.y)))return step(delta<0?1:-1)
+    const picture=field.lastElementChild
+    picture.style.translate=''
+    if(!reduce.matches)picture.animate([{translate:drag.dx+'px 0'},{translate:'0 0'}],{duration:290,easing:ease})
+    drag=null
+    field.classList.remove('dragging')
+    playback()
+  }
+  function resume(){
+    if(!dialog.open||closing)return
+    if(!document.hidden&&!paused)select(part)
+    else playback()
+  }
+  document.addEventListener('visibilitychange',resume)
+  reduce.addEventListener('change',resume)
+  navigator.connection?.addEventListener?.('change',resume)
+})()

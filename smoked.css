@@ -1,0 +1,100 @@
+/* Split studies. Preserve the original reference as Split + Smoked + Menu. */
+h1 span a{font:inherit;letter-spacing:inherit}
+.view-switch{gap:clamp(15px,1.6vw,30px)}
+.view-switch span{font-size:14px;color:#fffa;padding-right:1em;border-right:1px solid #fff6}
+#skylight{gap:7px}
+#skylight svg{width:19px;height:19px;transition:rotate .5s var(--ease)}
+#skylight[aria-pressed=true] circle{fill:currentColor}
+#skylight[aria-pressed=true] svg{rotate:45deg}
+#skylight[aria-pressed=false],#skylight:disabled{opacity:.56}
+#skylight:disabled{cursor:default}
+.context #skylight{visibility:hidden}
+#sample{--travel:cubic-bezier(.22,.82,.18,1);--spacing:.45em}
+#sample .face{gap:var(--spacing);padding:0}
+#sample .face .order{padding-inline:1.28em}
+#sample .face :is(.fixed-title,.advance,.pick-title){display:inline-flex;align-items:center;justify-content:center;gap:.68em;padding:0 1.28em;height:3.03em;line-height:1}
+#sample .face .fixed-title{cursor:grab}
+.context #sample .face .fixed-title{cursor:default}
+#sample .chapter-name{display:block;overflow:clip;line-height:1.22}
+.order-card>*:not(.surface){position:relative}
+#sample .face .advance small{font-size:.57em;color:var(--soft);font-variant-numeric:tabular-nums}
+#sample .face .pick-title{gap:.54em;padding-right:1em}
+#sample .face .pick-title svg{width:.87em;stroke-width:1.85}
+#sample[data-kind=lift]{--spacing:.34em}
+#sample[data-kind=join]{--spacing:.15em}
+#sample[data-kind=fold]{--spacing:.56em}
+#sample[data-kind=rail]{--spacing:.22em}
+#sample[data-kind=rail] .face .order{margin-left:.45em}
+#sample[data-kind=fold] .face :is(.order,.fixed-title,.advance,.pick-title,.trigger:not(.solo-key)){padding-inline:1.04em}
+#sample[data-kind=join] .face .order{background-color:var(--wash)}
+#sample[data-kind=rail] .face .solo-key svg{width:.88em}
+#sample[data-kind=lift] .face .solo-key svg{width:.98em;stroke-width:1.85}
+
+/* Each control follows the same track in reverse. Keep the parent painting
+   until the last child reaches its rest position, even during rapid taps. */
+#sample:not([data-kind=split]) .shell{transition:width .48s var(--travel),height .48s var(--travel),border-radius .43s var(--travel)}
+#sample:not([data-kind=split]) .face{transition:opacity .25s .11s,scale .49s var(--travel)}
+#sample:not([data-kind=split]) .face[aria-hidden=true]{scale:.94;transition:opacity .18s,scale .38s var(--travel)}
+#sample .face>*{transition:translate .48s var(--travel),scale .28s var(--ease),background-color .24s}
+:is([data-kind=join],[data-kind=fold]) .face[aria-hidden=true] .solo-key{translate:2.8em 0}
+:is([data-kind=join],[data-kind=fold]) .face[aria-hidden=true] .order{translate:-3.4em 0}
+#sample :is(.lift,.fold,.rail){opacity:1;scale:1}
+#sample :is(.lift,.fold,.rail) button{
+  --delay:calc(var(--i,5)*18ms);
+  transition:transform .49s var(--travel) var(--delay),opacity .22s ease calc(75ms + var(--delay)),scale .24s,background-color .24s;
+  transform:translate(0,0) scale(1);
+}
+#sample :is(.lift,.fold,.rail)[inert] button{
+  transform:translate(var(--start-x,0px),var(--start-y,0px)) scale(.83);
+  opacity:0;transition:transform .37s cubic-bezier(.4,0,.22,1) calc(52ms - var(--i,5)*10ms),opacity .18s ease 75ms;
+}
+.lift{grid-template-columns:repeat(3,8.45em);gap:.43em}
+.fold{grid-template-columns:11em;gap:.32em}
+.fold .item{height:2.77em}
+.rail{display:flex;flex-direction:row;gap:.32em;width:max-content;font-size:min(.7em,1.6vw)}
+.rail .item{justify-content:center;padding-inline:1.2em}
+.rail .item[aria-current=true]:after{display:none}
+.rail .x{margin-left:.4em}
+#sample .rail .item{--delay:calc(abs(var(--i) - 2.5)*33ms)}
+#sample .lift .item{--delay:calc((5 - var(--i))*15ms)}
+/* A single sheet grows out of the title for Join and the chapter picker. */
+#sample :is(.joined,.chapter-list){padding:1em;width:min(21em,91vw);scale:1;transition:opacity .23s .06s}
+#sample .chapter-list{width:min(13.6em,90vw)}
+#sample .chapter-list .menu-grid{grid-template-columns:1fr}
+#sample :is(.joined,.chapter-list)[inert]{transition:opacity .19s .11s}
+.surface{position:absolute;inset:0;border-radius:2em;transition:transform .52s var(--travel),border-radius .46s var(--travel)}
+.interior[inert] .surface{transform:translateX(var(--shift)) scale(var(--sx),var(--sy));border-radius:5em}
+:is(.joined,.chapter-list) :is(.menu-top,.menu-grid){position:relative}
+:is(.joined,.chapter-list) :is(.menu-top,.item){transition:translate .42s var(--travel) calc(65ms + var(--i,0)*18ms),opacity .22s calc(.11s + var(--i,0)*18ms),background-color .24s}
+:is(.joined,.chapter-list)[inert] :is(.menu-top,.item){opacity:0;translate:0 .75em;transition:opacity .15s,translate .29s var(--travel)}
+@media(max-width:1100px){
+ #skylight span,.view-switch span{display:none}
+ .tools{gap:8px}
+}
+@media(max-width:900px){
+ #copy span{display:none}
+ .tools{gap:0}
+ .view-switch{gap:14px}
+ .view-switch button{font-size:14px}
+ .lift{grid-template-columns:repeat(3,8.32em)}
+}
+@media(max-width:700px){
+ #sample .face :is(.order,.trigger:not(.solo-key),.advance,.pick-title,.fixed-title){padding-inline:1em;gap:.48em}
+ .stage:not(.context) #sample[data-kind]{font-size:min(4.68vw,22px)}
+ #sample .face{gap:min(var(--spacing),.36em)}
+ .view-switch{gap:clamp(11px,3.75vw,18px)}
+ .lift,.rail{display:grid;grid-template-columns:repeat(2,8.66em);gap:.38em;font-size:clamp(14px,4vw,18px);width:auto}
+ .rail .x{margin-left:0}
+ #sample .fold{font-size:min(4.1vw,1.95dvh)}
+ .stage.editing:not(.context) #sample[data-kind]{font-size:min(4.42vw,20px)}
+}
+@media(max-width:380px){
+ .view-switch button{font-size:13px}
+ .view-switch{gap:10px}
+ h1{gap:9px}
+ .tools button{min-width:35px}
+}
+@media(max-height:530px) and (orientation:landscape){
+ .stage:not(.context) #sample[data-kind]{font-size:min(4.1vh,18px)}
+ #sample.open .interior{font-size:min(3.47vh,14px)}
+}

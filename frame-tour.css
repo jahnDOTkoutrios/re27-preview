@@ -105,7 +105,7 @@ body.frame-tour:has(.coda)::after{content:none}
   24%{opacity:.92}
   to{background-position:0 50%,center;opacity:0}
 }
-.frame-tour #menu .dismiss,.frame-tour .panel-bar .dismiss{
+.frame-tour #menu .dismiss,.frame-tour .panel-bar .dismiss,.frame-tour #inspection .dismiss{
   position:relative;border-radius:50%;width:44px;height:44px;margin:0;
   background:var(--lens);background-color:#ffffff16;box-shadow:var(--edge-light);
   backdrop-filter:var(--polish);-webkit-backdrop-filter:var(--polish)
@@ -122,7 +122,7 @@ body.frame-tour:has(.coda)::after{content:none}
 .frame-tour #menu nav+nav :first-child{margin-right:34px}
 .frame-tour #menu nav a.reserve{display:flex;width:100%;box-shadow:none}
 .frame-tour #menu nav a.reserve:after{content:none}
-.frame-tour #menu .dismiss:hover,.frame-tour .panel-bar .dismiss:hover{background-color:#ffffff26}
+.frame-tour #menu .dismiss:hover,.frame-tour .panel-bar .dismiss:hover,.frame-tour #inspection .dismiss:hover{background-color:#ffffff26}
 @media(max-width:360px){
   .frame-tour #menu .menu-inner{column-gap:12px}
   .frame-tour #menu nav :is(a,span){font-size:14px}
@@ -215,14 +215,16 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-return]{height:calc(10
   .frame-tour #exploded .render.seated.wired:before{transition:opacity .34s var(--ease),scale .45s var(--ease)}
 }
 .frame-tour #exploded .render.wired:before{
-  content:"";position:absolute;inset:0;pointer-events:none;opacity:var(--power,0);
+  /* Offset the paint box without moving the emitter. The entire halo must
+     reach transparency inside the box, including above the lens. */
+  content:"";position:absolute;inset:-15% 0 15%;pointer-events:none;opacity:var(--power,0);
   background:
-    radial-gradient(ellipse 29% 6% at 50% 14%,#fff3da86,transparent),
-    radial-gradient(ellipse 43% 29% at 50% 18%,#ffe8c447 23%,#ffdea61f 48%,transparent 94%);
-  transform-origin:50% 17%;scale:calc(.82 + var(--power,0)*.18)
+    radial-gradient(ellipse 29% 6% at 50% 29%,#fff3da86,transparent),
+    radial-gradient(ellipse 43% 29% at 50% 33%,#ffe8c447 23%,#ffdea61f 48%,transparent 94%);
+  transform-origin:50% 32%;scale:calc(.82 + var(--power,0)*.18)
 }
 .frame-tour #exploded .render:has(.wire-art):before{
-  background:radial-gradient(ellipse 42% 29% at 50% 19%,#ffffff40 18%,#ffffff10 60%,transparent 94%)
+  background:radial-gradient(ellipse 42% 29% at 50% 34%,#ffffff40 18%,#ffffff10 60%,transparent 94%)
 }
 .frame-tour #exploded .render:has(.wire-art) .illuminated,
 .frame-tour #exploded .render:has(.object[hidden]) .illuminated,
@@ -245,6 +247,7 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   position:relative;isolation:isolate;min-height:0;flex:auto;
   width:100%;overflow:clip;touch-action:pan-y pinch-zoom
 }
+.frame-tour #exploded[data-return] .viewport:has(.render.wired.seated){overflow:visible}
 /* Keep the original vignette in Full Frame III only. */
 .frame-tour #exploded:not([data-return]) .viewport{
   --veil:linear-gradient(transparent var(--margin,0%),#000 var(--fade,1%) calc(100% - var(--fade,1%)),transparent calc(100% - var(--margin,0%)));
@@ -302,13 +305,6 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   .frame-tour #exploded[data-return] .model{bottom:calc(var(--bottom) + 58px)}
   /* Crop at the stage edge. On phones the caption needs its own space. */
   .frame-tour #exploded[data-return] .viewport{overflow-y:visible}
-  .frame-tour #exploded[data-return] .tour-index{width:max-content}
-  .frame-tour #exploded[data-return] .tour-index button{height:42px;padding-inline:14px 17px}
-  .frame-tour #exploded[data-return] .tour-index button span:first-child{width:1.8em}
-  .frame-tour #exploded[data-return] .tour-index i{
-    inset:3px 0 auto;height:36px;translate:0 calc(var(--stop,0) * 42px);
-    background:var(--lens);background-color:#ffffff15
-  }
   .frame-tour.in-tour:not(:has(.coda)) #menu{margin-left:var(--pad);transform-origin:20% bottom}
 }
 @media(max-width:860px){
@@ -347,10 +343,68 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   .frame-tour .tour-card h4{font-size:21px}
   .frame-tour #exploded .bench .wire-view button{width:6em}
 }
-/* IV keeps the part names and the scroll, without a second row of
-   controls above the phone dock. The full index remains in Specifications. */
-@media(max-width:860px),(max-height:560px) and (pointer:coarse){
-  .frame-tour #exploded[data-return] .tour-index{display:none}
+/* IV keeps one centered shell. Only its contents and insets change. */
+.frame-tour #exploded[data-return] .tour-index,
+.frame-tour .dock .tour-index{display:none}
+.frame-tour #exploded[data-return] .tour-skip:not(:focus-visible){
+  clip-path:inset(50%);pointer-events:none
+}
+@media(min-width:861px) and (min-height:568px){
+  .frame-tour .dock.show-parts{padding-inline:44px}
+  .frame-tour .dock.show-parts>:is(.menu-key,.reserve){
+    opacity:0;pointer-events:none;translate:0 -6px;scale:.92
+  }
+  .frame-tour .dock .tour-index{
+    position:absolute;inset:4px;translate:none;width:auto;
+    display:grid;grid-template-columns:repeat(6,1fr);
+    opacity:0;pointer-events:none
+  }
+  .frame-tour .dock.show-parts .tour-index{opacity:1;pointer-events:auto}
+  .frame-tour .dock .tour-index i{
+    inset:0 auto auto 0;height:44px;width:calc(100% / 6);
+    background:none;box-shadow:none;translate:calc(var(--stop,0)*100%) 0
+  }
+  .frame-tour .dock .tour-index i:before{
+    content:"";display:block;border-radius:50%;margin:auto;
+    width:44px;height:44px;background:#fff
+  }
+  .frame-tour .dock .tour-index button{
+    display:grid;place-items:center;opacity:1;min-width:0;height:44px;
+    padding:0;text-shadow:none
+  }
+  .frame-tour .dock .tour-index button span:first-child{
+    font-size:var(--controls);text-align:center;letter-spacing:0;width:auto;
+    mix-blend-mode:difference;color:white;translate:0 8px;opacity:0
+  }
+  .frame-tour .dock.show-parts .tour-index button span:first-child{translate:none;opacity:1}
+  .frame-tour .dock .tour-index button span+span{
+    position:absolute;bottom:calc(100% + 14px);left:50%;translate:-50% 5px;
+    padding:9px 14px;border-radius:24px;color:#fff;font-size:var(--fact-size);
+    background:#000d;box-shadow:var(--edge-light);pointer-events:none;opacity:0
+  }
+  .frame-tour .dock .tour-index button:is(:hover,:focus-visible) span+span{opacity:1;translate:-50% 0}
+  .frame-tour .dock.tabbed .tour-index button:focus-visible{outline-offset:1px}
+  @media(prefers-reduced-motion:no-preference){
+    .frame-tour .dock:has(.tour-index){
+      transition:padding-inline .54s cubic-bezier(.21,.85,.19,1),opacity .2s,scale .4s var(--ease)
+    }
+    .frame-tour .dock:has(.tour-index)>:is(.menu-key,.reserve){
+      transition:opacity .24s .1s,translate .39s .08s var(--ease),scale .39s var(--ease),gap .46s var(--ease),background .25s
+    }
+    .frame-tour .dock.show-parts>:is(.menu-key,.reserve){
+      transition:opacity .14s,translate .19s var(--ease),scale .19s var(--ease)
+    }
+    .frame-tour .dock .tour-index{transition:opacity .16s}
+    .frame-tour .dock .tour-index button span{transition:opacity .18s,translate .27s var(--ease)}
+    .frame-tour .dock.show-parts .tour-index button span:first-child{
+      transition:opacity .24s,translate .42s var(--ease);
+      transition-delay:calc(95ms + var(--order)*21ms)
+    }
+    .frame-tour .dock .tour-index button:is(:hover,:focus-visible) span+span{transition-delay:.22s}
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .frame-tour .dock .tour-index i{transition:none}
 }
 @media(max-width:860px){
   html .frame-ten.frame-tour #exploded.assembly[data-return] .bench{--clear:calc(186px + var(--bottom))}
@@ -365,6 +419,21 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 }
 @media(prefers-reduced-motion:reduce){
   .frame-tour #exploded .tour-index i,.frame-tour .dock{transition:none}
+}
+/* Keep section anchors aligned while the lit bulb gives way to the
+   drawings, product photographs and footer. */
+@media screen and (prefers-reduced-motion:no-preference){
+  .frame-tour #exploded[data-return].guided .bench,
+  .frame-tour #exploded[data-return].guided ~ :is(#specifications,#preorder,footer,#finale){
+    translate:0 var(--travel-y,0px)
+  }
+  .frame-tour #exploded[data-return].guided ~ :is(#specifications,#preorder){
+    display:flow-root;margin-top:var(--approach,0px)
+  }
+  .frame-tour #exploded[data-return].guided ~ #preorder{margin-bottom:var(--depart,0px)}
+  .frame-tour:has(.coda) :is(#specifications,#preorder,#versions,#finale){
+    scroll-margin-top:var(--travel-y,0px)
+  }
 }
 /* A standalone product row leads to the footer. The flower is the last frame. */
 .frame-tour #preorder.coda{display:block;padding:0;background:#000}
@@ -382,7 +451,7 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 .frame-tour.last-shot .dock:not(.tabbed:focus-within){opacity:0;pointer-events:none}
 @media(prefers-reduced-motion:no-preference){
   .frame-tour #versions .entered{animation:edition-in .85s var(--ease) backwards}
-  @keyframes edition-in{from{opacity:0;transform:translateY(34px);clip-path:inset(0 0 12%)}to{clip-path:inset(-6px)}}
+  @keyframes edition-in{from{opacity:0;transform:translateY(12px);clip-path:inset(0 0 7%)}to{clip-path:inset(-6px)}}
   @media(min-width:701px){
     .frame-tour #versions a:nth-child(2){animation-delay:.085s}
     .frame-tour #versions a:nth-child(3){animation-delay:.17s}
@@ -423,7 +492,8 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 }
 @media screen and (max-width:740px) and (prefers-reduced-motion:no-preference){
   .frame-tour:has(.coda) #specifications .register h3{
-    position:sticky;top:0;background:#000;z-index:1;
+    /* Counter the sheet's scroll offset so the heading stays at the screen edge. */
+    position:sticky;top:calc(0px - var(--travel-y,0px));background:#000;z-index:1;
     padding-block:max(14px,env(safe-area-inset-top)) 14px
   }
 }
@@ -450,4 +520,65 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   .frame-tour .dock .reserve{background:#fff;color:#000;text-shadow:none}
   .frame-tour :is(.dock,.learn,.splice,.figure-switch,.panel-bar button),.frame-tour #menu{background:#000}
   .frame-tour .lit:after,.frame-tour #menu .menu-inner:before{display:none}
+}
+
+/* Drawing gallery. Keep one viewing scale, even on a small screen. */
+.frame-tour:has(.coda) #specifications .spec-figures button{cursor:pointer}
+.frame-tour #inspection.drawing-gallery{
+  padding:max(16px,env(safe-area-inset-top)) var(--edge-in) var(--bottom);
+  overscroll-behavior:contain;overflow:hidden;outline:none
+}
+#inspection.drawing-gallery .inspection-head .dismiss{min-height:44px}
+.drawing-gallery .inspection-head{padding:0}
+.drawing-gallery .drawing-stage{
+  position:relative;overflow:clip;cursor:grab;touch-action:pan-y pinch-zoom;
+  user-select:none;-webkit-user-select:none
+}
+.drawing-gallery .drawing-stage.dragging{cursor:grabbing}
+.drawing-stage svg{position:absolute;inset:4% 5%;width:90%;height:92%}
+.drawing-notes{display:flex;flex-direction:column;gap:18px;align-items:center;padding-top:12px}
+.drawing-notes p{
+  font-size:var(--controls);line-height:1.35;text-align:center;
+  text-wrap:balance;max-width:48ch;margin:0;min-height:1.35em
+}
+.drawing-pager{
+  display:flex;align-items:center;justify-content:center;width:max-content;
+  height:50px;padding-inline:3px;border-radius:100px;background:var(--lens);
+  background-color:#ffffff0a;box-shadow:var(--edge-light);
+  -webkit-backdrop-filter:var(--polish);backdrop-filter:var(--polish)
+}
+.drawing-pager button{
+  display:flex;justify-content:center;align-items:center;border-radius:24px;flex:none;
+  width:clamp(27px,8.1vw,35px);height:44px;outline-offset:-4px
+}
+.drawing-pager [data-step]{width:42px}
+.drawing-pager [data-step] i{width:9px;height:9px;border-top:1.5px solid;border-right:1.5px solid;rotate:45deg;translate:-2px}
+.drawing-pager [data-step="-1"] i{rotate:-135deg;translate:2px}
+.drawing-pager [data-slide] i{display:block;width:6px;height:6px;background:#fff7;border-radius:12px}
+.drawing-pager [aria-pressed=true]{width:clamp(58px,16vw,72px)}
+.drawing-pager [aria-pressed=true] i{width:72%;background:#fff}
+@property --elapsed{syntax:'<percentage>';inherits:false;initial-value:0%}
+.drawing-gallery.playing [aria-pressed=true] i{background:linear-gradient(to right,#fff var(--elapsed),#fff5 var(--elapsed))}
+@media(hover:hover){
+  .drawing-pager [data-step]:hover{background:#ffffff14}
+  .drawing-pager [data-slide]:not([aria-pressed=true]):hover i{background:#fff}
+}
+@media(max-width:700px){
+  .drawing-stage svg{inset:2% 0;width:100%;height:96%}
+  .drawing-notes p{max-width:35ch;min-height:2.7em}
+  .drawing-notes{gap:15px}
+}
+@media(max-height:480px){
+  .drawing-notes{padding-top:0;gap:6px}
+  .drawing-notes p{min-height:0;max-width:100%}
+  .drawing-stage svg{inset:0;width:100%;height:100%}
+}
+@media(prefers-reduced-motion:no-preference){
+  #inspection.drawing-gallery[open],#inspection.drawing-gallery[open]::backdrop{animation:veil .36s var(--ease) both}
+  #inspection.drawing-gallery.leaving::backdrop{animation:unveil .24s ease-out both}
+  .drawing-pager button,.drawing-pager button i{transition:width .48s var(--ease),background-color .22s}
+  .drawing-gallery[open] .drawing-pager{animation:reel-arrival .5s .09s var(--ease) backwards}
+}
+@media(prefers-reduced-motion:reduce){
+  #inspection.drawing-gallery[open]{animation:none}
 }
