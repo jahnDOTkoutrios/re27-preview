@@ -105,9 +105,19 @@
       // object-position of the selected landscape or portrait source.
       const r=media.getBoundingClientRect()
       if(!r.width||!r.height)continue
-      const [x,y]=getComputedStyle(media).objectPosition.split(' ').map(v=>parseFloat(v)*.01)
-      const scale=Math.max(r.width/w,r.height/h)
-      sources.push({clip,media,scale,left:r.left+(r.width-w*scale)*x,top:r.top+(r.height-h*scale)*y})
+      const style=getComputedStyle(media)
+      const [x,y]=style.objectPosition.split(' ').map(v=>parseFloat(v)*.01)
+      const pad=side=>parseFloat(style['padding'+side])||0
+      const width=r.width-pad('Left')-pad('Right'),height=r.height-pad('Top')-pad('Bottom')
+      const scale=(style.objectFit==='contain'?Math.min:Math.max)(width/w,height/h)
+      const left=r.left+pad('Left')+(width-w*scale)*x,top=r.top+pad('Top')+(height-h*scale)*y
+      // Matte and letterbox space is not part of a video texture.
+      const aperture={left:Math.max(clip.left,r.left,left),right:Math.min(clip.right,r.right,left+w*scale),
+        top:Math.max(clip.top,r.top,top),bottom:Math.min(clip.bottom,r.bottom,top+h*scale)}
+      aperture.width=aperture.right-aperture.left
+      aperture.height=aperture.bottom-aperture.top
+      if(!visible(aperture))continue
+      sources.push({clip:aperture,media,scale,left,top})
     }
     return sources
   }
