@@ -4,6 +4,7 @@
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
   let save=!!navigator.connection?.saveData
   const finale=document.querySelector('#finale')
+  const footer=finale&&document.querySelector('main footer')
   const toggle=document.querySelector('#motion')
   let manualOff=false, enabled=!reduce.matches&&!save, pending=false, hidden=false
   const reels=[...document.querySelectorAll('.reel')].map(node=>{
@@ -113,8 +114,13 @@
     pending=false
     const panel=document.querySelector('#rev-drawer[open]')||document.querySelector('dialog[open]')
     const clip=finale&&panel?panel.getBoundingClientRect():null
-    // Let the last image stand alone. Keyboard focus can recall the dock.
-    if(finale)document.body.classList.toggle('last-shot',finale.getBoundingClientRect().top<innerHeight*.33)
+    // Clear the footer links before they pass behind the dock. Allow a little
+    // trackpad recoil on the return trip. Keyboard focus can recall the dock.
+    if(footer){
+      const classes=document.body.classList
+      const margin=classes.contains('last-shot')?48:16
+      classes.toggle('last-shot',footer.getBoundingClientRect().top<innerHeight+margin)
+    }
     const visible=new Set()
     let best=0,lead=null
     for(const r of reels){
