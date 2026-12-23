@@ -118,15 +118,6 @@
   .frame-compact-chapters .module-foot .learn{margin-top:8px}
 }
 
-/* Chapters alone offers a soft native landing on each video. No per-clip
-   targets or state changes within a gesture, and no targets in Inside. */
-@media screen and (min-height:480px) and (prefers-reduced-motion:no-preference){
-  html:has(>body.frame-compact-chapters:not(.section-trip)){
-    scroll-snap-type:y proximity
-  }
-  .frame-compact-chapters .chapter-module{scroll-snap-align:start}
-}
-
 /* Technical sheets: the former separate drawing section lives inside
    the corresponding glass pill. It uses the original vector geometry. */
 .frame-tour .chapter-sheet .study{
