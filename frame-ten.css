@@ -292,7 +292,8 @@ html:has(:is(.panel,#menu)[open]){overflow:hidden}
   .frame-ten .waiting:not(.entered):not(:focus-within){opacity:0}
   .frame-ten .waiting.entered{animation:surface .76s var(--ease) backwards}
   .frame-ten :is(.splice,[data-grow],.figure-switch,.wire-view,.scrub).entered{animation:unfold .76s .08s var(--ease) backwards}
-  .chapter-lead.entered h2{animation:expose .84s .07s var(--ease) backwards}
+  /* Reveal a heading as a single typeset block, even when it wraps. */
+  .chapter-lead.entered h2{animation:heading-rise .84s .07s var(--ease) backwards}
   .panel[open]{animation:panel-in .54s var(--ease) both}
   #menu[open]{animation:menu-in .49s var(--ease) backwards}
   .panel[open]::backdrop,#menu[open]::backdrop{animation:appear .34s ease-out}
@@ -300,6 +301,7 @@ html:has(:is(.panel,#menu)[open]){overflow:hidden}
   #menu[open] nav+nav{animation-delay:.14s}
   .frame-ten .panel-bar .menu-key:active,.frame-ten .learn{transition:scale .3s var(--ease)}
   @keyframes expose{from{clip-path:inset(0 0 100%);transform:translateY(.55em);opacity:0}to{clip-path:inset(-12%);transform:none;opacity:1}}
+  @keyframes heading-rise{from{transform:translateY(.55em);opacity:0}to{transform:none;opacity:1}}
   @keyframes surface{from{opacity:0;transform:translateY(16px)}}
   @keyframes unfold{from{opacity:0;clip-path:inset(0 48% round 30px);transform:translateY(10px) scale(.92)}to{opacity:1;clip-path:inset(-2px round 30px);transform:none}}
   @keyframes panel-in{from{opacity:0;transform:translateY(18px) scale(.9)}}
