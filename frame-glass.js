@@ -1,4 +1,4 @@
-// Full Frame IV and V. Share one small WebGL drawing buffer across the separated
+// Full Frame IV through VI. Share one small WebGL drawing buffer across the separated
 // surfaces. Only the pixels behind them and the light above them enter the GPU.
 ;(() => {
   const controls=[...document.querySelectorAll('[data-glass]')]
@@ -287,7 +287,10 @@
   }
   for(const el of controls){
     if(sizes)sizes.observe(el)
-    for(const event of ['pointermove','pointerdown','pointerup','pointerleave','pointercancel'])on(el,event,pointer)
+    // The joined lens sits behind two separate buttons. Follow the pointer
+    // across the pair without a second edge reflection between them.
+    const target=el.dataset?.glass==='pair'?el.parentElement:el
+    for(const event of ['pointermove','pointerdown','pointerup','pointerleave','pointercancel'])on(target,event,pointer)
   }
   for(const shot of document.querySelectorAll('main .reel .shot'))cuts.observe(shot,{attributeFilter:['hidden']})
   if(loupe)cuts.observe(loupe,{attributeFilter:['style']})

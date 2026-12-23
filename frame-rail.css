@@ -1,5 +1,7 @@
-/* Full Frame IV, Rail / Label. A dark diffuse surface works over black,
+/* Full Frame IV through VI. A dark diffuse surface works over black,
    stills and panels. Live film optics replace it only where a reel overlaps. */
+/* Preserve the film and dock centre when a dialog locks page scrolling. */
+html{scrollbar-gutter:stable}
 .frame-tour{
   font-variant-emoji:text;
   --title:clamp(30px,3.03vw,53px);
@@ -14,6 +16,8 @@
   --rail-ease:cubic-bezier(.2,.83,.19,1)
 }
 .frame-tour .cover h1{font-size:clamp(40px,4.22vw,68px)}
+.frame-tour #specifications{border-block:0}
+.frame-tour footer :is(nav,div){font-size:clamp(13px,1vw,14px)}
 .frame-tour .detail h2{font-size:clamp(24px,2.54vw,36px)}
 .frame-tour .notes-body li{font-size:clamp(16px,1.28vw,20px)}
 @media(max-width:800px){
@@ -62,6 +66,23 @@
   transition:background-color .23s,scale .3s var(--ease)
 }
 .frame-tour .dock .chapter-label:active{scale:.96}
+/* VI keeps two independent targets on one lens. Only the lens retracts
+   to the close key, leaving the surrounding layout in place. */
+.frame-tour nav.dock .nav-pair{isolation:isolate;padding:0}
+.frame-tour .nav-pair [data-glass]{
+  position:absolute;inset:0 auto 0 0;width:100%;z-index:-1;
+  pointer-events:none;border-radius:inherit
+}
+.frame-tour nav.dock .nav-pair button{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;
+  margin:0;height:100%;border-radius:inherit;touch-action:manipulation;
+  font:inherit;color:inherit;flex:none
+}
+.frame-tour nav.dock .nav-pair .chapter-label{padding:0 var(--inset) 0 .96em}
+.frame-tour nav.dock .nav-pair .chapter-label:before{
+  content:"";position:absolute;left:3px;width:1px;height:1.02em;background:#fff3
+}
+.frame-tour:has(#menu[data-rail=wave][open]:is(:not(.leaving),.into-card)) .nav-pair [data-glass]{width:var(--key)}
 @media(max-width:350px){
   .frame-tour nav.dock{--inset:.86em}
 }
@@ -94,16 +115,23 @@
 }
 @media(prefers-reduced-motion:no-preference){
   .frame-tour #sections{
-    opacity:0;transform:translateY(9px) scale(.91,.8);
-    transition:opacity .19s ease-in,transform .23s cubic-bezier(.4,0,.36,1)
+    /* Keep the full 9px gap under the picker in both directions. */
+    opacity:0;transform:scale(.94,.86);
+    transition:opacity .2s ease-in,transform .26s cubic-bezier(.4,0,.36,1)
   }
   .frame-tour #sections.expanded{
     opacity:1;transform:none;transition:opacity .21s,transform .42s var(--rail-ease)
   }
-  .frame-tour #sections.expanded a{animation:chapter-rise .32s .05s var(--rail-ease) backwards}
-  .frame-tour #sections a:nth-child(-n+5){animation-delay:.09s}
-  .frame-tour #sections a:nth-child(-n+3){animation-delay:.13s}
-  @keyframes chapter-rise{from{opacity:0;translate:0 9px}}
+  .frame-tour #sections a{
+    opacity:0;translate:0 4px;
+    transition:opacity .15s,translate .22s ease,color .2s,background-color .2s
+  }
+  .frame-tour #sections.expanded a{
+    opacity:1;translate:none;
+    transition:opacity .23s var(--lag,.035s),translate .32s var(--rail-ease) var(--lag,.035s),color .2s,background-color .2s
+  }
+  .frame-tour #sections a:nth-child(-n+5){--lag:.07s}
+  .frame-tour #sections a:nth-child(-n+3){--lag:.105s}
 }
 
 /* The circular key opens the four studio pages. In Wave, the links
@@ -160,13 +188,12 @@
 }
 .frame-tour:has(#menu[data-rail=wave][open]) nav.dock{opacity:1;scale:1;transition:none}
 .frame-tour:has(#menu[data-rail=wave][open]:not(.leaving)) .menu-key path{transform:none}
+/* The original controls and links share one reversible timeline. Keep the
+   dock in its normal layout, including while the links fold back into it. */
 .frame-tour:has(#menu[data-rail=wave][open]) nav.dock :is(.chapter-label,.reserve){
-  transition:opacity .16s .12s,transform .21s var(--rail-ease) .09s
+  transition:none
 }
-.frame-tour:has(#menu[data-rail=wave][open]:is(:not(.leaving),.into-card)) nav.dock :is(.chapter-label,.reserve){
-  opacity:0;transform:translateX(-12px) scale(.91);
-  transition:opacity .12s,transform .19s var(--rail-ease)
-}
+.frame-tour:has(#menu[data-rail=wave][open]:is(:not(.leaving),.into-card)) nav.dock :is(.chapter-label,.reserve){opacity:0}
 @media(max-width:840px){
   .frame-tour #menu[data-rail=wave] .menu-inner{
     width:min(24em,100% - var(--anchor));grid-template-columns:auto minmax(0,1fr)
@@ -175,7 +202,7 @@
   .frame-tour #menu[data-rail=wave] nav a{padding-inline:.32em;white-space:nowrap}
 }
 
-.frame-tour .dock>[data-glass],.frame-tour #menu[data-rail] nav a,
+.frame-tour .dock [data-glass],.frame-tour #menu[data-rail] nav a,
 .frame-tour #menu[data-rail] .dismiss,.frame-tour .panel-bar .dismiss,
 .frame-tour #inspection .dismiss,.frame-tour .reel .splice,
 .frame-tour .dock .tour-index button,.frame-tour .drawing-pager,
@@ -187,7 +214,7 @@
 /* The plus is set entirely on black. A separate blur layer can create
    a rectangular seam beside that white disc in WebKit. */
 .frame-tour .caption-copy .learn{backdrop-filter:none;-webkit-backdrop-filter:none}
-.frame-tour .dock>[data-glass].has-film-glass,
+.frame-tour .dock [data-glass].has-film-glass,
 .frame-tour :is(.reel,.caption-copy) [data-glass].has-film-glass{
   background:none;box-shadow:0 5px 18px #0002;
   -webkit-backdrop-filter:none;backdrop-filter:none
@@ -201,8 +228,9 @@
     opacity:0;transition:opacity .32s var(--rail-ease)
   }
   .frame-tour #menu[data-rail] nav a:hover:after,.frame-tour .dock :is(.menu-key,.chapter-label):not(.has-film-glass):hover:after{opacity:1}
+  .frame-tour .dock .nav-pair:has(.has-film-glass) button:after{content:none}
   .frame-tour #menu[data-rail] nav a:hover,.frame-tour #menu[data-rail] .dismiss:hover,
-  .frame-tour .dock :is(.menu-key,.chapter-label):not(.has-film-glass):hover,
+  .frame-tour .dock>:is(.menu-key,.chapter-label):not(.has-film-glass):hover,
   .frame-tour .dock .tour-index button:hover{
     background-color:rgb(59 59 62 / .66)
   }
@@ -395,22 +423,20 @@
 @media(forced-colors:active){
   .frame-tour #versions a:focus-visible span{outline:2px solid Highlight}
 }
-.frame-tour .learn[data-glass]:before{
-  content:"";position:absolute;inset:5px;border-radius:99px;
-  background:var(--opal);clip-path:inset(0 0 0 calc(100% - 36px) round 99px)
+/* Keep the label white on smoked glass. Only the circular key lights up. */
+.frame-tour .learn[data-glass] i{background:var(--opal);box-shadow:var(--opal-rim)}
+.frame-tour .learn[data-glass] i:before{content:"";position:absolute;inset:0;background:var(--plus)}
+@media(prefers-reduced-motion:no-preference){
+  .frame-tour .learn[data-glass] i{transition:box-shadow .34s,scale .32s var(--rail-ease)}
+  .frame-tour .learn[data-glass] i:before{transition:rotate .44s var(--rail-ease)}
+  .frame-tour .learn[data-glass]:active i{scale:.92}
 }
-.frame-tour .learn[data-glass] span{position:relative;mix-blend-mode:difference}
-.frame-tour .learn[data-glass] i{background:var(--plus)}
-.frame-tour .learn[data-glass]:active:before{clip-path:inset(0 round 99px)}
 @media(hover:hover) and (pointer:fine){
-  .frame-tour .learn[data-glass]:hover:before{clip-path:inset(0 round 99px)}
+  .frame-tour .learn[data-glass]:hover i{box-shadow:var(--opal-rim),0 0 15px #fff3}
   @media(prefers-reduced-motion:no-preference){
-    .frame-tour .learn[data-glass]:before{transition:clip-path .39s cubic-bezier(.32,.02,.16,1)}
-    .frame-tour .learn[data-glass]:hover i{rotate:90deg}
+    .frame-tour .learn[data-glass]:hover:not(:active) i{scale:1.07}
+    .frame-tour .learn[data-glass]:hover i:before{rotate:90deg}
   }
-}
-@media(forced-colors:active){
-  .frame-tour .learn[data-glass] span{mix-blend-mode:normal}
 }
 /* The upper rim catches the film. Keep the X opaque over bright footage. */
 .frame-tour #menu[data-rail] .dismiss,.frame-tour .panel-bar .dismiss,.frame-tour #inspection .dismiss{
@@ -487,9 +513,8 @@
 #studio{
   --gutter:clamp(20px,3.8vw,40px);
   --space-y:clamp(20px,3.2svh,32px);
-  --studio-title:clamp(26px,2.82vw,36px);
+  --studio-title:clamp(24px,2.45vw,32px);
   --studio-text:clamp(15px,1.34vw,16px);
-  --studio-caption:clamp(12px,1.12vw,14px);
   padding:0;height:min(636px,100dvh - 72px);overflow-x:hidden;
   border:1px solid #fff3;box-shadow:0 24px 100px #0009
 }
@@ -504,12 +529,12 @@
 }
 #studio .panel-bar{
   pointer-events:auto;background:black;margin:0;gap:12px;
-  border-bottom:1px solid #fff3;padding-block:18px
+  padding-block:18px
 }
 #studio .dismiss{flex:none}
 #studio nav{
   display:flex;gap:clamp(18px,2.7vw,34px);align-items:center;
-  font-size:clamp(17px,1.88vw,22.5px);line-height:1.1
+  font-size:var(--studio-text);line-height:1.1
 }
 #studio nav a{
   display:flex;align-items:center;position:relative;min-height:44px;
@@ -529,7 +554,7 @@
   line-height:1.31;padding:var(--space-y) 0 var(--gutter)
 }
 #studio :is(figcaption,.studio-label,.studio-line h3){
-  font-size:var(--studio-caption);color:#fffb;line-height:1.3;margin:7px 0 0
+  font-size:var(--studio-text);color:#fffb;line-height:1.3;margin:7px 0 0
 }
 #studio .studio-pair:not(.studio-line) h3{
   margin:0;font-size:var(--studio-title);line-height:1.08
@@ -545,11 +570,11 @@
 #studio .studio-shades figcaption{color:white}
 #studio .studio-line ul{
   display:grid;grid-template-columns:1.15fr 1fr;gap:6px 14px;
-  font-size:var(--studio-caption);line-height:1.25;text-wrap:pretty
+  font-size:var(--studio-text);line-height:1.25;text-wrap:pretty
 }
 #studio .studio-line li{margin:0}
 #studio .studio-files a{
-  position:relative;font-size:clamp(16px,1.7vw,21px);line-height:1.12
+  position:relative;line-height:1.12
 }
 #studio .studio-files img{height:clamp(160px,29svh,255px);margin-bottom:18px}
 #studio .studio-files a:after{
@@ -558,7 +583,7 @@
   background:currentColor;transition:translate .36s var(--ease);
   clip-path:polygon(44% 0,56% 0,56% 80%,92% 46%,100% 54%,50% 100%,0 54%,8% 46%,44% 80%)
 }
-#studio .studio-sheet{border:0}
+#studio .studio-sheet{border:0;font-size:var(--studio-text)}
 #studio #downloads .studio-line p{margin-top:8px}
 #studio .studio-email{gap:.45em}
 #studio .studio-email:after{
@@ -567,10 +592,10 @@
   clip-path:polygon(12% 0,100% 0,100% 88%,88% 88%,88% 21%,8% 100%,0 92%,79% 12%,12% 12%)
 }
 #studio #contact .studio-pair:first-child{display:block}
-#studio #contact .studio-pair:first-child h3{font-size:var(--studio-caption);color:#fffb}
-#studio #contact p{font-size:clamp(22px,2.82vw,34px);line-height:1.14;max-width:32ch;margin:16px 0 8px}
-#studio #contact .studio-email{font-size:clamp(26px,3.76vw,47px);line-height:1.12}
-#studio #contact .studio-line{margin-top:clamp(40px,8svh,78px);font-size:clamp(19px,1.88vw,24px)}
+#studio #contact .studio-pair:first-child h3{font-size:var(--studio-text);color:#fffb}
+#studio #contact p{font-size:var(--studio-title);line-height:1.14;max-width:32ch;margin:16px 0 8px}
+#studio #contact .studio-email{font-size:var(--studio-title);line-height:1.12}
+#studio #contact .studio-line{margin-top:clamp(40px,8svh,78px)}
 @media(hover:hover){
   #studio .studio-files a:hover:after{translate:0 3px}
   #studio .studio-email:hover:after{translate:.1em -.1em}
@@ -578,24 +603,24 @@
 @media(max-width:680px){
   #studio{
     --gutter:clamp(16px,5vw,24px);--space-y:24px;
+    --studio-text:clamp(14px,3.55vw,15px);
     height:min(790px,100dvh - max(28px,env(safe-area-inset-top)))
   }
   #studio .panel-inner{padding-bottom:env(safe-area-inset-bottom)}
   #studio .panel-bar{gap:8px;padding:20px 0 12px}
-  #studio nav{font-size:clamp(13px,3.45vw,18px);gap:clamp(9px,2.8vw,20px)}
+  #studio nav{gap:clamp(9px,2.55vw,20px)}
   #studio .studio-pair{gap:20px}
   #studio #about img{height:auto}
   #studio .studio-shades{gap:16px 12px}
-  #studio .studio-line ul{grid-template-columns:1fr;gap:6px;font-size:15px}
+  #studio .studio-line ul{grid-template-columns:1fr;gap:6px}
   #studio #contact .studio-line{grid-template-columns:1fr 1fr}
   #studio .studio-files{gap:12px}
-  #studio .studio-files a{font-size:clamp(14px,3.8vw,18px)}
   #studio .studio-files img{height:min(41vw,180px)}
   #studio .studio-files a:after{top:0;width:12px;height:13px}
   #studio .studio-files .studio-label{text-wrap:balance}
 }
-@media(max-width:365px){
-  #studio nav{display:grid;grid-template-columns:auto auto;gap:0 20px;font-size:15px}
+@media(max-width:380px){
+  #studio nav{display:grid;grid-template-columns:auto auto;gap:0 20px}
   #studio nav a{width:max-content}
   #studio nav a:after{inset:50% auto auto -8px;translate:0 -50%;width:4px;height:4px}
 }

@@ -1,4 +1,4 @@
-// Full Frame III, IV and V. Native scrolling drives the two image sequences.
+// Full Frame III through VI. Native scrolling drives the two image sequences.
 // A stop is a camera centre on the final frame, in lens-to-base order.
 (() => {
   const root=document.querySelector('[data-tour]')
@@ -14,9 +14,8 @@
   const zooms=[2.25,3.05,3.2,2.2,2.65,2.8]
   const spacing=.11
   const stopsAt=centers.map((_,i)=>.325+i*spacing)
-  // Preserve the original length of each inspection stop. IV extends the
-  // track past the last one so the two motions have a separate beat.
   const relight=!!root.dataset?.return
+  const rejoin=relight&&find('#reassemble')
   const duration=relight?1.38:1
   const end=Number(slider.max)
   const clamp=x=>Math.max(0,Math.min(x,1))
@@ -36,10 +35,10 @@
       return {z,y:(.5-centers.at(-1))*z*(1-f),part:u<.135?last.part:-1}
     }
     // Hold each component still until the next one is nearer. Keep the
-    // current stop for an extra 5% on either side to absorb trackpad recoil.
+    // current stop for an extra 8% on either side to absorb trackpad recoil.
     if(relight&&t>=stopsAt[0]){
       const position=(t-stopsAt[0])/spacing
-      if(active>=0&&Math.abs(position-active)<.55)return cameras[active]
+      if(active>=0&&Math.abs(position-active)<.58)return cameras[active]
       return cameras[Math.min(cameras.length-1,Math.round(position))]
     }
     let from=overview
@@ -77,18 +76,19 @@
   function partsMode(show){
     if(!dock||index.inert===!show)return
     const focused=dock.contains(document.activeElement)
-    if(actions.length===3&&keysFit.matches&&!reduce.matches){
+    if((actions.length===3||actions.length===2)&&keysFit.matches&&!reduce.matches){
       // Layout offsets ignore transforms already in flight when scrolling
       // backwards. The chapter label also changes width between sections.
       const centre=el=>el.offsetLeft+el.offsetWidth/2
       const left=(dock.offsetWidth-index.offsetWidth)/2
       const starts=actions.map(centre), ends=stops.map(el=>left+centre(el))
-      // Match a pill and its two letters at the same round footprint.
+      // Each pill hands off to two letters, or three in the joined dock.
       // Neither side needs to travel the full distance in the handoff.
-      const folds=starts.map((x,i)=>mix(x,(ends[2*i]+ends[2*i+1])/2,.56))
+      const group=stops.length/actions.length
+      const folds=starts.map((x,i)=>mix(x,(ends[group*i]+ends[group*(i+1)-1])/2,.56))
       const resting=show&&!stops.some(el=>el.getAnimations().length)
       actions.forEach((el,i)=>el.style.setProperty('--to',(folds[i]-starts[i])+'px'))
-      stops.forEach((el,i)=>el.style.setProperty('--from',(folds[Math.floor(i/2)]-ends[i])+'px'))
+      stops.forEach((el,i)=>el.style.setProperty('--from',(folds[Math.floor(i/group)]-ends[i])+'px'))
       // Set the origin before changing the destination. If the previous
       // collapse is still in flight, let the transitions reverse in place.
       if(resting){
@@ -100,7 +100,7 @@
     dock.classList.toggle('show-parts',show)
     index.inert=!show
     for(const el of actions)el.inert=show
-    if(focused)(show?stops[Math.max(0,active)]:actions[0]).focus({preventScroll:true})
+    if(focused)(show?stops[Math.max(0,active)]:dock.querySelector?.('.menu-key')||actions[0]).focus({preventScroll:true})
   }
 
   function select(part){
@@ -222,22 +222,36 @@
     internal=false
   }
   function measure(){
-    const rect=root.getBoundingClientRect()
-    return {top:rect.top,travel:rect.height-bench.offsetHeight,bottom:rect.bottom}
+    const {top,bottom,height}=root.getBoundingClientRect()
+    const travel=height-bench.offsetHeight
+    if(!guided||travel<=0)return {top,bottom,t:0}
+    // The reassembly link marks the end of inspection. Stretch only the
+    // distance between stops, using the same centres for clicks and scroll.
+    const turn=rejoin&&rejoin.offsetTop
+    const unit=turn?(travel-turn)/(duration-returnAt):travel/duration
+    const start=stopsAt[0]*unit
+    const step=turn?(turn-start)/stopsAt.length:spacing*unit
+    const first=turn?start+step/2:start
+    const distance=clamp(-top/travel)*travel
+    let t=distance/unit
+    if(turn&&distance>=start){
+      t=distance>=turn ? returnAt+(distance-turn)/unit :
+        Math.min(stopsAt.at(-1),stopsAt[0]+Math.max(0,distance-first)/step*spacing)
+    }
+    return {top,bottom,t,unit,first,step}
   }
   function read(){
     scheduled=0
-    const {top,travel,bottom}=measure()
+    const {top,bottom,t,unit}=measure()
     // During the eased handoff the bench travels beyond the end of the tour.
     visible=top<innerHeight&&(bottom>0||(relight&&guided&&bench.getBoundingClientRect().bottom>0))
     document.body.classList.toggle('in-tour',top<innerHeight*.48&&bottom>innerHeight*.55)
-    const t=guided&&travel?clamp(-top/travel)*duration:0
     // Give each threshold a little tolerance for trackpad recoil.
     const showing=dock&&!index.inert
     partsMode(keysFit.matches&&top<innerHeight*(showing ? .23 : .18)&&
       bottom>innerHeight*(showing ? .59 : .64)&&t<(showing ? 1.10 : 1.08))
     if(!visible){manual=null;return}
-    if(!guided||!travel||photo.hidden)return
+    if(!unit||photo.hidden)return
     if(manual!==null&&Math.abs(scrollY-manual)<48)return
     const resume=manual!==null
     manual=null
@@ -274,10 +288,9 @@
   model.addEventListener('assemblydrag',takeOver)
   stops.forEach((button,i)=>{
     function visit(reset){
-      const t=reset ? .25 : stopsAt[i]
-      const {top,travel}=measure()
+      const {top,unit,first,step}=measure()
       // Go directly to the chosen stop instead of flashing through five captions.
-      if(guided&&travel)scrollTo({top:scrollY+top+travel*t/duration,behavior:'instant'})
+      if(unit)scrollTo({top:scrollY+top+(reset ? .25*unit : first+i*step),behavior:'instant'})
       else if(top>100||top< -100)bench.scrollIntoView({behavior:'instant',block:'start'})
       manual=scrollY
       partsMode(keysFit.matches)

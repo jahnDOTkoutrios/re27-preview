@@ -200,9 +200,15 @@ body.frame-tour:has(.coda)::after{content:none}
 /* One uninterrupted stage, with the captions in the margins. */
 html .frame-ten.frame-tour #exploded.assembly{height:auto;position:relative;overflow-anchor:none}
 html .frame-ten.frame-tour #exploded.assembly.guided{height:560svh}
-html .frame-ten.frame-tour #exploded.assembly.guided[data-return]{height:calc(100svh + 460svh * 1.38)}
+/* Keep the opening and closing runs at their original speed. Give each
+   letter a full step, including the lens and the base at either end. */
+html .frame-ten.frame-tour #exploded.assembly.guided[data-return]{
+  --part-step:max(76svh,560px);
+  --rejoin:calc(460svh * .325 + 6 * var(--part-step));
+  height:calc(100svh + var(--rejoin) + 460svh * .48)
+}
 .frame-tour #exploded :is(#reassemble,#light-on){position:absolute;top:0;pointer-events:none}
-.frame-tour #exploded.guided #reassemble{top:414svh}
+.frame-tour #exploded.guided #reassemble{top:var(--rejoin)}
 .frame-tour #exploded.guided #light-on{top:calc(100% - 100svh)}
 /* The light is a second Cycles exposure in the same camera. Its soft
    spill sits behind the lens and recedes with the light on reverse scroll. */
@@ -428,10 +434,11 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   display:flex;position:sticky;top:var(--inset);bottom:auto;left:auto;
   width:max-content;margin-inline:auto;translate:none;z-index:1
 }
-/* Three equal stretches of native scroll. Without the spacer the same
-   reel falls back to its ordinary playback and selectable shots. */
+/* One interval per shot, with extra room to watch the last film before
+   release. Without the spacer the reel retains ordinary playback. */
 @media screen and (min-height:480px) and (prefers-reduced-motion:no-preference){
-  .film-track::after{content:"";display:block;height:135svh}
+  .frame-six .film-track{--last-hold:.8}
+  .film-track::after{content:"";display:block;height:calc((var(--shots,3) + var(--last-hold,0)) * 45svh)}
   .frame-tour .film-track>.reel{position:sticky;top:0}
   /* A portrait screen has room to centre the shorter shot above the dock. */
   @media(max-width:860px){
@@ -480,9 +487,11 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   .frame-tour .reel .splice[data-glass].entered button i{
     animation:reel-spread .54s .13s var(--ease) backwards
   }
-  .frame-tour .splice[data-glass] button:first-of-type{--from-x:32px}
-  .frame-tour .splice[data-glass] button:last-of-type{--from-x:-32px}
-  .frame-tour .reel .splice[data-glass].entered button:nth-child(2) i{animation-delay:.08s}
+  .frame-tour .splice[data-glass] button{--from-x:calc((var(--shots) - 1) * 16px)}
+  .frame-tour .splice[data-glass] button:nth-of-type(2){--from-x:calc((var(--shots) - 3) * 16px)}
+  .frame-tour .splice[data-glass] button:nth-last-of-type(2){--from-x:calc((3 - var(--shots)) * 16px)}
+  .frame-tour .splice[data-glass] button:last-of-type{--from-x:calc((1 - var(--shots)) * 16px)}
+  .frame-tour .reel .splice[data-glass].entered button:not(:first-of-type,:last-of-type) i{animation-delay:.08s}
   @keyframes reel-open{
     from{opacity:0;clip-path:inset(10px calc(50% - 7px) round 99px)}
     34%{opacity:1}

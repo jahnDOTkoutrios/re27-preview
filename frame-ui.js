@@ -31,10 +31,6 @@
     const key=dock.querySelector('.menu-key').getBoundingClientRect()
     menu.style.setProperty('--anchor',key.left+'px')
   }
-  // The section label can finish changing width after the circle was pressed.
-  if(split&&typeof ResizeObserver!=='undefined'){
-    new ResizeObserver(()=>{if(menu.open&&menu.dataset.rail!=='index')anchorMenu()}).observe(dock)
-  }
   const nativePicker=sections&&typeof sections.hidePopover==='function'
   let pickerExit
   function dismissSections(){
@@ -63,6 +59,13 @@
       const box=chapter.getBoundingClientRect()
       // Ignore the brief press scale on the chapter button.
       sections.style.setProperty('--left',box.left+(box.width-chapter.offsetWidth)/2+'px')
+    }
+    // The title can finish changing width after either control was pressed.
+    if(typeof ResizeObserver!=='undefined'){
+      new ResizeObserver(()=>{
+        if(menu.open&&menu.dataset.rail!=='index')anchorMenu()
+        if(!sections.inert)place()
+      }).observe(dock)
     }
     chapter.addEventListener('click',e=>{
       e.preventDefault()
@@ -241,11 +244,59 @@
     }
     return last
   }
+  // Both rows share a clock. Reversing it preserves the exact stagger and
+  // pose, even if the close key is pressed during the opening motion.
+  const wave=[]
+  function waveMenu(panel,opening){
+    if(!opening){
+      if(!wave.length)return
+      const time=Math.max(1,wave[0].currentTime)
+      for(const motion of wave){
+        if(motion.id==='dock'&&menu.classList.contains('into-card')){
+          motion.finish()
+          continue
+        }
+        motion.currentTime=time
+        motion.playbackRate=-1.15
+        motion.play()
+      }
+      return wave[0]
+    }
+    // Pair the two original pills with the nearest links in the lower row.
+    // Measure the resting layout once. No resizing or layout reads on exit.
+    const controls=[chapter,dock.querySelector('.reserve')]
+    const lens=dock.querySelector('[data-glass="pair"]')
+    const links=[...panel.querySelectorAll('nav a')].sort((a,b)=>b.offsetTop-a.offsetTop||a.offsetLeft-b.offsetLeft)
+    const centre=el=>el.offsetLeft+el.offsetWidth/2
+    const bottom=panel.offsetHeight
+    function move(el,dx,dy,time,enter){
+      const inset=Math.max(0,(el.offsetWidth-el.offsetHeight)/2)
+      const fold={opacity:0,transform:'translate('+dx+'px,'+dy+'px)',clipPath:'inset(0px '+inset+'px round 40px)'}
+      const open={...rest,clipPath:round}
+      const start=enter ? .23+time : time
+      const end=start+(enter ? .56 : .31)
+      const from=enter?fold:open,to=enter?open:fold
+      wave.push(el.animate([
+        from,{...from,offset:start,easing:enter?'cubic-bezier(.24,.66,.25,1)':returnEase},
+        {...to,offset:end},to
+      ],{id:enter?'link':'dock',duration:530,fill:'both'}))
+    }
+    links.forEach((link,i)=>{
+      const control=controls[i]
+      const x=centre(link)
+      const join=control?(x+centre(control))/2-8:x*.83
+      move(link,join-x,(bottom-link.offsetTop-link.offsetHeight)*.55,i*.07,true)
+      if(control)move(control,join-centre(control),0,i*.07,false)
+    })
+    if(lens)wave.push(lens.animate([
+      {width:'100%',easing:returnEase},{width:'var(--key)',offset:.34},{width:'var(--key)'}
+    ],{id:'dock',duration:530,fill:'both'}))
+  }
   function unfold(opening){
     const panel=menu.querySelector('.menu-inner')
-    const box=panel.getBoundingClientRect()
     const kind=menu.dataset.rail
-    const anchor=kind==='anchor',wave=kind==='wave'
+    if(kind==='wave')return waveMenu(panel,opening)
+    const box=panel.getBoundingClientRect()
     const sheet=kind==='index'
     const items=[...panel.querySelectorAll('a,.dismiss')]
     const steps=[]
@@ -259,15 +310,12 @@
     for(const el of items){
       if(!sheet&&el.matches('.dismiss'))continue
       const x=el.offsetLeft+el.offsetWidth/2, y=el.offsetTop+el.offsetHeight/2
-      // Travel out from the fixed key, following the nearest row first
-      // when the four links wrap. On exit the farthest link folds first.
-      const tier=Math.max(0,1-y/box.height)
-      const rank=wave?Math.min(1,(x-el.offsetHeight/2)/box.width+tier*.26):tier
-      const enter=sheet?68+rank*190:wave?24+rank*186:rank*158
-      const exit=(1-rank)*(sheet?65:wave?110:85)
+      const rank=Math.max(0,1-y/box.height)
+      const enter=sheet?68+rank*190:rank*158
+      const exit=(1-rank)*(sheet?65:85)
       const duration=opening?(sheet?355:432):(sheet?163:255)
-      const dx=sheet?0:(el.offsetHeight/2-x)*(anchor ? .82:.46)
-      const dy=sheet?12:(box.height-y-el.offsetHeight/2)*(anchor ? .64:.83)
+      const dx=sheet?0:(el.offsetHeight/2-x)*.82
+      const dy=sheet?12:(box.height-y-el.offsetHeight/2)*.64
       const fold={opacity:0,transform:'translate('+dx+'px,'+dy+'px) scale('+(sheet?1:.89)+')'}
       if(!sheet)fold.clipPath='inset(0px '+Math.max(0,(el.offsetWidth-el.offsetHeight)/2)+'px round 40px)'
       steps.push({el,fold,delay:opening?enter:exit,duration})
@@ -300,6 +348,7 @@
       for(const motion of current.getAnimations({subtree:true}))if(motion.id==='reveal')motion.cancel()
     }
     current.close()
+    for(const motion of wave.splice(0))motion.cancel()
     current.classList.remove('leaving','into-card')
   }
   // Four addresses, one sheet. Only the body turns, so the title row and
@@ -384,7 +433,11 @@
   }
   function finish(restore=true){
     if(!current)return
-    if(closing){closing.cancel();closing=null}
+    if(closing){
+      closing.onfinish=null
+      if(!wave.length)closing.cancel()
+      closing=null
+    }
     closeCurrent()
     current=null
     if(restore&&source?.isConnected)source.focus({preventScroll:true})
@@ -409,6 +462,7 @@
     current.classList.add('leaving')
     if(split&&(isMenu||staged(current))){
       closing=isMenu?unfold(false):present(current,false)
+      if(!closing){done();return}
       closing.onfinish=done
       return
     }

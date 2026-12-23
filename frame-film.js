@@ -1,4 +1,4 @@
-// Full Frame IV can show a large film and a smaller inset together.
+// Full Frame IV through VI can show a large film and a smaller inset together.
 // Earlier studies still give playback to the most visible film only.
 (() => {
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
@@ -124,28 +124,34 @@
   function position(r,height=r.node.getBoundingClientRect().height){
     const rect=r.track.getBoundingClientRect()
     const travel=reduce.matches?0:rect.height-height
-    const offset=(parseFloat(getComputedStyle(r.node).top)||0)-rect.top
-    return {travel,offset,pinned:offset>=0&&offset<=travel}
+    const style=getComputedStyle(r.node)
+    const offset=(parseFloat(style.top)||0)-rect.top
+    // The track adds a fraction of one interval to the final shot only.
+    const extra=parseFloat(style.getPropertyValue('--last-hold'))||0
+    const interval=travel/(r.shots.length+extra)
+    return {travel,interval,offset,pinned:offset>=0&&offset<=travel}
   }
   function choose(r,i){
     const count=r.shots.length
     i=(i+count)%count
     if(r.track){
-      const {travel,offset,pinned}=position(r)
+      const {travel,interval,offset,pinned}=position(r)
       // Only realign while the film itself will stay still on screen.
       r.manual=travel>0&&!pinned
-      if(travel>0&&pinned)scrollTo({top:scrollY-offset+travel*(i+.5)/count,behavior:'instant'})
+      if(travel>0&&pinned){
+        const end=i===count-1?travel:(i+1)*interval
+        scrollTo({top:scrollY-offset+(i*interval+end)/2,behavior:'instant'})
+      }
     }
     select(r,i)
     layout()
   }
   function follow(r,height){
-    const {travel,offset,pinned}=position(r,height)
+    const {travel,interval,offset,pinned}=position(r,height)
     if(pinned||travel<=0)r.manual=false
     if(travel>0&&!r.manual){
-      // Each shot owns an equal interval, with a small margin on either
-      // side so a touchpad settling on a boundary won't replay a cut.
-      const count=r.shots.length,slot=offset*count/travel
+      // Keep a small margin so a touchpad settling on a boundary won't replay a cut.
+      const count=r.shots.length,slot=offset/interval
       if(slot<r.i-.04||slot>r.i+1.04)select(r,Math.max(0,Math.min(count-1,Math.floor(slot))))
     }
     if(r.videos[r.i].loop!==(travel>0))r.videos[r.i].loop=travel>0
