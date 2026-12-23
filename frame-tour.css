@@ -217,22 +217,25 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-return]{
   position:absolute;inset:0 25%;width:50%;height:100%;pointer-events:none
 }
 .frame-tour .assembly-light{
-  position:absolute;left:50%;translate:-50% 0;pointer-events:none;
-  filter:brightness(1.4) drop-shadow(0 0 5px #fff5);opacity:0
+  position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
+  background-repeat:no-repeat;filter:brightness(1.32);opacity:0
 }
 .frame-tour .assembly-light.partial{
-  --vertical:linear-gradient(transparent,#000 9%,#000 91%,transparent);
+  --vertical:linear-gradient(transparent var(--start),#000 calc(var(--start) + var(--soft)),
+    #000 calc(var(--end) - var(--soft)),transparent var(--end));
   mask-image:var(--vertical)
 }
 .frame-tour .assembly-light.narrow{
-  mask-image:var(--vertical),linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);
+  mask-image:var(--vertical),linear-gradient(90deg,transparent var(--edge),#000 calc(var(--edge) + 3%),
+    #000 calc(97% - var(--edge)),transparent calc(100% - var(--edge)));
   mask-composite:intersect
 }
-.frame-tour .assembly-light.relit{filter:drop-shadow(0 0 6px #fff6)}
+.frame-tour .assembly-light.relit{filter:none}
 .frame-tour .assembly-light.optic{--highlight:.73}
 .frame-tour .assembly-light.on{opacity:var(--highlight,1)}
 @media(prefers-reduced-motion:no-preference){
-  .frame-tour .assembly-light{transition:opacity .19s ease-out}
+  .frame-tour .assembly-light{transition:opacity .28s ease-in-out .065s}
+  .frame-tour .assembly-light.on{transition:opacity .32s cubic-bezier(.33,0,.2,1) .035s}
   @starting-style{.frame-tour .assembly-light.on{opacity:0}}
 }
 .frame-tour .render.depth .object{opacity:0}
@@ -374,11 +377,24 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 /* Trace the inside rim of the lit key, leaving the letter at full size. */
 .frame-six .tour-index .part-progress{
   position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
-  mix-blend-mode:difference;opacity:0;stroke-dashoffset:calc(100 - var(--part-fill,0))
+  opacity:0;stroke-dashoffset:0
 }
+.frame-six .tour-index [aria-current=step] .part-progress{opacity:1}
 @media(prefers-reduced-motion:no-preference){
-  .frame-six .tour-index .part-progress{transition:opacity .11s ease-out}
-  .frame-six .show-parts .tour-index:not(.zoomed) [aria-current=step] .part-progress{opacity:.84}
+  /* A short arc is already visible at the start. Finish the previous
+     stroke on forward travel only. Zoom always shows a complete circle. */
+  .frame-six .tour-index .part-progress{
+    transform:scale(.88) rotate(-20deg);transform-origin:center;
+    transition:opacity .16s ease-out,transform .26s var(--ease)
+  }
+  .frame-six .tour-index [aria-current=step] .part-progress{transform:none}
+  .frame-six .tour-index:not(.zoomed) .part-progress{
+    stroke-dashoffset:calc(93 - .93 * var(--part-fill,0))
+  }
+  .frame-six .tour-index.advancing .departing .part-progress{
+    stroke-dashoffset:0;transform:scale(1.09);
+    transition:stroke-dashoffset .1s ease-out,transform .26s var(--ease),opacity .18s ease-out .04s
+  }
 }
 /* IV moves the index to the fixed navigation on desktop. */
 .frame-tour #exploded[data-return] .tour-index,
@@ -638,12 +654,21 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 .frame-six .spec-figures .tracing.ink{display:none}
 @media screen and (prefers-reduced-motion:no-preference){
   .frame-six .spec-figures button{position:relative}
-  .frame-six .spec-figures .tracing{transition:opacity .17s ease-out}
   .frame-six .spec-figures .tracing.ink{
-    display:block;position:absolute;top:0;left:4%;opacity:0
+    display:block;position:absolute;top:0;left:4%;opacity:0;
+    transition:opacity .18s ease-out .86s
   }
-  .frame-six .spec-figures .retracing .tracing.draw{opacity:.36}
-  .frame-six .spec-figures .retracing .tracing.ink{opacity:1}
+  /* Let the pass finish even if the pointer slips off. Restore the base
+     before retiring the overlay so the two strokes never dim together. */
+  .frame-six .spec-figures .retracing .tracing.ink{opacity:1;transition:opacity .1s}
+  @starting-style{.frame-six .spec-figures .retracing .tracing.ink{opacity:0}}
+  .frame-six .spec-figures button:has(.ink.trace-active) .tracing.draw{
+    animation:trace-bed .84s ease-in-out
+  }
+  @keyframes trace-bed{
+    0%,100%{opacity:1}
+    24%,65%{opacity:.42}
+  }
   .frame-six .spec-figures .ink.trace-active path{
     animation:trace-line .46s cubic-bezier(.24,.63,.22,1) calc(var(--delay) * .48) backwards
   }
@@ -747,8 +772,19 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 html .frame-ten.frame-tour #exploded.assembly.guided[data-overview]{
   --rejoin:270svh;height:calc(100svh + var(--rejoin) + 138svh)
 }
+/* Share a first baseline, including when the description wraps. The
+   incoming delay also keeps skipped captions quiet during a fast swipe. */
+@media(prefers-reduced-motion:no-preference){
+  #exploded[data-overview] .tour-card{
+    transition:opacity .31s ease-out .13s,translate .42s var(--ease) .1s
+  }
+  #exploded[data-overview] .tour-card[aria-hidden=true]{
+    translate:0 5px;
+    transition:opacity .16s ease-in,translate .22s ease-in
+  }
+}
 #exploded[data-overview] .tour-card{
-  display:grid;grid-template-columns:auto 1fr;align-items:start;
+  align-self:start;display:grid;grid-template-columns:auto 1fr;align-items:start;
   column-gap:clamp(12px,1vw,19px)
 }
 #exploded[data-overview] .part-letter{

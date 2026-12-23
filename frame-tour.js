@@ -18,7 +18,7 @@
   const optional=!!root.dataset?.overview
   // On VI the text follows the opening motion. Only a chosen letter
   // takes the camera off the wide shot.
-  let inspecting=-1, pressed=-1, incoming, outgoing
+  let inspecting=-1, pressed=-1
   const rejoin=relight&&find('#reassemble')
   const duration=relight?1.38:1
   const end=Number(slider.max)
@@ -123,10 +123,7 @@
         root.classList.toggle('inspecting',pressed>=0)
       }
       if(part===active)return
-      // Cancel just our two fades. Querying each subtree for animations
-      // after changing attributes forces an immediate style update.
-      outgoing?.cancel()
-      incoming?.cancel()
+      // CSS reverses the in-flight caption fades from their current values.
       stops[active]?.setAttribute('aria-current','false')
       stops[part]?.setAttribute('aria-current','step')
     }
@@ -135,28 +132,21 @@
     const old=cards[active], next=cards[part]
     old?.setAttribute('aria-hidden','true')
     next?.setAttribute('aria-hidden','false')
-    if(!reduce.matches){
+    if(!optional&&!reduce.matches){
       const direction=reverse?-1:1
-      if(optional){
-        // Move the letter and text as a single group, with no overlap.
-        outgoing=old?.animate([{opacity:1,translate:'0 0'},{opacity:0,translate:'0 '+(-7*direction)+'px'}],
-          {duration:95,easing:'ease-out'})
-        incoming=next?.animate([{opacity:0,translate:'0 '+(13*direction)+'px'},{opacity:1,translate:'0 0'}],
-          {duration:285,delay:old?72:0,easing:'cubic-bezier(.2,.73,.2,1)',fill:'backwards'})
-      }else{
-        for(const card of cards)for(const a of card.getAnimations({subtree:true}))a.cancel()
-        old?.animate([{opacity:1,translate:'0 0'},{opacity:0,translate:'0 '+(-16*direction)+'px'}],
+      for(const card of cards)for(const a of card.getAnimations({subtree:true}))a.cancel()
+      old?.animate([{opacity:1,translate:'0 0'},{opacity:0,translate:'0 '+(-16*direction)+'px'}],
         {duration:relight?145:180,easing:'ease-out'})
-        if(next)[...next.children].forEach((el,i)=>el.animate([
+      if(next)[...next.children].forEach((el,i)=>el.animate([
         {opacity:0,translate:'0 '+(22*direction)+'px'}, {opacity:1,translate:'0 0'}
       ],{duration:relight?290:390,delay:relight?50+24*i:82+32*i,easing:'cubic-bezier(.2,.78,.17,1)',fill:'backwards'}))
-      }
     }
     // Returning to the overview should lift the selection in place,
     // without carrying a fading white key all the way from F back to A.
     if(dock){
       const glide=part>=0&&active>=0
       index.classList.toggle('glide',glide)
+      if(optional)index.classList.toggle('advancing',glide&&!reverse&&inspecting<0)
       stops.forEach((el,i)=>el.classList.toggle('departing',glide&&i===active))
     }
     active=part

@@ -177,7 +177,7 @@
     const hit=([a,b,r])=>b>a&&py>=a-pad&&py<=b+pad&&x<=r+pad
     // Keep the current target where the two padded hit areas overlap.
     // Click the same part that is lit. Touch has no hover history.
-    if(event.pointerType==='mouse'&&previewed===parts[1]&&hit(bounds[1])&&hit(bounds[0]))return previewed
+    if(event.pointerType==='mouse'&&previewed&&hit(bounds[parts.indexOf(previewed)]))return previewed
     return parts[bounds.findIndex(hit)]
   }
 
@@ -185,7 +185,7 @@
   // the actual painted pixels, so a different camera angle never ghosts.
   // The same transparent boundaries used for parallax in frame-tour.js.
   const seams=[0,1740,2370,3088,3690,5360,6818,8192]
-  // Let each crop finish fading independently. Reusing a visible canvas
+  // Let each part finish fading independently. Reusing a visible canvas
   // for the next part transfers its opacity and clears it mid-transition.
   const lights=new Map()
   let previewed,litPose,exposure
@@ -194,58 +194,70 @@
     exposure=new Image()
     exposure.decoding='async'
     exposure.fetchPriority='low'
-    exposure.onload=()=>{if(previewed&&position===end)paintLight()}
+    // Do not replace a live highlight with a different exposure mid-fade.
+    exposure.onload=exposure.onerror=()=>{if(previewed&&position===end)paintLight()}
     exposure.src=base+'hover-4096.webp'+suffix
   }
   function paintLight(resume=false){
     const i=parts.indexOf(previewed)
     const open=position===end
     if(handoff||canvas&&!canvas.hidden&&painted!==position)return
-    const lit=open&&exposure?.complete&&exposure.naturalWidth
+    if(open&&exposure&&!exposure.complete)return
+    const lit=open&&!!exposure?.naturalWidth
     const src=lit?exposure:canvas&&!canvas.hidden?canvas:bitmap
     const w=src.naturalWidth??src.width,h=src.naturalHeight??src.height
     if(!w||!h||src===bitmap&&!bitmap.complete)return
     const band=i===0?0:i+1 // omit the loose screws
-    let top,bottom,width=w
-    if(open){
-      top=seams[band]/8192
-      bottom=seams[band+1]/8192
-    }else{
-      const [a,b,r]=partBounds(0)[i]
-      if(b<=a)return
-      // The small boards can sit inside a much wider ellipse of metal.
-      // Crop them horizontally as well, before feathering the edge.
-      if(i===2||i===4)width=Math.min(w,2*Math.round(h*r/1280))
-      top=Math.max(0,a/1280)
-      bottom=Math.min(1,b/1280)
-    }
-    const y=Math.floor(top*h),height=Math.ceil(bottom*h)-y
-    // At inspection scale the parts move independently with the camera.
-    const plane=lit&&model.classList.contains('depth')&&model.querySelectorAll('.depth-band')[band]
+    const plane=open&&model.classList.contains('depth')&&model.querySelectorAll('.depth-band')[band]
     const parent=plane||model
     let light=lights.get(i)
+    const tag=open?'span':'canvas'
+    if(light&&light.localName!==tag){
+      light.remove()
+      lights.delete(i)
+      light=null
+    }
     if(!light){
-      light=document.createElement('canvas')
+      light=document.createElement(tag)
       light.className='assembly-light'
       light.setAttribute('aria-hidden','true')
       lights.set(i,light)
-    }else if(resume&&!light.hidden&&light.parentElement===parent&&
-      light.classList.contains('relit')===!!lit){
+    }else if(resume&&!light.hidden&&light.parentElement===parent){
       light.classList.toggle('on',true)
       return
     }
-    if(light.width!==width)light.width=width
-    if(light.height!==height)light.height=height
-    const brush=light.getContext('2d')
-    if(!brush)return
-    brush.globalCompositeOperation='copy'
-    brush.drawImage(src,(w-width)/2,y,width,height,0,0,width,height)
-    light.style.width=plane?'100%':100*width/h+'%'
-    light.style.top=plane?'0':100*y/h+'%'
-    light.style.height=plane?'100%':100*height/h+'%'
-    light.classList.toggle('relit',!!lit)
-    light.classList.toggle('partial',!open)
-    light.classList.toggle('narrow',width<w)
+    if(open){
+      // Keep one shared texture at the exact bounds of the original image.
+      // Independently sized crops can round to different device pixels.
+      const top=seams[band]/8192,bottom=seams[band+1]/8192
+      light.style.backgroundImage='url("'+src.src+'")'
+      light.style.backgroundSize=plane?'100% '+100/(bottom-top)+'%':'contain'
+      light.style.backgroundPosition=plane?'50% '+top/(1-bottom+top)*100+'%':'center'
+      light.style.clipPath=plane?'none':'inset('+top*100+'% 0 '+(1-bottom)*100+'%)'
+      light.classList.toggle('relit',lit)
+    }else{
+      const [a,b,r]=partBounds(0)[i]
+      if(b<=a)return
+      // Sample the painted pose without changing its pixel grid. Feather
+      // the boards horizontally where they pass in front of the housing.
+      const width=i===2||i===4?Math.min(w,2*Math.round(h*r/1280)):w
+      const x=(w-width)/2,y=Math.floor(Math.max(0,a/1280)*h)
+      const height=Math.ceil(Math.min(1,b/1280)*h)-y
+      if(light.width!==w)light.width=w
+      if(light.height!==h)light.height=h
+      const brush=light.getContext('2d')
+      if(!brush)return
+      brush.globalCompositeOperation='copy'
+      brush.drawImage(src,x,y,width,height,x,y,width,height)
+      light.style.width=100*w/h+'%'
+      light.style.left=50*(1-w/h)+'%'
+      light.style.setProperty('--start',100*y/h+'%')
+      light.style.setProperty('--end',100*(y+height)/h+'%')
+      light.style.setProperty('--soft',9*height/h+'%')
+      light.style.setProperty('--edge',100*x/w+'%')
+      light.classList.toggle('partial',true)
+      light.classList.toggle('narrow',width<w)
+    }
     light.classList.toggle('optic',i===0)
     if(light.parentElement!==parent)parent.append(light)
     litPose=position
