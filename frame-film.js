@@ -1,10 +1,12 @@
-// Full Frame IV through VI can show a large film and a smaller inset together.
+// Full Frame IV onwards can show a large film and a smaller inset together.
 // Earlier studies still give playback to the most visible film only.
 (() => {
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
   let save=!!navigator.connection?.saveData
   const finale=document.querySelector('#finale')
   const footer=finale&&document.querySelector('main footer')
+  const footerLinks=footer&&footer!==finale?footer:null
+  const dock=footerLinks&&document.querySelector('.dock')
   const toggle=document.querySelector('#motion')
   let manualOff=false, enabled=!reduce.matches&&!save, pending=false, hidden=false
   const reels=[...document.querySelectorAll('.reel')].map(node=>{
@@ -204,12 +206,15 @@
     // Wave extends the dock over the current film without interrupting it.
     const panel=open?.dataset?.rail==='wave'?null:open
     const clip=finale&&panel?panel.getBoundingClientRect():null
-    // Clear the footer links before they pass behind the dock. Allow a little
-    // trackpad recoil on the return trip. Keyboard focus can recall the dock.
-    if(footer){
+    // Older studies have a separate footer with clickable links. Clear
+    // those links only while they pass behind the dock. The closing film
+    // in VI and VII has no links, so its navigation stays available.
+    if(footerLinks&&dock){
       const classes=document.body.classList
-      const margin=classes.contains('last-shot')?48:16
-      classes.toggle('last-shot',footer.getBoundingClientRect().top<innerHeight+margin)
+      const margin=classes.contains('last-shot')?12:0
+      const {top,bottom}=footerLinks.getBoundingClientRect()
+      const key=dock.getBoundingClientRect()
+      classes.toggle('last-shot',top<key.bottom+margin&&bottom>key.top-margin)
     }
     const visible=new Set()
     let best=0,lead=null
@@ -251,6 +256,7 @@
     // a film on screen without a scroll or resize event.
     const arrivals=new IntersectionObserver(queue)
     for(const r of reels)arrivals.observe(r.node)
+    if(footerLinks)arrivals.observe(footerLinks)
     document.addEventListener('click',()=>{
       if(!reels.some(r=>r.blocked))return
       for(const r of reels)r.blocked=false

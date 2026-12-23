@@ -1,4 +1,4 @@
-// Full Frame III through VI. Native scrolling drives the two image sequences.
+// Full Frame III onwards. Native scrolling drives the two image sequences.
 // A stop is a camera centre on the final frame, in lens-to-base order.
 (() => {
   const root=document.querySelector('[data-tour]')
@@ -24,6 +24,7 @@
   const overview={z:1,y:0,part:-1}
   const cameras=centers.map((center,i)=>({z:zooms[i],y:(.5-center)*zooms[i],part:i}))
   const returnAt=.9, seatedAt=1.223
+  const inspectUntil=returnAt+(seatedAt-returnAt)*.135
   const progress=t=>clamp((t-returnAt)/(seatedAt-returnAt))
   function camera(t){
     // Truck back with the closing parts, keeping the socket in view.
@@ -32,7 +33,7 @@
       const u=progress(t), last=cameras.at(-1)
       const f=smooth(u)
       const z=last.z/(1+(last.z-1)*f)
-      return {z,y:(.5-centers.at(-1))*z*(1-f),part:u<.135?last.part:-1}
+      return {z,y:(.5-centers.at(-1))*z*(1-f),part:t<inspectUntil?last.part:-1}
     }
     // Hold each component still until the next one is nearer. Keep the
     // current stop for an extra 8% on either side to absorb trackpad recoil.
@@ -246,10 +247,12 @@
     // During the eased handoff the bench travels beyond the end of the tour.
     visible=top<innerHeight&&(bottom>0||(relight&&guided&&bench.getBoundingClientRect().bottom>0))
     document.body.classList.toggle('in-tour',top<innerHeight*.48&&bottom>innerHeight*.55)
-    // Give each threshold a little tolerance for trackpad recoil.
+    // Return the main navigation as the final component stops being inspected.
+    // Hysteresis on entry prevents a small trackpad reversal from swapping
+    // the actions away again during reassembly.
     const showing=dock&&!index.inert
     partsMode(keysFit.matches&&top<innerHeight*(showing ? .23 : .18)&&
-      bottom>innerHeight*(showing ? .59 : .64)&&t<(showing ? 1.10 : 1.08))
+      bottom>innerHeight*(showing ? .59 : .64)&&t<(showing ? inspectUntil : inspectUntil-.02))
     if(!visible){manual=null;return}
     if(!unit||photo.hidden)return
     if(manual!==null&&Math.abs(scrollY-manual)<48)return
