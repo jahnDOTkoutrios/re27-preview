@@ -181,12 +181,72 @@
     return parts[bounds.findIndex(hit)]
   }
 
-  // One extra Cycles exposure for the separated pose. In mid-travel use
-  // the actual painted pixels, so a different camera angle never ghosts.
-  // The same transparent boundaries used for parallax in frame-tour.js.
+  // A second silhouette makes antialiased edges more opaque. During
+  // separation, shade the original pixels in place. Keep one unlit frame
+  // off the page, so reversals never compound the previous highlight.
+  let clean,shading=0,shades=[]
+  function resetShading(restore=true){
+    cancelAnimationFrame(shading)
+    shading=0
+    if(restore&&shades.length&&!canvas.hidden)restorePose()
+    shades=[]
+  }
+  function restorePose(){
+    ctx.globalCompositeOperation='copy'
+    ctx.globalAlpha=1
+    ctx.drawImage(clean,0,0)
+  }
+  function shade(now){
+    shading=0
+    restorePose()
+    ctx.globalCompositeOperation='source-atop'
+    let changing=false
+    for(const band of shades){
+      const t=reduce.matches?1:Math.max(0,Math.min(1,(now-band.start)/260))
+      band.level=band.from+(band.to-band.from)*t*t*(3-2*t)
+      if(t<1)changing=true
+      if(!band.level)continue
+      ctx.globalAlpha=band.level
+      ctx.fillStyle=band.gradient
+      ctx.fillRect(band.x,band.y,640-2*band.x,band.height)
+    }
+    shades=shades.filter(b=>b.level||b.to)
+    if(changing)shading=requestAnimationFrame(shade)
+  }
+  function tint(i){
+    const now=performance.now()
+    if(!shades.length){
+      if(i<0)return
+      if(!clean){
+        clean=document.createElement('canvas')
+        clean.width=canvas.width
+        clean.height=canvas.height
+      }
+      const copy=clean.getContext('2d')
+      if(!copy)return
+      copy.globalCompositeOperation='copy'
+      copy.drawImage(canvas,0,0)
+    }
+    if(i>=0&&!shades.some(b=>b.i===i)){
+      const [y,end,r]=partBounds(0)[i]
+      if(end>y){
+        const gradient=ctx.createLinearGradient(0,y,0,end)
+        for(const stop of [0,.11,.89,1])gradient.addColorStop(stop,stop===0||stop===1?'#fff0':'#fff')
+        const x=i===2||i===4?Math.max(0,320-r):0
+        shades.push({i,x,y,height:end-y,gradient,level:0})
+      }
+    }
+    for(const b of shades){
+      const to=b.i===i?(i===0 ? .14 : .19):0
+      if(b.to===to)continue
+      b.from=b.level
+      b.to=to
+      b.start=now
+    }
+    if(!shading)shade(now)
+  }
+  // Only the fully separated still has a second Cycles exposure.
   const seams=[0,1740,2370,3088,3690,5360,6818,8192]
-  // Let each part finish fading independently. Reusing a visible canvas
-  // for the next part transfers its opacity and clears it mid-transition.
   const lights=new Map()
   let previewed,litPose,exposure
   function requestLight(){
@@ -202,23 +262,21 @@
     const i=parts.indexOf(previewed)
     const open=position===end
     if(handoff||canvas&&!canvas.hidden&&painted!==position)return
+    if(!open&&canvas&&!canvas.hidden){
+      litPose=position
+      tint(i)
+      return
+    }
     if(open&&exposure&&!exposure.complete)return
     const lit=open&&!!exposure?.naturalWidth
-    const src=lit?exposure:canvas&&!canvas.hidden?canvas:bitmap
-    const w=src.naturalWidth??src.width,h=src.naturalHeight??src.height
-    if(!w||!h||src===bitmap&&!bitmap.complete)return
+    const src=lit?exposure:bitmap
+    if(!src.complete||!src.naturalWidth)return
     const band=i===0?0:i+1 // omit the loose screws
     const plane=open&&model.classList.contains('depth')&&model.querySelectorAll('.depth-band')[band]
     const parent=plane||model
     let light=lights.get(i)
-    const tag=open?'span':'canvas'
-    if(light&&light.localName!==tag){
-      light.remove()
-      lights.delete(i)
-      light=null
-    }
     if(!light){
-      light=document.createElement(tag)
+      light=document.createElement('span')
       light.className='assembly-light'
       light.setAttribute('aria-hidden','true')
       lights.set(i,light)
@@ -226,38 +284,17 @@
       light.classList.toggle('on',true)
       return
     }
-    if(open){
-      // Keep one shared texture at the exact bounds of the original image.
-      // Independently sized crops can round to different device pixels.
-      const top=seams[band]/8192,bottom=seams[band+1]/8192
-      light.style.backgroundImage='url("'+src.src+'")'
-      light.style.backgroundSize=plane?'100% '+100/(bottom-top)+'%':'contain'
-      light.style.backgroundPosition=plane?'50% '+top/(1-bottom+top)*100+'%':'center'
-      light.style.clipPath=plane?'none':'inset('+top*100+'% 0 '+(1-bottom)*100+'%)'
-      light.classList.toggle('relit',lit)
-    }else{
-      const [a,b,r]=partBounds(0)[i]
-      if(b<=a)return
-      // Sample the painted pose without changing its pixel grid. Feather
-      // the boards horizontally where they pass in front of the housing.
-      const width=i===2||i===4?Math.min(w,2*Math.round(h*r/1280)):w
-      const x=(w-width)/2,y=Math.floor(Math.max(0,a/1280)*h)
-      const height=Math.ceil(Math.min(1,b/1280)*h)-y
-      if(light.width!==w)light.width=w
-      if(light.height!==h)light.height=h
-      const brush=light.getContext('2d')
-      if(!brush)return
-      brush.globalCompositeOperation='copy'
-      brush.drawImage(src,x,y,width,height,x,y,width,height)
-      light.style.width=100*w/h+'%'
-      light.style.left=50*(1-w/h)+'%'
-      light.style.setProperty('--start',100*y/h+'%')
-      light.style.setProperty('--end',100*(y+height)/h+'%')
-      light.style.setProperty('--soft',9*height/h+'%')
-      light.style.setProperty('--edge',100*x/w+'%')
-      light.classList.toggle('partial',true)
-      light.classList.toggle('narrow',width<w)
-    }
+    // Static and data-saving views can also show intermediate poses.
+    const [a,b,r]=partBounds(0)[i]
+    const top=open?seams[band]/8192:Math.max(0,a/1280)
+    const bottom=open?seams[band+1]/8192:Math.min(1,b/1280)
+    if(bottom<=top)return
+    const inset=!open&&(i===2||i===4)?50-100*r/1280:0
+    light.style.backgroundImage='url("'+src.src+'")'
+    light.style.backgroundSize=plane?'100% '+100/(bottom-top)+'%':'contain'
+    light.style.backgroundPosition=plane?'50% '+top/(1-bottom+top)*100+'%':'center'
+    light.style.clipPath=plane?'none':'inset('+top*100+'% '+inset+'% '+(1-bottom)*100+'%)'
+    light.classList.toggle('relit',lit)
     light.classList.toggle('optic',i===0)
     if(light.parentElement!==parent)parent.append(light)
     litPose=position
@@ -266,6 +303,7 @@
   }
   function preview(part,instant=false){
     if(instant&&litPose!==undefined){
+      resetShading()
       for(const light of lights.values())light.hidden=true
       litPose=undefined
     }
@@ -275,7 +313,7 @@
       lights.get(parts.indexOf(previewed))?.classList.toggle('on',false)
     }
     previewed=part
-    if(!part)return
+    if(!part){if(shades.length)tint(-1);return}
     part.classList.toggle('previewing',true)
     requestLight()
     paintLight(true)
@@ -329,6 +367,7 @@
     const left=projection(low),right=projection(low+1)
     const field=left.field+(right.field-left.field)*f
     const rows=left.rows.map((y,i)=>y+(right.rows[i]-y)*f)
+    if(shades.length)resetShading(false)
     ctx.clearRect(0,0,640,1280)
     ctx.globalCompositeOperation='lighter'
     function layer(img,guide,alpha){
@@ -361,6 +400,7 @@
   const blendable=relight&&!navigator.connection?.saveData&&CSS.supports('mix-blend-mode','plus-lighter')
   let between,shown=0,blendFrame=0
   function showStill(){
+    if(shades.length)resetShading(false)
     handoff=null
     if(canvas)canvas.hidden=true
     bitmap.style.opacity=''

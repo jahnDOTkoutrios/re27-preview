@@ -40,3 +40,25 @@
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
   .frame-six .dock-detail:hover i{box-shadow:var(--opal-rim),0 0 15px #fff3}
 }
+
+/* A single face belongs to the glass, independent of the moving labels. */
+.frame-six nav.dock .card-labels .dock-detail{justify-content:flex-start}
+.frame-six .card-labels .dock-detail i{visibility:hidden}
+.frame-six nav.dock .card-labels::after{
+  content:"";position:absolute;right:5px;top:5px;pointer-events:none;
+  width:calc(var(--key) - 10px);aspect-ratio:1;border-radius:50%;
+  color:#000;background:var(--plus),var(--opal);box-shadow:var(--opal-rim);
+  opacity:0;scale:.86
+}
+.frame-six nav.dock .card-labels.reading::after{opacity:1;scale:1}
+.frame-six nav.dock .card-labels.reading:active::after{scale:.93}
+@media(prefers-reduced-motion:no-preference){
+  .frame-six nav.dock .card-labels::after{transition:opacity .14s,scale .24s var(--rail-ease)}
+  .frame-six nav.dock .card-labels.reading::after{transition:opacity .24s .09s,scale .32s var(--rail-ease)}
+  .frame-six nav.dock .card-labels.reading .dock-detail{
+    transition:opacity .24s ease-out .09s,translate .36s var(--rail-ease) .07s
+  }
+  .frame-six nav.dock .card-labels.reading .dock-detail[inert]{
+    translate:0 4px;transition:opacity .12s ease-in,translate .18s ease-in
+  }
+}

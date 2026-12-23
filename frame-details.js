@@ -32,15 +32,21 @@
     return {region,link,label}
   })
 
+  // The three cards share one plus. Reserve the longest label once so
+  // the plus and Pre-Order stay anchored when the pointer changes cards.
+  pair.classList.toggle('card-labels',!!directory)
   let active,chosen,motion,frame
   function fit(){
-    pair.style.width=active?active.label.offsetWidth+'px':''
+    if(!active){pair.style.width='';return}
+    const width=directory?Math.max(...items.map(item=>item.label.offsetWidth)):active.label.offsetWidth
+    pair.style.width=width+'px'
   }
   function show(next){
     if(next===active)return
     // A reversal starts at the painted width, even halfway through a morph.
-    const from=pair.offsetWidth
-    motion?.cancel()
+    const swap=directory&&active&&next
+    const from=swap?0:pair.offsetWidth
+    if(!swap)motion?.cancel()
     const focused=pair.contains(document.activeElement)
     if(active){
       active.link.inert=true
@@ -53,8 +59,8 @@
       if(directory)active.region.setAttribute('aria-current','true')
     }
     pair.classList.toggle('reading',!!active)
-    fit()
-    const to=pair.offsetWidth
+    if(!swap)fit()
+    const to=swap?0:pair.offsetWidth
     if(!reduced.matches&&from!==to){
       motion=pair.animate([{width:from+'px'},{width:to+'px'}],{
         duration:460,easing:'cubic-bezier(.21,.81,.18,1)'

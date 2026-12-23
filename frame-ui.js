@@ -393,7 +393,9 @@
     }],opening)
     const steps=[{el,fold:{opacity:0,transform:'translateY(24px) scale(.93)'},
       delay:opening?0:40,duration:opening?520:290}]
-    const entries=el.querySelectorAll('h2,.notes-body li,.choice,.versions p,.versions .reserve,.panel-bar nav a,.page-body:not([hidden])>*')
+    const entries=el.querySelectorAll(el.id==='order'&&el.querySelector('.order-options')
+      ? 'h2,.order-options > :not([hidden])'
+      : 'h2,.notes-body li,.choice,.versions p,.versions .reserve,.panel-bar nav a,.page-body:not([hidden])>*')
     const film=el.querySelector('.reel .shot,.edition-pictures')
     if(film)steps.push({el:film,fold:{opacity:.34,transform:film.matches('.shot')?'scale(1.045)':'none'},delay:0,duration:opening?625:316})
     steps.push({el:el.querySelector('.dismiss'),fold:{opacity:0,transform:'scale(.75) rotate(-35deg)'},
