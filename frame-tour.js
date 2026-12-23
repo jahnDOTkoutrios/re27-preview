@@ -1,4 +1,4 @@
-// Full Frame III and IV. Native scrolling drives the existing two image sequences.
+// Full Frame III, IV and V. Native scrolling drives the two image sequences.
 // A stop is a camera centre on the final frame, in lens-to-base order.
 (() => {
   const root=document.querySelector('[data-tour]')
@@ -12,7 +12,8 @@
   const save=!!navigator.connection?.saveData
   const centers=[.13003,.33173,.41364,.552,.73775,.8967]
   const zooms=[2.25,3.05,3.2,2.2,2.65,2.8]
-  const stopsAt=centers.map((_,i)=>.325+i*.11)
+  const spacing=.11
+  const stopsAt=centers.map((_,i)=>.325+i*spacing)
   // Preserve the original length of each inspection stop. IV extends the
   // track past the last one so the two motions have a separate beat.
   const relight=!!root.dataset?.return
@@ -33,6 +34,13 @@
       const f=smooth(u)
       const z=last.z/(1+(last.z-1)*f)
       return {z,y:(.5-centers.at(-1))*z*(1-f),part:u<.135?last.part:-1}
+    }
+    // Hold each component still until the next one is nearer. Keep the
+    // current stop for an extra 5% on either side to absorb trackpad recoil.
+    if(relight&&t>=stopsAt[0]){
+      const position=(t-stopsAt[0])/spacing
+      if(active>=0&&Math.abs(position-active)<.55)return cameras[active]
+      return cameras[Math.min(cameras.length-1,Math.round(position))]
     }
     let from=overview
     for(let i=0;i<=cameras.length;i++){
@@ -179,19 +187,21 @@
     viewport.style.setProperty('--fade',(.5+fade*30)+'%')
   }
   function move(to,animate=false){
+    const snap=!animate&&relight&&active>=0&&active!==to.part&&to===cameras[to.part]
     target=to
     select(to.part)
     if(moving)cancelAnimationFrame(moving)
     moving=0
-    if(!animate||reduce.matches||!visible){
+    if((!animate&&!snap)||reduce.matches||!visible){
       pose=target
       paint()
       return
     }
     const origin=pose, start=performance.now()
     function step(now){
-      const f=1-Math.pow(1-clamp((now-start)/530),4)
-      pose={z:mix(origin.z,target.z,f),y:mix(origin.y,target.y,f)}
+      const t=clamp((now-start)/(snap?340:530))
+      const f=1-Math.pow(1-t,snap?3:4)
+      pose=f===1?target:{z:mix(origin.z,target.z,f),y:mix(origin.y,target.y,f)}
       paint()
       moving=f<1?requestAnimationFrame(step):0
     }

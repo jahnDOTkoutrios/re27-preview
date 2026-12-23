@@ -11,14 +11,16 @@
     const shots=[...node.querySelectorAll('.shot')]
     const buttons=[...node.querySelectorAll('.splice button')]
     const videos=shots.map(shot=>shot.querySelector('video'))
-    const reel={node,shots,buttons,videos,i:0,hold:false,playing:null,tick:0,request:null,blocked:false}
+    const track=node.parentElement?.classList.contains('film-track')?node.parentElement:null
+    const reel={node,shots,buttons,videos,track,i:0,hold:false,playing:null,tick:0,request:null,blocked:false}
     videos.forEach((v,i)=>{
       v.onplaying=()=>{
         if(reel.playing!==v)return v.pause()
         v.classList.add('loaded')
+        dissolve(reel)
       }
       v.onerror=()=>{v.classList.remove('loaded');v.classList.add('unavailable');if(reel.playing===v)layout()}
-      v.onended=()=>{if(reel.playing===v&&shots.length>1)choose(reel,i+1)}
+      v.onended=()=>{if(reel.playing===v&&!v.loop&&shots.length>1)choose(reel,i+1)}
     })
     buttons.forEach((b,i)=>{
       b.onclick=()=>{
@@ -55,18 +57,98 @@
     }
     return reel
   })
-  function choose(r,i){
+  // The outgoing shot stays paused above the new one until either the
+  // incoming poster or a video frame is available. Keep the splice on top.
+  function finish(r,keep=r.shots[r.i]){
+    if(!r.fade)return
+    const {front,back,motion,poster}=r.fade
+    r.fade=null
+    poster.onload=null
+    if(motion){motion.onfinish=null;motion.cancel()}
+    back.style.zIndex=''
+    for(const shot of [front,back]){
+      shot.hidden=shot!==keep
+      shot.inert=false
+    }
+  }
+  function dissolve(r){
+    const fade=r.fade
+    if(!fade||fade.motion)return
+    const {front,poster}=fade
+    if(!(poster.complete&&poster.naturalWidth)&&!r.videos[r.i].classList.contains('loaded'))return
+    fade.motion=front.animate([{opacity:1},{opacity:0}],{duration:280,easing:'ease-in-out',fill:'both'})
+    fade.motion.onfinish=()=>finish(r)
+  }
+  function reveal(r,front,back){
+    if(!r.track||reduce.matches||hidden||document.hidden){
+      finish(r)
+      front.hidden=true
+      back.hidden=false
+      return
+    }
+    if(r.fade){
+      const {motion}=r.fade
+      if(!back.hidden){
+        // Returning to the previous image reverses the existing blend.
+        if(!motion?.currentTime)return finish(r)
+        front.inert=true
+        back.inert=false
+        motion.reverse()
+        return
+      }
+      // A third choice replaces the less visible of the two layers.
+      front=!motion||motion.currentTime<140?r.fade.front:r.fade.back
+      finish(r,front)
+    }
+    const poster=back.querySelector('img')
+    r.fade={front,back,poster}
+    front.inert=true
+    back.style.zIndex='-1'
+    back.hidden=false
+    poster.onload=()=>dissolve(r)
+    poster.loading='eager'
+    dissolve(r)
+  }
+  function select(r,i){
+    if(i===r.i)return
     const prev=r.i
-    r.i=(i+r.shots.length)%r.shots.length
+    r.i=i
     r.hold=false
-    r.shots[prev].hidden=true
     r.buttons[prev].setAttribute('aria-pressed','false')
-    r.shots[r.i].hidden=false
     r.buttons[r.i].setAttribute('aria-pressed','true')
+    reveal(r,r.shots[prev],r.shots[i])
     const next=r.videos[r.i]
     if(next.readyState>0)next.currentTime=0
     r.node.style.setProperty('--played',0)
+  }
+  function position(r,height=r.node.getBoundingClientRect().height){
+    const rect=r.track.getBoundingClientRect()
+    const travel=reduce.matches?0:rect.height-height
+    const offset=(parseFloat(getComputedStyle(r.node).top)||0)-rect.top
+    return {travel,offset,pinned:offset>=0&&offset<=travel}
+  }
+  function choose(r,i){
+    const count=r.shots.length
+    i=(i+count)%count
+    if(r.track){
+      const {travel,offset,pinned}=position(r)
+      // Only realign while the film itself will stay still on screen.
+      r.manual=travel>0&&!pinned
+      if(travel>0&&pinned)scrollTo({top:scrollY-offset+travel*(i+.5)/count,behavior:'instant'})
+    }
+    select(r,i)
     layout()
+  }
+  function follow(r,height){
+    const {travel,offset,pinned}=position(r,height)
+    if(pinned||travel<=0)r.manual=false
+    if(travel>0&&!r.manual){
+      // Each shot owns an equal interval, with a small margin on either
+      // side so a touchpad settling on a boundary won't replay a cut.
+      const count=r.shots.length,slot=offset*count/travel
+      if(slot<r.i-.04||slot>r.i+1.04)select(r,Math.max(0,Math.min(count-1,Math.floor(slot))))
+    }
+    if(r.videos[r.i].loop!==(travel>0))r.videos[r.i].loop=travel>0
   }
   function draw(reel){
     const {playing}=reel
@@ -112,7 +194,9 @@
   }
   function layout(){
     pending=false
-    const panel=document.querySelector('#rev-drawer[open]')||document.querySelector('dialog[open]')
+    const open=document.querySelector('#rev-drawer[open]')||document.querySelector('dialog[open]')
+    // Wave extends the dock over the current film without interrupting it.
+    const panel=open?.dataset?.rail==='wave'?null:open
     const clip=finale&&panel?panel.getBoundingClientRect():null
     // Clear the footer links before they pass behind the dock. Allow a little
     // trackpad recoil on the return trip. Keyboard focus can recall the dock.
@@ -133,12 +217,16 @@
       }
       const amount=Math.min(innerHeight,bottom,clip?.bottom??innerHeight)-Math.max(0,top,clip?.top??0)
       if(finale){
-        if(amount>0)visible.add(r)
+        if(amount>0){
+          if(r.track)follow(r,height)
+          visible.add(r)
+        }
       }else if(amount>best&&amount>Math.min(height,innerHeight)*.18){best=amount;lead=r}
     }
     if(lead)visible.add(lead)
     for(const r of reels){
       r.node.classList.toggle('featured',visible.has(r))
+      if(!visible.has(r)||hidden||document.hidden||reduce.matches)finish(r)
       if(!visible.has(r))play(r,null)
     }
     for(const r of visible){
@@ -178,7 +266,7 @@
   addEventListener('scroll',queue,{passive:true,capture:true})
   addEventListener('resize',queue)
   addEventListener('pageshow',()=>{hidden=false;layout()})
-  addEventListener('pagehide',()=>{hidden=true;for(const r of reels)play(r,null)})
+  addEventListener('pagehide',()=>{hidden=true;for(const r of reels){finish(r);play(r,null)}})
   document.addEventListener('visibilitychange',layout)
   document.addEventListener('reviewchange',layout)
   layout()

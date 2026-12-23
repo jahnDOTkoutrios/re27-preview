@@ -31,55 +31,69 @@
     const key=dock.querySelector('.menu-key').getBoundingClientRect()
     menu.style.setProperty('--anchor',key.left+'px')
   }
+  // The section label can finish changing width after the circle was pressed.
+  if(split&&typeof ResizeObserver!=='undefined'){
+    new ResizeObserver(()=>{if(menu.open&&menu.dataset.rail!=='index')anchorMenu()}).observe(dock)
+  }
   const nativePicker=sections&&typeof sections.hidePopover==='function'
+  let pickerExit
   function dismissSections(){
-    if(nativePicker){
-      if(sections.matches(':popover-open'))sections.hidePopover()
-    }else if(!sections.hidden){
-      sections.hidden=true
-      sections.classList.remove('expanded')
-      chapter.setAttribute('aria-expanded','false')
+    if(sections.inert)return
+    sections.inert=true
+    chapter.setAttribute('aria-expanded','false')
+    sections.classList.remove('expanded')
+    const finish=()=>{
+      pickerExit=null
+      if(nativePicker)sections.hidePopover()
+      else sections.hidden=true
     }
+    pickerExit=sections.getAnimations().find(a=>a.transitionProperty==='transform')
+    if(pickerExit)pickerExit.onfinish=pickerExit.oncancel=finish
+    else finish()
   }
   if(split){
     menu.dataset.rail=['anchor','index'].includes(layout)?layout:'wave'
-    // Keep the chapter picker local to its button. Native light dismissal
-    // lets the user go straight from the picker to either neighbour.
+    // Keep the top layer until the exit finishes, including in browsers
+    // that can't transition overlay. A second tap reverses the transition.
+    if(nativePicker)sections.popover='manual'
+    else sections.hidden=true
+    sections.inert=true
+    chapter.setAttribute('aria-expanded','false')
     function place(){
       const box=chapter.getBoundingClientRect()
-      sections.style.setProperty('--centre',box.left+box.width/2+'px')
+      // Ignore the brief press scale on the chapter button.
+      sections.style.setProperty('--left',box.left+(box.width-chapter.offsetWidth)/2+'px')
     }
-    function revealSection(){
+    chapter.addEventListener('click',e=>{
+      e.preventDefault()
+      if(!sections.inert)return dismissSections()
+      if(pickerExit)pickerExit.onfinish=pickerExit.oncancel=null
+      place()
+      if(nativePicker){
+        if(!sections.matches(':popover-open'))sections.showPopover()
+      }else sections.hidden=false
+      sections.inert=false
+      chapter.setAttribute('aria-expanded','true')
+      void sections.offsetWidth
+      sections.classList.add('expanded')
       const active=targets[last][0]
       if(!document.body.classList.contains('using-pointer'))active.focus({preventScroll:true})
       active.scrollIntoView({block:'nearest'})
+    })
+    function outside(e){
+      if(!sections.inert&&!sections.contains(e.target)&&!chapter.contains(e.target))dismissSections()
     }
-    if(nativePicker){
-      sections.addEventListener('beforetoggle',e=>{if(e.newState==='open')place()})
-      sections.addEventListener('toggle',e=>{if(e.newState==='open')revealSection()})
-    }else{
-      sections.hidden=true
-      chapter.setAttribute('aria-expanded','false')
-      chapter.addEventListener('click',()=>{
-        if(!sections.hidden)return dismissSections()
-        place()
-        sections.hidden=false
-        sections.classList.add('expanded')
-        chapter.setAttribute('aria-expanded','true')
-        revealSection()
-      })
-      document.addEventListener('pointerdown',e=>{
-        if(!sections.contains(e.target)&&!chapter.contains(e.target))dismissSections()
-      })
-      document.addEventListener('keydown',e=>{
-        if(e.key!=='Escape'||sections.hidden)return
-        dismissSections()
-        chapter.focus({preventScroll:true})
-      })
-    }
+    document.addEventListener('pointerdown',outside)
+    document.addEventListener('focusin',outside)
+    document.addEventListener('keydown',e=>{
+      if(sections.inert||e.key!=='Escape')return
+      e.preventDefault()
+      dismissSections()
+      chapter.focus({preventScroll:true})
+    })
     addEventListener('resize',()=>{
       place()
-      if(layout==='anchor'&&menu.open)anchorMenu()
+      if(menu.open&&menu.dataset.rail!=='index')anchorMenu()
     })
     addEventListener('scroll',dismissSections,{passive:true})
     sections.addEventListener('keydown',e=>{
@@ -231,7 +245,7 @@
     const panel=menu.querySelector('.menu-inner')
     const box=panel.getBoundingClientRect()
     const kind=menu.dataset.rail
-    const anchor=kind==='anchor'
+    const anchor=kind==='anchor',wave=kind==='wave'
     const sheet=kind==='index'
     const items=[...panel.querySelectorAll('a,.dismiss')]
     const steps=[]
@@ -243,20 +257,20 @@
       }})
     }
     for(const el of items){
-      if(anchor&&el.matches('.dismiss'))continue
+      if(!sheet&&el.matches('.dismiss'))continue
       const x=el.offsetLeft+el.offsetWidth/2, y=el.offsetTop+el.offsetHeight/2
-      // Rank by the actual row and distance from the spine. This works
-      // unchanged when the rows turn into columns on a narrow screen.
-      const side=Math.min(1,Math.abs(x/box.width-.5)*2)
+      // Travel out from the fixed key, following the nearest row first
+      // when the four links wrap. On exit the farthest link folds first.
       const tier=Math.max(0,1-y/box.height)
-      const rank=sheet||anchor?tier:side*.68+tier*.32
-      const delay=opening?(sheet?68:0)+rank*(sheet?190:158):(1-rank)*(sheet?65:85)
+      const rank=wave?Math.min(1,(x-el.offsetHeight/2)/box.width+tier*.26):tier
+      const enter=sheet?68+rank*190:wave?24+rank*186:rank*158
+      const exit=(1-rank)*(sheet?65:wave?110:85)
       const duration=opening?(sheet?355:432):(sheet?163:255)
-      const dx=sheet?0:anchor?(el.offsetHeight/2-x)*.82:(box.width*.5-x)*.68
+      const dx=sheet?0:(el.offsetHeight/2-x)*(anchor ? .82:.46)
       const dy=sheet?12:(box.height-y-el.offsetHeight/2)*(anchor ? .64:.83)
       const fold={opacity:0,transform:'translate('+dx+'px,'+dy+'px) scale('+(sheet?1:.89)+')'}
       if(!sheet)fold.clipPath='inset(0px '+Math.max(0,(el.offsetWidth-el.offsetHeight)/2)+'px round 40px)'
-      steps.push({el,fold,delay,duration})
+      steps.push({el,fold,delay:opening?enter:exit,duration})
     }
     return sequence(steps,opening)
   }
@@ -355,7 +369,7 @@
     const rect=trigger?.getBoundingClientRect()
     el.style.setProperty('--origin',rect&&rect.width?
       (rect.left+rect.width/2>innerWidth*.5?'70%':'30%')+' '+(rect.top>innerHeight*.5?'90%':'10%'):'50% 90%')
-    if(el===menu&&layout==='anchor')anchorMenu()
+    if(el===menu&&split&&menu.dataset.rail!=='index')anchorMenu()
     if(el===menu&&!split)menu.style.setProperty('--mouth',dock.offsetWidth/2+'px')
     el.showModal()
     if(el.id==='order')fitEdition()
@@ -437,6 +451,39 @@
       pull=null
     }
   }
+  // Only the chapter picker sets a pace. Hand control back immediately on
+  // manual input, another selection or a browser history change.
+  let cancelTrip
+  function scrollSection(dest){
+    cancelTrip?.()
+    if(reduce.matches)return dest.scrollIntoView({behavior:'instant'})
+    const start=scrollY
+    // The last chapters offset their moving artwork with scroll-margin-top.
+    const margin=parseFloat(getComputedStyle(dest).scrollMarginTop)||0
+    const top=start+dest.getBoundingClientRect().top-margin
+    const distance=Math.max(0,Math.min(top,document.documentElement.scrollHeight-innerHeight))-start
+    if(!distance)return
+    const duration=Math.min(1950,650+290*Math.sqrt(Math.abs(distance)/innerHeight))
+    const input=new AbortController()
+    let frame,began
+    cancelTrip=()=>{
+      cancelAnimationFrame(frame)
+      input.abort()
+      cancelTrip=null
+    }
+    for(const type of ['wheel','touchstart','pointerdown','keydown','popstate','hashchange','pagehide']){
+      addEventListener(type,cancelTrip,{capture:true,passive:true,signal:input.signal})
+    }
+    function step(now){
+      began??=now
+      const t=reduce.matches?1:Math.min(1,(now-began)/duration)
+      const progress=(1-Math.cos(Math.PI*t))/2
+      scrollTo({top:start+distance*progress,behavior:'instant'})
+      if(t<1)frame=requestAnimationFrame(step)
+      else cancelTrip()
+    }
+    frame=requestAnimationFrame(step)
+  }
   document.addEventListener('click',e=>{
     if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
     const key=e.target.closest('.menu-key')
@@ -464,7 +511,8 @@
       else if(a.hash!==location.hash)history.pushState(null,'',a.hash)
       dest.tabIndex=-1
       dest.focus({preventScroll:true})
-      dest.scrollIntoView({behavior:reduce.matches?'instant':'smooth'})
+      if(sectionLink)scrollSection(dest)
+      else dest.scrollIntoView({behavior:reduce.matches?'instant':'smooth'})
     }
     if(sectionLink)navigate()
     else hide(navigate)

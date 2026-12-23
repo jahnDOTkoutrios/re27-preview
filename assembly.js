@@ -104,13 +104,55 @@
     for(const el of ends)el.classList.toggle('reached',+el.dataset.frame===value)
     if(ruler)ruler.style.setProperty('--progress',100*value/end+'%')
   }
+  // During the opening stroke interpolate neighbouring, already loaded
+  // poses for a few display frames. At rest always leave one sharp image.
+  const blendable=relight&&!navigator.connection?.saveData&&CSS.supports('mix-blend-mode','plus-lighter')
+  let between,shown=0,blendFrame=0
+  function still(){
+    if(blendFrame)cancelAnimationFrame(blendFrame)
+    blendFrame=0
+    shown=value
+    if(between){
+      between.hidden=true
+      bitmap.style.opacity=''
+    }
+    const next=source(value)
+    if(next.complete&&next.naturalWidth)bitmap.src=next.src
+  }
+  function glide(){
+    if(blendFrame)return
+    let last=performance.now()
+    function step(now){
+      // Follow the latest input with one clock, independent of display Hz.
+      shown=value+(shown-value)*Math.exp(-Math.max(0,now-last)/23)
+      last=now
+      if(Math.abs(shown-value)<.02||reduce.matches||bitmap.hidden)return still()
+      const low=Math.floor(shown),f=shown-low
+      const a=source(low),b=source(low+1)
+      if(!a.complete||!a.naturalWidth||!b.complete||!b.naturalWidth)return still()
+      if(!between){
+        between=new Image()
+        between.className='between'
+        between.alt=''
+        between.draggable=false
+        model.append(between)
+      }
+      if(bitmap.src!==a.src)bitmap.src=a.src
+      if(between.src!==b.src)between.src=b.src
+      between.hidden=false
+      between.style.opacity=f
+      bitmap.style.opacity=1-f
+      blendFrame=requestAnimationFrame(step)
+    }
+    blendFrame=requestAnimationFrame(step)
+  }
   function render(n){
     value=clamp(n)
     sync()
     if(value===end)detail()
     if(value===end||closing(value))prepareReturn()
-    const next=source(value)
-    if(next.complete&&next.naturalWidth)bitmap.src=next.src
+    if(blendable&&!reduce.matches&&!slider.dataset.returning&&!drag&&value>0&&value<end&&Math.abs(shown-value)<5)glide()
+    else still()
     mark()
   }
   function setPlaying(state){
@@ -150,6 +192,7 @@
   }
   function mode(flat){
     control()
+    if(blendFrame)still()
     bitmap.hidden=flat
     drawing.hidden=!flat
     if(scrub)scrub.hidden=flat
@@ -254,6 +297,6 @@
   }
   const near=new IntersectionObserver(entries=>{
     if(entries.some(e=>e.isIntersecting)){if(!reduce.matches)preload();near.disconnect()}
-  },{rootMargin:'450px'})
+  },{rootMargin:relight?'100% 0px':'450px'})
   near.observe(root)
 })()

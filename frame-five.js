@@ -4,7 +4,7 @@
 (() => {
   const cover=document.querySelector('.cover')
   const lens=cover.querySelector('.loupe')
-  const films=[...document.querySelectorAll('.chapter>.reel')]
+  const films=[...document.querySelectorAll('.film-track>.reel')]
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
   const still=matchMedia('(prefers-reduced-transparency: reduce)')
   const clamp=(value,low=0,high=1)=>Math.max(low,Math.min(high,value))
@@ -20,7 +20,7 @@
       return
     }
     const rect=cover.getBoundingClientRect()
-    const entries=films.map(film=>film.getBoundingClientRect().top)
+    const entries=films.map(film=>film.getBoundingClientRect().top-(parseFloat(getComputedStyle(film).top)||0))
     // Only the side masks move. The film keeps its natural framing and
     // the sticky transport has the viewport as its scroll container.
     for(const [i,top] of entries.entries()){

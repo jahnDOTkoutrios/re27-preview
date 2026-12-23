@@ -133,24 +133,23 @@
     gl.uniform1f(U.density,density)
   }
 
-  // The Smoked preset, with Film light on. Profile, relief, dispersion and
-  // ripple stay neutral. The shader samples three patches above each rim.
+  // Lighter frost and tint than the Smoked study, with the same rim and
+  // refraction. The shader samples three patches above each rim.
   function smoked(){
     const {gl,U}=gpu
-    gl.uniform4f(U.glass,.56,.48,.29,.84)
+    gl.uniform4f(U.glass,.51,.48,.29,.73)
     gl.uniform4f(U.finish,0,0,.10,0)
     gl.uniform4f(U.profile,0,0,0,0)
     gl.uniform1f(U.spread,0)
     gl.uniform1f(U.opacity,1)
   }
-  // Pre-Order uses a thinner layer of Opal over a white backing. The
-  // film comes through most at the rim, leaving dark type on a light face.
+  // Mix more refracted film into the white backing without dimming the type.
   function opal(){
     const {gl,U}=gpu
     gl.uniform4f(U.glass,.74,.65,.82,.08)
-    gl.uniform4f(U.finish,0,.93,.08,0)
+    gl.uniform4f(U.finish,0,.81,.08,0)
     gl.uniform1f(U.spread,.07)
-    gl.uniform1f(U.opacity,.4)
+    gl.uniform1f(U.opacity,.47)
   }
   function prepare(){
     gpu=window.createGlassOptics.prepare(output)
@@ -220,7 +219,8 @@
 
   function render(now){
     frame=0
-    if(opaque.matches||document.hidden||document.querySelector('dialog[open]'))return idle()
+    const panel=document.querySelector('dialog[open]')
+    if(opaque.matches||document.hidden||(panel&&panel.dataset?.rail!=='wave'))return idle()
     const sources=films()
     if(!sources.length)return idle()
     const items=[]

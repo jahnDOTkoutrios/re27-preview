@@ -353,7 +353,6 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   html .frame-ten.frame-tour #exploded.assembly[data-return] .bench{--clear:calc(186px + var(--bottom))}
   .frame-tour #exploded[data-return] .tour-copy{bottom:calc(65px + var(--bottom))}
   .frame-tour #exploded[data-return]:not(.inspecting) .model{bottom:calc(var(--bottom) + 60px)}
-  .frame-tour #exploded[data-return] .tour-card small{position:static;margin:0 0 7px}
   .frame-tour #exploded[data-return] .tour-card{align-self:start}
 }
 @media(max-height:567px){
@@ -411,20 +410,35 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 }
 @media(max-width:860px){
   /* Keep the grip and the edge of the metal cluster in the crop on narrow phones. */
-  .frame-tour:has(.coda) #assembly>.reel{height:min(90svh,129vw)}
+  .frame-tour:has(.coda) #assembly .film-track>.reel{
+    --film-height:clamp(330px,129vw,90svh);
+    height:var(--film-height)
+  }
   @media(orientation:portrait){
-    .frame-tour:has(.coda) :is(#light,#material)>.reel{height:90svh}
+    .frame-tour:has(.coda) :is(#light,#material) .film-track>.reel{height:90svh}
   }
 }
 /* In IV the progress indicator belongs to its own film. Clip preserves
    the page as the nearest scroll container for sticky positioning. */
-.frame-tour:has(.coda) .chapter>.reel{
+.frame-tour:has(.coda) .film-track>.reel{
   --inset:calc(max(16px,env(safe-area-inset-top)) + 6px);
   overflow:clip;padding-block:var(--inset) 22px
 }
-.frame-tour:has(.coda) .chapter>.reel .splice{
+.frame-tour:has(.coda) .film-track>.reel .splice{
   display:flex;position:sticky;top:var(--inset);bottom:auto;left:auto;
   width:max-content;margin-inline:auto;translate:none;z-index:1
+}
+/* Three equal stretches of native scroll. Without the spacer the same
+   reel falls back to its ordinary playback and selectable shots. */
+@media screen and (min-height:480px) and (prefers-reduced-motion:no-preference){
+  .film-track::after{content:"";display:block;height:135svh}
+  .frame-tour .film-track>.reel{position:sticky;top:0}
+  /* A portrait screen has room to centre the shorter shot above the dock. */
+  @media(max-width:860px){
+    .frame-tour #assembly .film-track>.reel{
+      top:max(0px,(100svh - var(--film-height) - var(--reserve)) / 2)
+    }
+  }
 }
 @media screen and (min-width:861px) and (min-height:640px) and (prefers-reduced-motion:no-preference){
   .frame-tour:has(.coda) :is(#light,#material) .caption{align-items:start}
