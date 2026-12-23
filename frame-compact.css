@@ -61,7 +61,7 @@
   grid-area:1/1;z-index:2;pointer-events:none;
   padding:max(30px,env(safe-area-inset-top)) var(--pad) calc(var(--bottom) + var(--key) + 22px);
   display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:24px;
-  text-shadow:0 1px 12px #0009;color:#fff;
+  color:#fff;
 }
 .frame-compact-chapters .chapter-module .chapter-lead{
   display:block;padding:0;margin:0;max-width:min(64%,820px);
