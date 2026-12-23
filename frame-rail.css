@@ -355,6 +355,10 @@ html{scrollbar-gutter:stable}
     padding:9px 14px;border-radius:24px;color:#fff;font-size:var(--fact-size);
     background:var(--smoke);box-shadow:var(--lip);pointer-events:none;opacity:0
   }
+  .frame-tour .dock.show-parts .tour-index button.previewing{
+    box-shadow:inset 0 0 0 1px #fffb,0 0 14px #fff2
+  }
+  .frame-tour .dock.show-parts .tour-index button.previewing span+span,
   .frame-tour .dock.show-parts.tabbed .tour-index button:focus-visible span+span{opacity:1;translate:-50% 0}
   @media(hover:hover) and (pointer:fine){
     .frame-tour .dock.show-parts .tour-index button:hover span+span{opacity:1;translate:-50% 0}

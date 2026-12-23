@@ -216,6 +216,25 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-return]{
 .frame-tour .assembly-motion{
   position:absolute;inset:0 25%;width:50%;height:100%;pointer-events:none
 }
+.frame-tour .assembly-light{
+  position:absolute;left:50%;translate:-50% 0;pointer-events:none;
+  filter:brightness(1.4) drop-shadow(0 0 5px #fff5);opacity:0
+}
+.frame-tour .assembly-light.partial{
+  --vertical:linear-gradient(transparent,#000 9%,#000 91%,transparent);
+  mask-image:var(--vertical)
+}
+.frame-tour .assembly-light.narrow{
+  mask-image:var(--vertical),linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);
+  mask-composite:intersect
+}
+.frame-tour .assembly-light.relit{filter:drop-shadow(0 0 6px #fff6)}
+.frame-tour .assembly-light.on{opacity:1}
+.frame-tour .assembly-light.optic.on{opacity:.73}
+@media(prefers-reduced-motion:no-preference){
+  .frame-tour .assembly-light{transition:opacity .19s ease-out}
+  @starting-style{.frame-tour .assembly-light.on{opacity:0}}
+}
 .frame-tour .render.depth .object{opacity:0}
 .frame-tour .depth-band{display:none;position:absolute;left:37.5%;width:25%;background-repeat:no-repeat;pointer-events:none}
 .frame-tour .render.depth .depth-band{display:block}
