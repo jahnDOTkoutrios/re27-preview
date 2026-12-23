@@ -14,7 +14,7 @@
   function reflect(event){
     if(quiet.matches)return
     const el=event.target.closest(selector)
-    if(!el||el===menu)return
+    if(!el||el===menu||el.matches('.dismiss'))return
     light(el,event.type==='keydown'?null:event)
     el.classList.remove('lit')
     void el.offsetWidth
@@ -25,13 +25,21 @@
   document.addEventListener('animationend',e=>{if(e.animationName==='illuminate')e.target.classList.remove('lit')})
   function illuminate(e){
     if(quiet.matches)return
-    const link=e.target.closest('button,a')
-    if(link)light(menu,e)
+    const link=e.target.closest('nav a')
+    if(link){
+      const bounds=link.getBoundingClientRect()
+      // Temper small movements. The two highlights follow the row and
+      // drift towards one another as the pointer crosses the curved glass.
+      const r=menu.getBoundingClientRect()
+      const u=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))
+      menu.style.setProperty('--glint-x',(u*100).toFixed(2)+'%')
+      menu.style.setProperty('--glint-y',(bounds.top+bounds.height/2-r.top).toFixed(1)+'px')
+    }
     menu.style.setProperty('--lit',link?1:0)
   }
   menu.addEventListener('pointermove',illuminate,{passive:true})
   menu.addEventListener('pointerdown',illuminate,{passive:true})
-  for(const event of ['pointerleave','pointercancel','touchend']){
+  for(const event of ['pointerleave','pointercancel','touchend','focusout']){
     menu.addEventListener(event,()=>menu.style.setProperty('--lit',0),{passive:true})
   }
 })()

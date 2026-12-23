@@ -1,4 +1,4 @@
-@font-face{font-family:Selecta;font-style:normal;font-weight:500;font-display:swap;src:local("Selecta Medium"),local("Selecta-Medium")}
+@font-face{font-family:Selecta;font-style:normal;font-weight:500;font-display:swap;src:url("fonts/Selecta-Medium.woff2?v=qyfnbd") format("woff2")}
 *{box-sizing:border-box}
 :root{--ink:#000;--paper:#fff;--rule:#000;--pad:clamp(20px,2.4vw,62px);--header:clamp(68px,5.6vw,110px);--move:cubic-bezier(.18,.78,.26,1)}
 body{background:var(--paper);color:var(--ink);font:500 clamp(16px,1.25vw,27px)/1.16 Selecta,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.012em}

@@ -1,4 +1,4 @@
-@font-face{font-family:Selecta;font-style:normal;font-weight:500;font-display:swap;src:local("Selecta Medium"),local("Selecta-Medium")}
+@font-face{font-family:Selecta;font-style:normal;font-weight:500;font-display:swap;src:url("fonts/Selecta-Medium.woff2?v=qyfnbd") format("woff2")}
 *{box-sizing:border-box}
 :root{--pad:clamp(20px,calc(var(--gutter) * 100vw / 1440),56px);--small:clamp(16px,calc(var(--body)*100vw / 1440),26px);--big:calc(var(--statementVW)*1vw);--head:72px;scroll-padding-top:var(--head)}
 body,h1,h2,h3,p,ul,ol{margin:0}

@@ -14,7 +14,9 @@
     if(!names.length)return
     const current=names[index],old=names[previous]
     const track=current.parentElement
-    track.style.setProperty('--name-width',Math.ceil(current.getBoundingClientRect().width)+'px')
+    // Measure the text itself. The dock scales during arrival and when
+    // a sheet opens, so a transformed rectangle would clip the last glyph.
+    track.style.setProperty('--name-width',current.offsetWidth+'px')
     if(index===previous)return
     for(const el of names){
       for(const motion of el.getAnimations())motion.cancel()
@@ -108,7 +110,8 @@
       (rect.left+rect.width/2>innerWidth*.5?'70%':'30%')+' '+(rect.top>innerHeight*.5?'90%':'10%'):'50% 90%')
     el.showModal()
     el.scrollTop=0
-    el.querySelector('[data-close]').focus({preventScroll:true})
+    // Start on the sheet. Tab moves to its first link without flashing a ring on Close.
+    el.focus({preventScroll:true})
     notify(true)
   }
   function finish(restore=true){
@@ -170,7 +173,12 @@
     if(key){show(menu,key);return}
     const a=e.target.closest('a[href^="#"]')
     if(!a)return
-    if(panels.has(a.hash)){e.preventDefault();address(a.hash,a);return}
+    if(panels.has(a.hash)){
+      e.preventDefault()
+      if(a.hasAttribute('data-edition'))chooseEdition(Number(a.dataset.edition))
+      address(a.hash,a)
+      return
+    }
     if(!current)return
     e.preventDefault()
     const dest=q(a.hash)
@@ -189,13 +197,14 @@
   addEventListener('hashchange',sync)
   const pictures=all('.edition-pictures > *')
   const variants=all('.choice button')
+  function chooseEdition(i){
+    variants.forEach((btn,n)=>{
+      btn.setAttribute('aria-pressed',String(i===n))
+      pictures[n].hidden=i!==n
+    })
+  }
   variants.forEach((b,i)=>{
-    b.onclick=()=>{
-      variants.forEach((btn,n)=>{
-        btn.setAttribute('aria-pressed',String(i===n))
-        pictures[n].hidden=i!==n
-      })
-    }
+    b.onclick=()=>chooseEdition(i)
     b.onkeydown=e=>{
       const dir={ArrowLeft:-1,ArrowRight:1}[e.key]
       if(!dir)return

@@ -1,4 +1,4 @@
-@font-face{font-family:Selecta;src:local("Selecta Medium"),local("Selecta-Medium");font-weight:500;font-display:swap}
+@font-face{font-family:Selecta;src:url("fonts/Selecta-Medium.woff2?v=qyfnbd") format("woff2");font-weight:500;font-display:swap}
 *{box-sizing:border-box}
 :root{
   --pad:clamp(20px,1.94vw,64px);--text:clamp(15px,1.12vw,22px);

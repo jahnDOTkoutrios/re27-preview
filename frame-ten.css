@@ -379,3 +379,20 @@ html:has(:is(.panel,#menu)[open]){overflow:hidden}
 .frame-ten .plate-art i{border-block-start:var(--rule);border-inline-start:var(--rule)}
 .frame-ten .plate-art i:nth-child(even){scale:-1 1}
 .frame-ten .plate-art i:nth-child(n+3){transform:scaleY(-1)}
+
+/* Full Frame IV. All six captions share a grid cell, so the longest sets
+   the height even as a shorter caption and a new outline come into view. */
+.frame-ten .plate-ink{position:absolute;inset:6.5% 14%;pointer-events:none}
+.frame-ten .plate-ink>*{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.frame-ten .plate-key{
+  display:grid;width:min(100%,320px);margin:clamp(18px,2vw,28px) auto 0;
+  font-size:var(--fact-size);line-height:1.38;text-align:left;text-wrap:pretty
+}
+.frame-ten .plate-key>div{grid-area:1/1}
+.frame-ten .plate-key span{display:block;margin-bottom:6px;font-size:var(--controls)}
+.frame-ten .plate-key [aria-hidden=true]{opacity:0;visibility:hidden}
+@media(prefers-reduced-motion:no-preference){
+  .frame-ten .cycling .plate-key>div{transition:opacity .26s .14s}
+  .frame-ten .cycling .plate-key [aria-hidden=true]{transition:opacity .14s,visibility .14s}
+  .frame-ten .study:not(.cycling) .plate-ink .draw path{animation-play-state:paused}
+}

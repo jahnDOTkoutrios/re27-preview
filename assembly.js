@@ -13,7 +13,7 @@
   const end=Number(slider.max), base=file.slice(0,-8), suffix=release?'?'+release:''
   const reduce=matchMedia('(prefers-reduced-motion:reduce)')
   const memory=new Map()
-  const relight=false
+  const relight=!!root.dataset?.return
   const closing=i=>relight&&!!slider.dataset.returning&&i<5
   const source=i=>closing(i)&&seated.has(i)?seated.get(i):load(i)
   const seated=new Map()
@@ -56,7 +56,28 @@
   // Only the final pose is magnified. The narrow strip shares its vertical
   // projection with 032 and object-fit:contain centres it in the same square.
   let requested=0
-  function detail(){}
+  function detail(){
+    if(!tour||failed||navigator.connection?.saveData)return
+    const height=model.parentElement?.clientHeight||innerHeight
+    // Budget for the largest inspection stop. A phone also needs space
+    // for the caption when the overview gives way to a close-up.
+    const mobile=window.innerWidth<=860
+    const available=height-(mobile&&!root.classList.contains('inspecting')?108:0)
+    const pixels=available*(window.devicePixelRatio||1)*3.2
+    const size=pixels>(mobile?5120:4096)&&!(navigator.deviceMemory<=4)?8192:4096
+    if(size<=requested)return
+    requested=size
+    const hi=new Image()
+    hi.decoding='async'
+    hi.onload=async()=>{
+      try{await hi.decode()}catch{return}
+      if(requested!==size||failed)return
+      memory.set(end,hi)
+      if(value===end&&!bitmap.hidden)bitmap.src=hi.src
+    }
+    // A slow or missing detail file leaves the original frame available.
+    hi.src=base+'detail-'+size+'.webp'+suffix
+  }
   function preload(){
     if(warm||failed)return
     warm=true
@@ -132,15 +153,17 @@
     bitmap.hidden=flat
     drawing.hidden=!flat
     if(scrub)scrub.hidden=flat
-    button.setAttribute('aria-pressed',String(flat))
-    button.textContent=flat?'Rendered view':'Line drawing'
+    if(button){
+      button.setAttribute('aria-pressed',String(flat))
+      button.textContent=flat?'Rendered view':'Line drawing'
+    }
     note.textContent=flat?'Select a part to locate it in the drawing.':'Illustrative model · Drag sideways or select a part'
     model.style.cursor=flat?'default':'ew-resize'
     if(!flat)render(details.some(d=>d.open)?end:value)
     mark()
   }
-  function fallback(){failed=true;mode(true);button.hidden=true}
-  button.onclick=()=>mode(!bitmap.hidden)
+  function fallback(){failed=true;mode(true);if(button)button.hidden=true}
+  if(button)button.onclick=()=>mode(!bitmap.hidden)
   bitmap.onerror=fallback
   if(bitmap.complete&&!bitmap.naturalWidth&&bitmap.loading!=='lazy')fallback()
   for(const el of details)el.addEventListener('toggle',()=>{

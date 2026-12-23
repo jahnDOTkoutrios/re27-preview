@@ -71,7 +71,10 @@
     cancelAnimationFrame(tick)
     playing=next
     if(!next)return
-    if(!next.src)next.src=next.dataset.src
+    if(!next.src){
+      const portrait=next.dataset.portrait&&matchMedia('(max-width:860px) and (orientation:portrait)').matches
+      next.src=portrait?next.dataset.portrait:next.dataset.src
+    }
     if(!save&&active.shots.length>1){
       const upcoming=active.shots[(active.i+1)%active.shots.length]
       upcoming.querySelector('img').loading='eager'
@@ -89,6 +92,11 @@
     for(const r of reels){
       if(r.node.closest('dialog')!==panel)continue
       const {top,bottom,height}=r.node.getBoundingClientRect()
+      // Bring the grip down with the film until its bottom edge clears
+      // the fixed dock. Only the last few pixels of overlap need adjustment.
+      if(r.buttons.length&&bottom>=0&&top<innerHeight){
+        r.node.style.setProperty('--film-edge',Math.min(0,bottom-innerHeight)+'px')
+      }
       const amount=Math.min(innerHeight,bottom)-Math.max(0,top)
       if(amount>best&&amount>Math.min(height,innerHeight)*.18){best=amount;lead=r}
     }
