@@ -71,12 +71,21 @@
       arrive.unobserve(e.target)
     }
   },{rootMargin:'0px 0px -7% 0px'})
+  // Animate at the film edge itself, once it clears the floating dock.
+  // Re-arm only when fully off screen so small scroll reversals stay still.
+  const grip=new IntersectionObserver(entries=>{
+    for(const e of entries){
+      if(!e.isIntersecting)e.target.classList.remove('entered')
+      else if(e.intersectionRatio>=.4)e.target.classList.add('entered')
+    }
+  },{threshold:[0,.4],rootMargin:'0px 0px -60px 0px'})
   for(const el of all('[data-enter],[data-grow],.splice,.figure-switch,.scrub,.wire-view,.part-list,.spec-figures,.register')){
     // This switch stays close to the viewport edge for the whole tour.
     // It must be usable as soon as the stage enters the screen.
     if(el===views&&el.closest('[data-tour]'))continue
     el.classList.add('waiting')
-    arrive.observe(el)
+    if(names.length&&el.matches('.splice'))grip.observe(el)
+    else arrive.observe(el)
   }
   // The plates keep their static image fallback for printing, reduced motion
   // and standalone use. Only trace a shape when someone can actually see it.

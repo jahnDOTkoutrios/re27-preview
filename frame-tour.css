@@ -30,10 +30,14 @@
 }
 .frame-tour .dock .menu-key{min-width:0;padding-inline:var(--dock-pad)}
 .frame-tour .dock .menu-key i{flex:none}
+.frame-tour .dock .menu-key:has(.section-name span:first-child.current){gap:0}
+@media(prefers-reduced-motion:no-preference){
+  .frame-tour .dock .menu-key{transition:gap .46s var(--ease)}
+}
 .frame-tour .dock .reserve{flex:none;padding-inline:calc(var(--dock-pad) + 3px)}
 .frame-tour .section-name{
   display:block;position:relative;height:1.36em;line-height:1.36;
-  width:var(--name-width,2.65em);min-width:0;overflow:hidden;overflow:clip;text-align:left
+  width:var(--name-width,0px);min-width:0;overflow:hidden;overflow:clip;text-align:left
 }
 .frame-tour .section-name span{
   position:absolute;left:0;top:0;white-space:nowrap;width:max-content;opacity:0
@@ -332,10 +336,25 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
     .frame-tour:has(.coda) :is(#light,#material)>.reel{height:90svh}
   }
   .frame-tour #preorder.coda .reel{height:max(50vw,clamp(400px,85svh,980px))}
-  .frame-tour .chapter .splice,.frame-tour #preorder.coda .splice{
-    bottom:max(16px,calc(var(--bottom) + 60px + var(--film-edge,0px)));
-    left:50%;translate:-50% 0
-  }
+}
+/* Compact visual footprint with a larger touch area. */
+.frame-tour .reel .splice{
+  left:50%;translate:-50% 0;bottom:max(16px,calc(var(--bottom) + 60px + var(--film-edge,0px)));
+  height:34px;padding:0 3px;border:0;box-shadow:none
+}
+.frame-tour .reel .splice:after{box-shadow:none}
+.frame-tour .splice button{width:32px;height:44px}
+.frame-tour .splice button i{width:6px;height:6px}
+.frame-tour .splice button[aria-pressed=true]{width:62px}
+.frame-tour .splice button[aria-pressed=true] i{width:46px}
+.frame-tour .splice button:focus-visible{outline-offset:-6px}
+@media(prefers-reduced-motion:no-preference){
+  .frame-tour .reel .splice.entered{animation:reel-arrival .54s var(--ease) backwards}
+  .frame-tour .reel .splice.entered button i{animation:reel-mark .42s .12s var(--ease) backwards}
+  .frame-tour .reel .splice.entered button:nth-child(2) i{animation-delay:.17s}
+  .frame-tour .reel .splice.entered button:nth-child(3) i{animation-delay:.22s}
+  @keyframes reel-arrival{from{opacity:0;transform:translateY(10px) scale(.9)}to{opacity:1;transform:none}}
+  @keyframes reel-mark{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 }
 @media(prefers-reduced-transparency:reduce){
   .frame-tour .dock .reserve{background:#fff;color:#000;text-shadow:none}
