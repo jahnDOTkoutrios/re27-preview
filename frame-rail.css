@@ -554,6 +554,15 @@ html{scrollbar-gutter:stable}
 }
 .frame-tour #menu[data-rail=wave] .dismiss .cross-icon{visibility:hidden}
 
+/* The two left links occupy the space before the original button. */
+.frame-six #menu[data-rail=wave] .menu-inner{
+  margin-left:calc(var(--anchor) - 10px - var(--leading,0px));
+  display:flex;width:max-content
+}
+.frame-six #menu[data-rail=wave] nav{position:relative;display:flex;align-items:center}
+.frame-six #menu[data-rail=wave] .menu-foot{display:none}
+.frame-six #menu[data-rail=wave] nav .dismiss{flex:none;padding:0;z-index:1}
+
 /* Anchor is the alternate vertical stack. */
 .frame-tour #menu[data-rail=anchor] .menu-inner{
   grid-template-columns:auto;justify-items:start;margin-left:clamp(0px,var(--anchor) - 10px,100% - 12em)

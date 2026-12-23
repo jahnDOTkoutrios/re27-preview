@@ -37,9 +37,12 @@
   if(!split&&names.length)targets.push([q('#menu a.reserve'),q('#preorder')])
   // Study links use the same navigation and destinations as the main page.
   const layout=split&&new URLSearchParams(location.search).get('menu')
+  // Keep the visible cross and its hit target on the original menu key.
+  let middleClose
   function anchorMenu(){
     const key=dock.querySelector('.menu-key').getBoundingClientRect()
     menu.style.setProperty('--anchor',key.left+'px')
+    if(middleClose&&menu.open)menu.style.setProperty('--leading',middleClose.offsetLeft+'px')
   }
   const nativePicker=sections&&typeof sections.hidePopover==='function'
   let pickerExit
@@ -59,6 +62,10 @@
   }
   if(split){
     menu.dataset.rail=['anchor','index'].includes(layout)?layout:'wave'
+    if(menu.dataset.rail==='wave'&&document.body.classList.contains('frame-six')){
+      middleClose=menu.querySelector('.dismiss')
+      if(middleClose)menu.querySelector('a[href="#collaborations"]').after(middleClose)
+    }
     // Keep the top layer until the exit finishes, including in browsers
     // that can't transition overlay. A second tap reverses the transition.
     if(nativePicker)sections.popover='manual'
@@ -67,9 +74,11 @@
     chapter.setAttribute('aria-expanded','false')
     // The title can finish changing width after either control was pressed.
     if(typeof ResizeObserver!=='undefined'){
-      new ResizeObserver(()=>{
+      const watch=new ResizeObserver(()=>{
         if(menu.open&&menu.dataset.rail!=='index')anchorMenu()
-      }).observe(dock)
+      })
+      watch.observe(dock)
+      if(middleClose)watch.observe(middleClose.parentElement)
     }
     chapter.addEventListener('click',e=>{
       e.preventDefault()
@@ -340,7 +349,17 @@
         {...to,offset:end},to
       ],{id:enter?'link':'dock',duration:530,fill:'both'}))
     }
-    links.forEach((link,i)=>{
+    if(middleClose){
+      // Stagger outwards in pairs. All six tracks reverse together.
+      const pivot=centre(middleClose)
+      links.forEach((link,i)=>{
+        const inner=i===1||i===2
+        const dx=pivot-centre(link)
+        const travel=Math.max(0,Math.abs(dx)-middleClose.offsetWidth*(inner?1.12:2.24))
+        move(link,Math.sign(dx)*travel,0,inner?0:.075,true)
+      })
+      controls.forEach((el,i)=>move(el,-el.offsetWidth*.28,0,i*.06,false))
+    }else links.forEach((link,i)=>{
       const control=controls[i]
       const x=centre(link)
       const join=control?(x+centre(control))/2-8:x*.83
@@ -512,11 +531,11 @@
     const rect=trigger?.getBoundingClientRect()
     el.style.setProperty('--origin',rect&&rect.width?
       (rect.left+rect.width/2>innerWidth*.5?'70%':'30%')+' '+(rect.top>innerHeight*.5?'90%':'10%'):'50% 90%')
-    if(el===menu&&split&&menu.dataset.rail!=='index')anchorMenu()
     if(el===menu&&!split)menu.style.setProperty('--mouth',dock.offsetWidth/2+'px')
     if(el===studio&&compactMenu.matches&&!reduce.matches&&document.body.classList.contains('frame-six')&&
       trigger===dock.querySelector('.menu-key'))el.classList.add('from-dock')
     el.showModal()
+    if(el===menu&&split&&menu.dataset.rail!=='index')anchorMenu()
     if(el.id==='order')fitEdition()
     el.scrollTop=0
     if(!reduce.matches&&split){

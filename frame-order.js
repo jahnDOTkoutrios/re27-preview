@@ -42,7 +42,19 @@
       close()
       update()
     }
-    button.addEventListener('click',()=>closePicker===close?close():open())
+    // Capture intent before a focus change or a scroll can dismiss the list
+    // between the press and the click. A second press must never reopen it.
+    let dismissOnClick=false
+    button.addEventListener('pointerdown',e=>{
+      if(e.button===0)dismissOnClick=closePicker===close
+    })
+    button.addEventListener('pointercancel',()=>{dismissOnClick=false})
+    button.addEventListener('click',e=>{
+      const dismiss=closePicker===close||(dismissOnClick&&e.detail>0)
+      dismissOnClick=false
+      if(dismiss)close()
+      else open()
+    })
     button.addEventListener('keydown',e=>{
       if(e.ctrlKey||e.metaKey)return
       const expanded=closePicker===close
