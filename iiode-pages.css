@@ -13,6 +13,7 @@
 .page-body ul{list-style:none}
 .page-body li+li{margin-top:4px}
 .page-body img{display:block;width:100%;height:auto}
+.page-body .studio-installation{aspect-ratio:16/9;object-fit:cover;object-position:50% 40%}
 .page-body .studio-pair,.page-body .studio-shades{
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--studio-gap);align-items:start
 }

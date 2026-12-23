@@ -376,6 +376,30 @@
     el.classList.remove('departing')
     previousPage=null
   }
+  // Keep one marker anchored to the selected title. Measure its painted
+  // position before moving it so a second selection can redirect the hop.
+  const studioDot=studio&&document.createElement('span')
+  if(studioDot){
+    studioDot.className='studio-dot'
+    studioDot.setAttribute('aria-hidden','true')
+  }
+  function markPage(link){
+    if(studioDot.parentElement===link)return
+    const from=studio.open&&!reduce.matches&&studioDot.parentElement&&studioDot.getBoundingClientRect()
+    for(const motion of studioDot.getAnimations())motion.cancel()
+    link.append(studioDot)
+    if(!from)return
+    const to=studioDot.getBoundingClientRect()
+    const dx=from.left-to.left,dy=from.top-to.top
+    const distance=Math.hypot(dx,dy)
+    const lift=Math.min(7,distance*.08)
+    const frames=Array.from({length:17},(_,i)=>{
+      const t=i/16,remaining=1-t*t*(3-2*t)
+      const y=dy*remaining-4*lift*t*(1-t)
+      return {transform:'translate('+dx*remaining+'px,'+y+'px)'}
+    })
+    studioDot.animate(frames,{duration:Math.min(360,220+distance*.42)})
+  }
   function switchPage(hash){
     clearPrevious()
     const next=q(hash),old=studio.querySelector('.page-body:not([hidden])')
@@ -385,6 +409,7 @@
       if(item===link)item.setAttribute('aria-current','page')
       else item.removeAttribute('aria-current')
     }
+    markPage(link)
     if(old===next)return
     const shift=studio.open&&!reduce.matches&&old
     const dir=shift&&studioLinks.findIndex(a=>a.hash==='#'+old.id)<studioLinks.indexOf(link)?1:-1

@@ -612,12 +612,10 @@ html{scrollbar-gutter:stable}
 }
 #studio nav a:is(:hover,:focus-visible,[aria-current]){opacity:1;color:white}
 #studio nav a:focus-visible{border-radius:12px;outline-offset:3px}
-#studio nav a:after{
-  content:"";position:absolute;bottom:0;left:50%;translate:-50% 0;
-  width:5px;height:5px;border-radius:50%;background:white;
-  scale:0;transition:scale .22s var(--ease)
+#studio nav .studio-dot{
+  position:absolute;bottom:0;left:50%;translate:-50% 0;pointer-events:none;
+  width:5px;height:5px;border-radius:50%;background:white
 }
-#studio nav a[aria-current]:after{scale:1;transition-delay:.06s}
 #studio .page-body{
   --studio-gap:clamp(16px,2.7vw,32px);
   align-self:center;min-width:0;font-size:var(--studio-text);
@@ -692,7 +690,7 @@ html{scrollbar-gutter:stable}
 @media(max-width:380px){
   #studio nav{display:grid;grid-template-columns:auto auto;gap:0 20px}
   #studio nav a{width:max-content}
-  #studio nav a:after{inset:50% auto auto -8px;translate:0 -50%;width:4px;height:4px}
+  #studio nav .studio-dot{width:4px;height:4px}
 }
 @media(max-height:470px) and (orientation:landscape){
   #studio .panel-bar{padding-block:6px}
@@ -703,7 +701,7 @@ html{scrollbar-gutter:stable}
   #studio #collaborations{padding-bottom:var(--space-y)}
 }
 @media(prefers-reduced-motion:reduce){
-  #studio :is(nav a,nav a:after,.studio-files a:after,.studio-email:after),.frame-tour #sections a{transition:none}
+  #studio :is(nav a,.studio-files a:after,.studio-email:after),.frame-tour #sections a{transition:none}
 }
 
 /* A quiet outer edge distinguishes the card from the black page.
