@@ -64,7 +64,8 @@
     const mobile=window.innerWidth<=860
     const available=height-(mobile&&!root.classList.contains('inspecting')?108:0)
     const pixels=available*(window.devicePixelRatio||1)*3.2
-    const size=pixels>(mobile?5120:4096)&&!(navigator.deviceMemory<=4)?8192:4096
+    // Chapters always shows the whole bulb, including while reading a label.
+    const size=!root.dataset?.overview&&pixels>(mobile?5120:4096)&&!(navigator.deviceMemory<=4)?8192:4096
     if(size<=requested)return
     requested=size
     const hi=new Image()
@@ -210,7 +211,16 @@
   }
   function fallback(){failed=true;mode(true);if(button)button.hidden=true}
   if(button)button.onclick=()=>mode(!bitmap.hidden)
-  bitmap.onerror=fallback
+  bitmap.onerror=()=>{
+    // If the large strip fails on the visible image, stay interactive on
+    // the standard frame. Only a failed base asset needs the SVG fallback.
+    if(bitmap.src.includes('/detail-')){
+      memory.delete(end)
+      bitmap.src=load(end).src
+      return
+    }
+    fallback()
+  }
   if(bitmap.complete&&!bitmap.naturalWidth&&bitmap.loading!=='lazy')fallback()
   for(const el of details)el.addEventListener('toggle',()=>{
     // A named details group emits both close and open on a part swap.

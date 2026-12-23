@@ -630,8 +630,7 @@
     }
     const a=e.target.closest('a[href^="#"]')
     if(!a)return
-    const sectionLink=split&&(sections.contains(a)||
-      (a.classList?.contains('tour-skip')&&document.body.classList.contains('frame-compact-campaign')))
+    const sectionLink=split&&sections.contains(a)
     if(sectionLink)dismissSections()
     if(panels.has(a.hash)){
       e.preventDefault()

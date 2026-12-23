@@ -9,20 +9,12 @@
   line-height:1.05;letter-spacing:0;text-align:center;text-wrap:balance;
 }
 .frame-compact-campaign .campaign-claim h2 span{display:block}
-/* The claim introduces the breakdown. Keep the mobile row for the skip link. */
+/* The claim introduces the breakdown. */
 .frame-compact-campaign #exploded .model-head h3{display:none}
 @media(prefers-reduced-motion:no-preference){
   .frame-compact-campaign .campaign-claim h2.entered{
     animation:heading-rise .85s var(--ease) backwards
   }
-}
-.frame-compact-campaign #exploded[data-return] .tour-skip{
-  clip-path:none;pointer-events:auto;position:absolute;inset:5.6% var(--pad) auto auto;z-index:3;
-  display:inline-flex;align-items:center;height:auto;min-height:var(--key);padding:0 14px;border-radius:99px;
-  color:#fff;background:var(--smoke);box-shadow:var(--lip);font-size:var(--controls);
-}
-@media(max-width:860px){
-  .frame-compact-campaign #exploded[data-return] .tour-skip{top:max(8px,env(safe-area-inset-top));min-height:40px}
 }
 .frame-compact-campaign footer#finale[data-directory]{
   padding:clamp(42px,5.5vw,94px) var(--pad) calc(var(--key) + var(--bottom) + 44px);
@@ -64,17 +56,20 @@
   .chapter-card img{aspect-ratio:4/3;border-radius:15px}
 }
 
-/* Film chapters: the entire chapter is one anchored, self-contained
-   film stage. The text remains legible even on pale or colour-changing shots. */
-.frame-compact-chapters.frame-tour:has(.coda) .chapter-module .film-track>.reel{padding:0}
+/* The selector and copy share a grid cell over the film. Text defines
+   the minimum stage height on a short screen or with larger text. */
+.frame-compact-chapters.frame-tour:has(.coda) .chapter-module .film-track>.reel{
+  display:grid;grid-template-columns:minmax(0,1fr);
+  height:auto;min-height:100vh;min-height:100lvh;padding:0
+}
 .frame-compact-chapters .chapter-module .reel::after{
   content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
   background:linear-gradient(180deg,#000b 0%,#0008 15%,transparent 45%,transparent 56%,#0009 81%,#000c 100%);
 }
 .frame-compact-chapters .module-copy{
-  position:absolute;inset:0;z-index:2;pointer-events:none;
+  grid-area:1/1;z-index:2;pointer-events:none;
   padding:max(30px,env(safe-area-inset-top)) var(--pad) calc(var(--bottom) + var(--key) + 22px);
-  display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;
+  display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:24px;
   text-shadow:0 1px 12px #0009;color:#fff;
 }
 .frame-compact-chapters .chapter-module .chapter-lead{
@@ -85,6 +80,9 @@
   margin:0;max-width:26ch;
   font-size:clamp(28px,3.4vw,58px);line-height:1.09;text-wrap:balance;
 }
+/* The whole heading already has an entrance. A second rise on the text
+   would move it into the supporting paragraph when space is tight. */
+.frame-compact-chapters .chapter-module .chapter-lead.entered h2{animation:none}
 .frame-compact-chapters .module-foot{
   max-width:min(46%,580px);
 }
@@ -95,8 +93,9 @@
   margin-top:16px;pointer-events:auto;white-space:nowrap;text-shadow:none
 }
 .frame-compact-chapters.frame-tour:has(.coda) .chapter-module .film-track>.reel .splice{
-  position:sticky;top:max(24px,env(safe-area-inset-top));right:auto;
-  bottom:auto;left:auto;margin:0 var(--pad) 0 auto;translate:none;z-index:3;
+  --selector-top:max(24px,env(safe-area-inset-top));
+  grid-area:1/1;align-self:start;position:sticky;top:var(--selector-top);right:auto;
+  bottom:auto;left:auto;margin:var(--selector-top) var(--pad) 16px auto;translate:none;z-index:3;
 }
 @media(max-width:860px) and (orientation:portrait){
   .frame-compact-chapters .chapter-module .reel::after{
@@ -106,7 +105,7 @@
     --selector-end:calc(max(16px,env(safe-area-inset-top)) + 34px);
     padding-top:calc(var(--selector-end) + 15px)
   }
-  .frame-compact-chapters .module-copy:not(:focus-within){
+  .frame-compact-chapters .module-copy:not(:has(:focus-visible)){
     --cut:calc(var(--selector-end) + var(--film-exit,0px));
     --fade:linear-gradient(transparent var(--cut),#000 calc(var(--cut) + 13px));
     -webkit-mask-image:var(--fade);mask-image:var(--fade)
@@ -117,15 +116,59 @@
   .frame-compact-chapters .chapter-module h2{font-size:clamp(25px,7.1vw,36px);max-width:24ch}
   .frame-compact-chapters .module-foot p{font-size:clamp(16px,4.3vw,20px);max-width:35ch}
   .frame-compact-chapters.frame-tour:has(.coda) .chapter-module .film-track>.reel .splice{
-    top:max(16px,env(safe-area-inset-top));margin-inline:auto
+    --selector-top:max(16px,env(safe-area-inset-top));margin-inline:auto
   }
 }
 @media(max-height:470px) and (orientation:landscape){
   .frame-compact-chapters .chapter-module h2{font-size:24px}
-  .frame-compact-chapters .module-copy{padding-top:16px;padding-bottom:16px}
+  .frame-compact-chapters .module-copy{padding-top:16px}
   .frame-compact-chapters .module-foot{max-width:40%}
   .frame-compact-chapters .module-foot p{font-size:15px}
   .frame-compact-chapters .module-foot .learn{margin-top:8px}
+}
+
+/* Chapters keeps all six parts in view. After 135svh of opening and
+   a 72svh pause, leave 198svh for reassembly and the light to come on. */
+html .frame-ten.frame-tour #exploded.assembly.guided[data-overview]{
+  --rejoin:207svh;height:505svh
+}
+/* The exploded artwork fills the centre quarter of its square render.
+   Anchor the letters to that crop so they follow the model on resize. */
+#exploded[data-overview] .part-labels{
+  position:absolute;z-index:2;inset-block:0;left:calc(62.5% + clamp(26px,2.25vw,44px));
+  width:40px;translate:-50% 0;pointer-events:none;visibility:hidden;opacity:0
+}
+#exploded[data-overview].overview-open .part-labels{visibility:visible;opacity:1}
+#exploded[data-overview].overview-open .part-label{pointer-events:auto}
+#exploded[data-overview] .part-label{
+  position:absolute;top:var(--center);left:0;translate:0 -50%;isolation:isolate;
+  display:grid;place-items:center;width:40px;height:40px;touch-action:manipulation;
+  border-radius:50%;font-size:clamp(12px,.79vw,14px);line-height:1;color:#fff
+}
+#exploded[data-overview] .part-label::before{
+  content:"";position:absolute;inset:6px;z-index:-1;border-radius:inherit;
+  background:var(--smoke);box-shadow:inset 0 0 0 1px #ffffff30
+}
+#exploded[data-overview] .part-label:focus-visible{outline-offset:-3px}
+@media(hover:hover){
+  #exploded[data-overview] .part-label:hover::before{background-color:#ffffff25}
+}
+#exploded[data-overview] .part-label[aria-pressed=true]::before{
+  background-color:#ffffff36;box-shadow:inset 0 0 0 1px #ffffff83
+}
+@media(prefers-reduced-motion:no-preference){
+  #exploded[data-overview].overview-open .part-labels{transition:opacity .22s var(--ease)}
+  #exploded[data-overview] .part-label::before{transition:background-color .2s,box-shadow .2s}
+}
+/* Spread the two neighbouring boards about their midpoint only when
+   their 40px buttons would intersect on a short render. */
+#exploded[data-overview] .part-label:nth-child(2){top:min(var(--center),calc(37.27% - 20px))}
+#exploded[data-overview] .part-label:nth-child(3){top:max(var(--center),calc(37.27% + 20px))}
+#exploded[data-overview] .part-label:nth-child(4){top:max(var(--center),calc(37.27% + 60px))}
+@media(max-width:860px){
+  /* Preserve the reserved caption row above the complete, unmasked model. */
+  .frame-compact-chapters #exploded[data-overview].inspecting .model::before{content:none}
+  .frame-compact-chapters #exploded[data-overview].inspecting .viewport{clip-path:none}
 }
 
 /* Technical sheets: the former separate drawing section lives inside
@@ -180,30 +223,32 @@
 /* Keep the three photographs on one rail. The existing dock and
    each edition link open the same order sheet. */
 .frame-tour .editions #versions{
-  --gutter:clamp(20px,3.75vw,92px);
-  gap:clamp(12px,1.11vw,24px);
+  --gutter:0px;
+  width:clamp(min(90%,780px),80vw,1200px);margin-inline:auto;gap:16px;
   padding-block:clamp(32px,4vw,76px) clamp(28px,4vw,72px)
 }
 .frame-tour .editions #versions img{aspect-ratio:4/5;border-radius:clamp(15px,1.25vw,26px)}
-.frame-tour .editions #versions span{margin-top:12px;line-height:1.15}
+.frame-tour .editions #versions span{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-top:10px;gap:12px;line-height:1.15
+}
+/* A visual cue on the link, keeping a single hit area and accessible name. */
+.frame-tour .editions #versions span::after{
+  content:"";flex:none;width:36px;height:36px;border-radius:50%;
+  background:var(--plus),var(--smoke);box-shadow:var(--lip)
+}
 .frame-tour #exploded[data-return].guided ~ .editions{margin-bottom:0}
 .frame-tour #exploded[data-return].guided ~ .editions ~ #specifications{margin-bottom:var(--depart,0px)}
 @media(max-width:700px){
-  .frame-tour .editions #versions a{flex-basis:75vw}
+  .frame-tour .editions #versions{--gutter:var(--pad);width:auto;gap:12px}
+  .frame-tour .editions #versions a{flex-basis:clamp(212px,66.667vw,328px)}
 }
 @media(hover:hover){
   .frame-tour .editions #versions a:hover{opacity:1}
-  .frame-tour .editions #versions a:hover img{filter:brightness(1.08)}
+  .frame-tour .editions #versions a:hover img{filter:brightness(1.05)}
+  .frame-tour .editions #versions a:hover span::after{background-color:#fff2;box-shadow:var(--lip),0 0 14px #fff2}
 }
 @media(prefers-reduced-motion:no-preference){
   .frame-tour .editions #versions img{transition:filter .24s var(--ease)}
-}
-
-/* Keep the call to action with its supporting line as the film enters.
-   A gap below the heading and the reel bounds limit its travel. */
-@media(min-height:590px) and (prefers-reduced-motion:no-preference){
-  .frame-compact-chapters .module-foot{
-    position:sticky;bottom:calc(var(--bottom) + var(--key) + 22px);
-    margin-top:min(18svh,135px)
-  }
+  .frame-tour .editions #versions span::after{transition:background-color .24s,box-shadow .24s}
 }

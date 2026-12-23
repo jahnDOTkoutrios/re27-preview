@@ -352,7 +352,7 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 /* IV moves the index to the fixed navigation on desktop. */
 .frame-tour #exploded[data-return] .tour-index,
 .frame-tour .dock .tour-index{display:none}
-.frame-tour:not(.frame-compact-campaign) #exploded[data-return] .tour-skip:not(:focus-visible){
+.frame-tour #exploded[data-return] .tour-skip:not(:focus-visible){
   clip-path:inset(50%);pointer-events:none
 }
 @media(max-width:860px){
@@ -657,16 +657,7 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   }
 }
 
-/* One arrival per reel in VI. The narrow target aligns its top even
-   with scroll-padding for the dock. Once aligned, release it until the
-   film has moved clear, so the next small gesture scrolls straight out. */
-.frame-six .film-track{position:relative}
+/* Vertical scrolling never selects or pins a VI clip. Its indicator
+   remains sticky inside the reel, independent of the Inside stops. */
 .frame-six .film-track::after{content:none}
 .frame-six .film-track>.reel{position:relative;top:auto}
-@media screen and (prefers-reduced-motion:no-preference){
-  html:has(>body.frame-six:not(.section-trip) .film-track){scroll-snap-type:y proximity}
-  .frame-six .film-track:not(.released)::before{
-    content:"";position:absolute;inset:0 0 auto;height:1px;pointer-events:none;
-    scroll-snap-align:start;scroll-snap-stop:always
-  }
-}

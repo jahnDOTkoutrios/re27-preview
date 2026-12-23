@@ -3,7 +3,7 @@
 (() => {
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
   let save=!!navigator.connection?.saveData
-  const singleLanding=document.body.classList.contains('frame-six')
+  const freeFilms=document.body.classList.contains('frame-six')
   const finale=document.querySelector('#finale')
   const footer=finale&&document.querySelector('main footer')
   const footerLinks=footer&&footer!==finale?footer:null
@@ -127,9 +127,6 @@
   }
   function position(r,height=r.node.getBoundingClientRect().height){
     const rect=r.track.getBoundingClientRect()
-    // VI never maps vertical movement to clips, even if the browser rounds
-    // the two measured heights differently during a toolbar resize.
-    if(singleLanding)return {travel:0,interval:0,offset:-rect.top,pinned:false}
     const travel=reduce.matches?0:rect.height-height
     const style=getComputedStyle(r.node)
     const offset=(parseFloat(style.top)||0)-rect.top
@@ -141,7 +138,7 @@
   function choose(r,i){
     const count=r.shots.length
     i=(i+count)%count
-    if(r.track){
+    if(r.track&&!freeFilms){
       const {travel,interval,offset,pinned}=position(r)
       // Only realign while the film itself will stay still on screen.
       r.manual=travel>0&&!pinned
@@ -155,16 +152,6 @@
   }
   function follow(r,height){
     const {travel,interval,offset,pinned}=position(r,height)
-    // The portrait heading passes under a sticky 34px selector on exit.
-    if(r.track.parentElement?.classList.contains('chapter-module')){
-      r.node.style.setProperty('--film-exit',Math.max(0,offset)+'px')
-    }
-    // Drop the native snap target at alignment. Keep it disabled while
-    // leaving, including a little recoil at the end of a trackpad gesture.
-    if(singleLanding&&!reduce.matches){
-      if(Math.abs(offset)<=1)r.track.classList.add('released')
-      else if(Math.abs(offset)>height*.55)r.track.classList.remove('released')
-    }
     if(pinned||travel<=0)r.manual=false
     if(travel>0&&!r.manual){
       // Keep a small margin so a touchpad settling on a boundary won't replay a cut.
@@ -244,7 +231,12 @@
       const amount=Math.min(innerHeight,bottom,clip?.bottom??innerHeight)-Math.max(0,top,clip?.top??0)
       if(finale){
         if(amount>0){
-          if(r.track)follow(r,height)
+          // VI scrolls with the page. Only the portrait text mask follows
+          // the film edge, keeping the copy clear of its sticky selector.
+          if(r.track&&!freeFilms)follow(r,height)
+          else if(r.track?.parentElement?.classList.contains('chapter-module')){
+            r.node.style.setProperty('--film-exit',Math.max(0,-top)+'px')
+          }
           visible.add(r)
         }
       }else if(amount>best&&amount>Math.min(height,innerHeight)*.18){best=amount;lead=r}
@@ -253,10 +245,7 @@
     for(const r of reels){
       r.node.classList.toggle('featured',visible.has(r))
       if(!visible.has(r)||hidden||document.hidden||reduce.matches)finish(r)
-      if(!visible.has(r)){
-        if(!panel&&r.track?.classList.contains('released'))r.track.classList.remove('released')
-        play(r,null)
-      }
+      if(!visible.has(r))play(r,null)
     }
     for(const r of visible){
       const video=r.videos[r.i]

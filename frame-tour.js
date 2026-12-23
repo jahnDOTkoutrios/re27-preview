@@ -15,6 +15,19 @@
   const spacing=.11
   const stopsAt=centers.map((_,i)=>.325+i*spacing)
   const relight=!!root.dataset?.return
+  const optional=!!root.dataset?.overview
+  const labels=optional&&find('.part-labels')
+  const markers=optional?all('.part-label'):[]
+  if(labels){
+    model.append(labels)
+    labels.hidden=false
+    labels.inert=true
+    markers.forEach((b,i)=>{
+      b.style.setProperty('--center',centers[i]*100+'%')
+      b.addEventListener('pointerdown',e=>e.stopPropagation())
+      b.addEventListener('click',()=>stops[i].click())
+    })
+  }
   const rejoin=relight&&find('#reassemble')
   const duration=relight?1.38:1
   const end=Number(slider.max)
@@ -71,7 +84,7 @@
   // Move the live controls once so clicks, keyboard input and the drawings
   // all refer to the same selection, including when a phone rotates.
   const dock=relight&&document.querySelector('.dock')
-  const keysFit=matchMedia(document.body.classList.contains('frame-five')
+  const keysFit=matchMedia(optional||document.body.classList.contains('frame-five')
     ? '(min-width:320px) and (min-height:568px)'
     : '(min-width:861px) and (min-height:568px)')
   const actions=dock?[...dock.children]:[]
@@ -136,6 +149,7 @@
     if(active>=0||!dock)index.style.setProperty('--stop',Math.max(0,active))
     index.classList.toggle('selected',active>=0)
     stops.forEach((el,i)=>el.setAttribute('aria-pressed',String(active===i)))
+    markers.forEach((el,i)=>el.setAttribute('aria-pressed',String(active===i)))
   }
   // The seven islands are separated by fully transparent rows in Cycles
   // pose 032. Use the decoded strip for all of them, including the screws.
@@ -256,6 +270,12 @@
     // distance between stops, using the same centres for clicks and scroll.
     const turn=rejoin&&rejoin.offsetTop
     const unit=turn?(travel-turn)/(duration-returnAt):travel/duration
+    if(optional){
+      // Use the last third of the opening for the full exploded view.
+      const distance=clamp(-top/travel)*travel
+      const t=distance<turn ? .24*distance/(turn*.65) : returnAt+(distance-turn)/unit
+      return {top,bottom,t,unit,turn}
+    }
     const start=stopsAt[0]*unit
     const step=turn?(turn-start)/stopsAt.length:spacing*unit
     const first=turn?start+step/2:start
@@ -267,12 +287,73 @@
     }
     return {top,bottom,t,unit,first,step}
   }
+  // Chapters offers opt-in labels instead of six scroll-controlled close-ups.
+  // Listen only while a description is open. Consume the dismissing gesture
+  // and its momentum, then give subsequent scrolling back to the browser.
+  let dismissal=null
+  function watchDismissal(){
+    dismissal?.abort()
+    const owner=dismissal=new AbortController()
+    const opts={signal:owner.signal,passive:false}
+    let tail
+    const finish=()=>{clearTimeout(tail);owner.abort();if(dismissal===owner)dismissal=null}
+    function close(e){
+      if(e.cancelable)e.preventDefault()
+      if(active<0)return
+      select(-1)
+      // Skip the unused part of the stationary view. The diagram stays
+      // still, and the next downward gesture starts closing it immediately.
+      if(e.key==='Escape'||photo.hidden)return
+      const {unit,top,turn,t}=measure()
+      if(unit&&t>=.24&&t<=returnAt&&-top<turn-1){
+        scrollTo({top:scrollY+top+turn-1,behavior:'instant'})
+      }
+    }
+    addEventListener('wheel',e=>{
+      if(e.ctrlKey||e.metaKey||!e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY))return
+      close(e)
+      clearTimeout(tail)
+      tail=setTimeout(finish,125)
+    },opts)
+    addEventListener('touchmove',e=>{
+      if(e.touches.length!==1)return
+      close(e)
+      addEventListener('touchend',finish,{signal:owner.signal,once:true})
+      addEventListener('touchcancel',finish,{signal:owner.signal,once:true})
+    },opts)
+    addEventListener('keydown',e=>{
+      if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey)return
+      if(['PageUp','PageDown','ArrowDown','ArrowUp','Escape'].includes(e.key)||
+          (e.key===' '&&!e.target.closest('button'))){close(e);finish()}
+    },opts)
+    addEventListener('pagehide',finish,{signal:owner.signal})
+    owner.signal.addEventListener('abort',()=>clearTimeout(tail))
+  }
+  function overviewState(open){
+    root.classList.toggle('overview-open',open)
+    if(labels)labels.inert=!open
+    partsMode(keysFit.matches&&open)
+    if(!open&&active>=0){dismissal?.abort();select(-1)}
+  }
   function read(){
     scheduled=0
     const {top,bottom,t,unit}=measure()
     // During the eased handoff the bench travels beyond the end of the tour.
     visible=top<innerHeight&&(bottom>0||(relight&&guided&&bench.getBoundingClientRect().bottom>0))
     document.body.classList.toggle('in-tour',top<innerHeight*.48&&bottom>innerHeight*.55)
+    if(optional){
+      const here=visible&&top<innerHeight*.18&&bottom>innerHeight*.64
+      const open=!unit||photo.hidden||t>=.24&&t<=returnAt
+      overviewState(here&&open)
+      if(!visible)return
+      if(!unit||photo.hidden){
+        if(!photo.hidden)scrub(end)
+        return
+      }
+      if(t>returnAt)scrub(Math.round(end*(1-smooth(progress(t)))),true,smooth((t-1.25)/.078))
+      else scrub(Math.round(end*smooth(t/.24)))
+      return
+    }
     // Return the main navigation as the final component stops being inspected.
     // Hysteresis on entry prevents a small trackpad reversal from swapping
     // the actions away again during reassembly.
@@ -321,6 +402,7 @@
   function takeOver(){
     if(internal)return
     if(exposure)model.classList.remove('depth')
+    if(optional){overviewState(false);return}
     manual=scrollY
     if(relight)model.style.setProperty('--power',0)
     if(target.z!==1||target.part!==-1)move(overview,true)
@@ -330,7 +412,18 @@
   model.addEventListener('assemblydrag',takeOver)
   stops.forEach((button,i)=>{
     function visit(reset){
-      const {top,unit,first,step}=measure()
+      const {top,unit,first,step,turn,t}=measure()
+      if(optional){
+        // Opening a description leaves the diagram at its original scale.
+        if(unit&&(t<.24||t>returnAt))scrollTo({top:scrollY+top+turn*.83,behavior:'instant'})
+        else if(!unit&&Math.abs(top)>100)bench.scrollIntoView({behavior:'instant',block:'start'})
+        if(!photo.hidden)scrub(end)
+        overviewState(true)
+        select(reset?-1:i)
+        if(reset)dismissal?.abort()
+        else watchDismissal()
+        return
+      }
       // Go directly to the chosen stop instead of flashing through five captions.
       if(unit)scrollTo({top:scrollY+top+(reset ? .25*unit : first+i*step),behavior:'instant'})
       else if(top>100||top< -100)bench.scrollIntoView({behavior:'instant',block:'start'})
@@ -345,6 +438,7 @@
     button.addEventListener('click',()=>visit(active===i))
     button.addEventListener('locatepart',()=>visit(false))
     button.addEventListener('keydown',e=>{
+      if(optional&&(e.key==='ArrowUp'||e.key==='ArrowDown'))return
       const dir={ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1}[e.key]
       if(!dir)return
       e.preventDefault()
@@ -363,7 +457,10 @@
   addEventListener('pageshow',resize)
   // Dialog focus restoration and Safari's chrome can change the visible
   // bench without a scroll event. Reconcile the dock when returning.
-  if(dock)document.addEventListener('reviewchange',e=>{if(!e.detail.open)queue()})
+  if(dock)document.addEventListener('reviewchange',e=>{
+    if(!e.detail.open)queue()
+    else if(optional){dismissal?.abort();select(-1)}
+  })
   reduce.addEventListener('change',resize)
   resize()
 })()
