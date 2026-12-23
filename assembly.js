@@ -17,10 +17,16 @@
   // Keep the live buttons before the tour moves them into the dock.
   const parts=root.dataset?.overview?[...root.querySelectorAll('[data-focus]')]:[]
   const continuous=!!root.dataset?.overview&&!navigator.connection?.saveData
+  const poster=root.querySelector('.assembly-poster')
+  if(poster){
+    const ready=()=>{if(bitmap.naturalWidth)poster.hidden=true}
+    if(bitmap.complete)ready()
+    bitmap.addEventListener('load',ready)
+  }
   const filename=i=>(Number.isInteger(i)?'':'half-')+String(Math.floor(i)).padStart(3,'0')+'.webp'+suffix
   const sample=n=>Math.round(n*2)/2
   const closing=i=>relight&&!!slider.dataset.returning&&i<5
-  const source=i=>closing(i)&&seated.has(i)?seated.get(i):load(i)
+  const source=(i,priority)=>closing(i)&&seated.has(i)?seated.get(i):load(i,priority)
   const seated=new Map()
   let preparing=false
   function prepareReturn(){
@@ -59,10 +65,15 @@
       else bitmap.src=image.src
     }
   }
-  function load(i){
-    if(memory.has(i))return memory.get(i)
+  function load(i,priority='auto'){
+    if(memory.has(i)){
+      const image=memory.get(i)
+      if(!image.complete&&priority==='high')image.fetchPriority='high'
+      return image
+    }
     const image=new Image()
     if(continuous)image.decoding='sync'
+    image.fetchPriority=priority
     memory.set(i,image)
     image.onload=()=>arrived(i,image)
     image.onerror=()=>{if(memory.get(i)===image&&(i===end||i===0))fallback()}
@@ -100,15 +111,44 @@
     hi.src=base+'detail-'+size+'.webp'+suffix
   }
   if(root.dataset?.overview)model.addEventListener('assemblyinspect',()=>detail(true))
+  // Reserve bandwidth for the visible pose and video. Get coverage across
+  // the entire stroke first, then fill the gaps down to half frames.
+  function warmSequence(){
+    const queue=[]
+    for(let step=8;step>=.5;step/=2){
+      for(let i=step;i<end;i+=2*step)queue.push(i)
+    }
+    function next(){
+      while(queue.length&&!failed){
+        const i=queue.shift()
+        if(memory.has(i))continue
+        const image=load(i,'low')
+        if(image.complete)continue
+        image.addEventListener('load',next,{once:true})
+        image.addEventListener('error',next,{once:true})
+        return
+      }
+      if(!failed){
+        detail()
+        if(matchMedia('(any-hover:hover) and (any-pointer:fine)').matches)requestLight()
+      }
+    }
+    for(let slot=0;slot<4;slot++)next()
+  }
   function preload(){
     if(warm||failed)return
     warm=true
-    if(continuous)bitmap.loading='eager'
+    if(continuous&&!reduce.matches){
+      bitmap.fetchPriority='high'
+      bitmap.loading='eager'
+      for(const i of [0,end,16])load(i)
+      warmSequence()
+      return
+    }
     for(const i of [end,0,16])load(i)
     if(navigator.connection?.saveData)return
     detail()
     for(let n=1;n<end;n++)load(n)
-    if(continuous&&!reduce.matches)for(let n=.5;n<end;n++)load(n)
     if(parts.length&&matchMedia('(any-hover:hover) and (any-pointer:fine)').matches)requestLight()
   }
   function mark(){
@@ -345,12 +385,13 @@
   function drawPose(n){
     handoff=null
     const pose=sample(n)
-    prepareAhead(pose)
     // Keep the dark return dark even when a new midpoint is still loading.
     // The original integer frames also cover missing midpoint requests.
     let frame=pose
     if(closing(frame)&&!seated.has(frame)&&seated.has(value))frame=value
-    let img=source(frame)
+    // A fast jump may bypass the prefetch window entirely.
+    let img=source(frame,'high')
+    prepareAhead(pose)
     if(!img.complete||!img.naturalWidth){
       frame=value
       img=source(frame)
@@ -396,6 +437,7 @@
     paintedImage=img
     painted=frame
     if(canvas.hidden)canvas.hidden=false
+    if(poster&&!poster.hidden)poster.hidden=true
     if(previewed)paintLight()
     if(bitmap.style.opacity!=='0')bitmap.style.opacity='0'
     return true
@@ -537,7 +579,12 @@
     if(!flat)render(details.some(d=>d.open)?end:value)
     mark()
   }
-  function fallback(){failed=true;mode(true);if(button)button.hidden=true}
+  function fallback(){
+    failed=true
+    if(poster)poster.hidden=true
+    mode(true)
+    if(button)button.hidden=true
+  }
   if(button)button.onclick=()=>mode(!bitmap.hidden)
   bitmap.onerror=()=>{
     // If the large strip fails on the visible image, stay interactive on
@@ -654,6 +701,6 @@
   }
   const near=new IntersectionObserver(entries=>{
     if(entries.some(e=>e.isIntersecting)){if(!reduce.matches)preload();near.disconnect()}
-  },{rootMargin:relight?'100% 0px':'450px'})
+  },{rootMargin:continuous?'180% 0px':relight?'100% 0px':'450px'})
   near.observe(root)
 })()
