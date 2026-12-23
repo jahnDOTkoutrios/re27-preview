@@ -78,14 +78,20 @@
     const fade=dialog.animate([{opacity:1},{opacity:0}],{duration:240,easing:'ease-out'})
     fade.onfinish=()=>dialog.close()
   }
+  function open(index){
+    paused=closing=false
+    dialog.showModal()
+    select(index)
+    notify(true)
+  }
   for(const button of document.querySelectorAll('.spec-figures [data-inspect]')){
-    button.onclick=()=>{
-      paused=false
-      closing=false
-      dialog.showModal()
-      select(Number(button.dataset.inspect))
-      notify(true)
-    }
+    button.onclick=()=>open(Number(button.dataset.inspect))
+  }
+  // Read the visible caption at activation, even if the drawing advanced
+  // while the pointer was resting on the study.
+  for(const button of document.querySelectorAll('.open-plate')){
+    const labels=[...button.closest('.study').querySelectorAll('.plate-key>div')]
+    button.onclick=()=>open(labels.findIndex(el=>el.getAttribute('aria-hidden')==='false'))
   }
   for(const button of dialog.querySelectorAll('[data-step]'))button.onclick=()=>step(Number(button.dataset.step))
   tabs.forEach((tab,i)=>tab.onclick=()=>{

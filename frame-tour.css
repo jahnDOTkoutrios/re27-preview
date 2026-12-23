@@ -219,8 +219,8 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-return]{height:calc(10
      reach transparency inside the box, including above the lens. */
   content:"";position:absolute;inset:-15% 0 15%;pointer-events:none;opacity:var(--power,0);
   background:
-    radial-gradient(ellipse 29% 6% at 50% 29%,#fff3da86,transparent),
-    radial-gradient(ellipse 43% 29% at 50% 33%,#ffe8c447 23%,#ffdea61f 48%,transparent 94%);
+    radial-gradient(ellipse 34% 13% at 50% 29%,#fff5df57 35%,#ffe9c51a 74%,transparent),
+    radial-gradient(ellipse 46% 29% at 50% 32%,#ffe9c53b 22%,#ffdda818 52%,transparent 98%);
   transform-origin:50% 32%;scale:calc(.82 + var(--power,0)*.18)
 }
 .frame-tour #exploded .render:has(.wire-art):before{
@@ -419,8 +419,8 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 /* In IV the progress indicator belongs to its own film. Clip preserves
    the page as the nearest scroll container for sticky positioning. */
 .frame-tour:has(.coda) .chapter>.reel{
-  --inset:max(16px,env(safe-area-inset-top));
-  overflow:clip;padding-block:var(--inset) 16px
+  --inset:calc(max(16px,env(safe-area-inset-top)) + 6px);
+  overflow:clip;padding-block:var(--inset) 22px
 }
 .frame-tour:has(.coda) .chapter>.reel .splice{
   display:flex;position:sticky;top:var(--inset);bottom:auto;left:auto;
@@ -458,6 +458,26 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   .frame-tour .reel .splice.entered button:nth-child(3) i{animation-delay:.22s}
   @keyframes reel-arrival{from{opacity:0;transform:translateY(10px) scale(.9)}to{opacity:1;transform:none}}
   @keyframes reel-mark{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  /* IV opens from a small disc. Leave the sticky box, glass sample and
+     button positions fixed while the marks separate above the film. */
+  .frame-tour .reel .splice[data-glass].entered{
+    animation:reel-open .68s cubic-bezier(.3,.76,.18,1) backwards
+  }
+  .frame-tour .reel .splice[data-glass].entered button i{
+    animation:reel-spread .54s .13s var(--ease) backwards
+  }
+  .frame-tour .splice[data-glass] button:first-of-type{--from-x:32px}
+  .frame-tour .splice[data-glass] button:last-of-type{--from-x:-32px}
+  .frame-tour .reel .splice[data-glass].entered button:nth-child(2) i{animation-delay:.08s}
+  @keyframes reel-open{
+    from{opacity:0;clip-path:inset(10px calc(50% - 7px) round 99px)}
+    34%{opacity:1}
+    to{clip-path:inset(-5px round 99px)}
+  }
+  @keyframes reel-spread{
+    from{opacity:0;transform:translateX(var(--from-x,0px)) scale(.48)}
+    to{opacity:1;transform:none}
+  }
 }
 @media(prefers-reduced-transparency:reduce){
   .frame-tour .dock .reserve{background:#fff;color:#000;text-shadow:none}
@@ -525,12 +545,29 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 @media(prefers-reduced-motion:reduce){
   #inspection.drawing-gallery[open]{animation:none}
 }
-/* The fade stays on the leading edge as the flower rises behind it. */
-.frame-tour #finale .reel::after{
-  content:"";position:absolute;inset:0 0 auto;z-index:1;pointer-events:none;
-  height:min(16svh,16%);
-  background:linear-gradient(#000,#000d 18%,#0005 53%,#0001 80%,transparent)
+/* Soften just the seam with the footer, clear of the pendant itself. */
+.frame-tour #finale{position:relative}
+.frame-tour #finale::after{
+  content:"";position:absolute;inset:-2px 0 auto;z-index:3;pointer-events:none;
+  height:min(9svh,9%);
+  background:linear-gradient(#000 3px,#000e 20%,#0007 52%,#0002 76%,transparent)
 }
 @media screen and (prefers-reduced-motion:no-preference){
   .frame-tour #exploded[data-return].guided ~ #finale .shot{translate:0 var(--flower-y,0px)}
+  /* The lamp snaps on first. Let the spill reach the petals and the
+     pedestal as the short highlight in the glass falls away. The 16:9
+     shot is cropped around 47.5%, with the emitter at 48.8% by 17%. */
+  .frame-tour #finale .shot{
+    --source:calc(47.5% + max(1.3vw,2.31svh)) 17%;
+    transition:opacity 105ms cubic-bezier(.24,0,.12,1),filter 110ms ease-out
+  }
+  .frame-tour #finale .shot::after{
+    content:"";position:absolute;inset:0;pointer-events:none;opacity:0;
+    background:
+      radial-gradient(ellipse max(6.75vw,12svh) 11% at var(--source),#fff8df40 20%,transparent),
+      radial-gradient(ellipse max(13.5vw,24svh) 25% at var(--source),transparent 14%,#000b 46%,#000f 86%,#000);
+    transition:opacity .48s cubic-bezier(.22,.73,.2,1) 55ms
+  }
+  .frame-tour #finale.unlit .shot{opacity:.105;filter:brightness(.62) contrast(4) grayscale(1);transition:none}
+  .frame-tour #finale.unlit .shot::after{opacity:1;transition:none}
 }

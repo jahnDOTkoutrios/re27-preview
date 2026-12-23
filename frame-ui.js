@@ -130,7 +130,7 @@
   function unfold(opening){
     const panel=menu.querySelector('.menu-inner')
     const box=panel.getBoundingClientRect()
-    const keys=[...dock.querySelectorAll(':scope > [data-glass]')].map(el=>el.getBoundingClientRect())
+    const keys=[...dock.querySelectorAll(':scope > :not(.tour-index)')].map(el=>el.getBoundingClientRect())
     const items=[...panel.querySelectorAll('a,.dismiss')]
     const poses=items.map(el=>{
       const x=el.offsetLeft+el.offsetWidth/2, y=el.offsetTop+el.offsetHeight/2

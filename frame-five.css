@@ -1,0 +1,101 @@
+/* Full Frame V. The opening is a detail of the same flower as the last shot. */
+.frame-five{
+  --pad:clamp(20px,3.45vw,88px);
+  --display:clamp(36px,4.95vw,100px);
+  --copy:clamp(20px,1.75vw,35px);
+  --measure:clamp(68px,10vw,200px)
+}
+.frame-five .cover h1{
+  align-self:start;margin-top:max(calc(var(--pad) - .18em),env(safe-area-inset-top));
+  font-size:clamp(48px,7.1vw,152px);line-height:1
+}
+.frame-five .cover .reel:after{content:none}
+.frame-five .cover .loupe{
+  position:absolute;z-index:2;isolation:isolate;pointer-events:none;
+  width:clamp(132px,min(36svh,46vw),420px);aspect-ratio:1;
+  border-radius:50%;left:0;top:0;translate:-50% -50%
+}
+.frame-five .cover .loupe.has-film-glass{
+  box-shadow:0 10px 40px #0002,inset 0 .65px 1px #fff3
+}
+.frame-five .chapter-lead{
+  grid-template-columns:25% 75%;align-items:baseline;
+  padding-block:var(--measure) calc(.8 * var(--measure))
+}
+.frame-five .chapter h2{
+  font-size:var(--display);max-width:23ch;line-height:1.06;text-wrap:balance
+}
+.frame-five .chapter .folio{
+  display:flex;gap:1.1em;align-items:baseline;font-size:var(--controls);padding:0
+}
+.frame-five .folio span{font-variant-numeric:tabular-nums;color:#fffa}
+.frame-five .chapter>.reel{clip-path:inset(0 var(--matte,0px))}
+.frame-five .chapter .caption{column-gap:7vw;padding-block:calc(.65 * var(--measure)) calc(.62 * var(--measure))}
+.frame-five .caption-copy>p{max-width:29ch;line-height:1.24}
+.frame-five .chapter .caption-copy .reel{margin-top:clamp(42px,6vw,110px)}
+.frame-five .caption .study{position:relative}
+.frame-five .caption .plate-art{height:clamp(240px,27vw,530px)}
+.frame-five .plate-key{width:100%;display:grid;margin-top:18px}
+.frame-five .plate-key>div{
+  display:grid;grid-template-columns:36% 1fr;gap:6%;align-items:baseline;
+  font-size:var(--controls);line-height:1.32;text-wrap:pretty
+}
+.frame-five .plate-key p{color:#fffb}
+.frame-five .open-plate{
+  position:absolute;inset:0;width:100%;height:100%;display:block;color:#fff;
+  border-radius:0;touch-action:manipulation
+}
+.frame-five .open-plate:after,.frame-five #versions span:after{
+  content:"";display:block;border-radius:100%;width:42px;height:42px;flex:none;
+  background:var(--plus),var(--smoke);box-shadow:var(--lip)
+}
+.frame-five .open-plate:after{position:absolute;right:14px;top:14px}
+.frame-five #versions{--gutter:var(--pad);gap:clamp(8px,1.28vw,26px)}
+.frame-five #versions span{
+  display:flex;align-items:center;justify-content:space-between;gap:.5em;
+  margin-top:14px;font-size:clamp(19px,1.54vw,34px)
+}
+.frame-five #versions img{aspect-ratio:4/5}
+.frame-five footer{grid-template-columns:50% 25% 25%}
+.frame-five .signature{font-size:var(--display);line-height:.92}
+@media(hover:hover){
+  .frame-five .cover:has(.has-film-glass){cursor:crosshair}
+  .frame-five .open-plate:hover:after,.frame-five #versions a:hover span:after{
+    background:var(--plus),white;color:black
+  }
+}
+@media(prefers-reduced-motion:no-preference){
+  .frame-five .open-plate:after,.frame-five #versions span:after{transition:rotate .55s var(--ease)}
+  .frame-five .open-plate:hover:after,.frame-five #versions a:hover span:after{rotate:90deg}
+  .frame-five .loupe.has-film-glass{animation:focus-in .85s var(--ease) backwards}
+  @keyframes focus-in{from{opacity:.01;clip-path:circle(10%)}to{clip-path:circle(51%)}}
+  .frame-five .cover .reel{translate:0 var(--drift,0px)}
+  .frame-five .chapter-lead.entered h2{animation:resolve .92s var(--ease) backwards}
+  @keyframes resolve{from{opacity:0;translate:0 .38em;clip-path:inset(0 0 80%)}to{clip-path:inset(-.15em)}}
+}
+@media(prefers-reduced-motion:reduce),(prefers-reduced-transparency:reduce){
+  .frame-five .loupe{display:none}
+}
+@media(min-width:861px){
+  .frame-five #assembly .caption{margin-inline-start:calc(25% + var(--pad) / 2);padding-bottom:var(--measure)}
+  .frame-five #assembly .caption-copy>p{max-width:32ch}
+  .frame-five .caption .plate-art .plate-ink{inset:5% 10%}
+}
+@media(max-width:860px){
+  .frame-five .chapter-lead,.frame-five .chapter .caption{grid-template-columns:1fr;gap:32px}
+  .frame-five .chapter .caption{gap:55px}
+  .frame-five .chapter h2{font-size:clamp(32px,7.7vw,56px)}
+  .frame-five .caption .plate-art{height:min(74vw,40svh)}
+  .frame-five .plate-key>div{grid-template-columns:1fr;gap:0}
+  .frame-five .plate-key p{max-width:34ch}
+  .frame-five .chapter .caption-copy{max-width:none}
+  .frame-five footer{grid-template-columns:1fr 1fr;gap:30px 0}
+  .frame-five footer .signature{grid-column:1/-1;font-size:48px}
+}
+@media(min-width:701px) and (max-width:1000px){
+  .frame-five #versions span{font-size:16px}
+  .frame-five #versions span:after{width:34px;height:34px}
+}
+@media(max-width:365px){
+  .frame-five footer{grid-template-columns:1fr;gap:24px}
+}

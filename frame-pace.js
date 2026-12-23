@@ -10,7 +10,7 @@
   const film=document.querySelector('#finale')
   const blocks=[bench,sheet,photos,footer,film]
   let height=0,table=0,row=0,extra=0,last=-1,frame=0
-  let filmShift=0,flowerY=0
+  let filmShift=0,flowerY=0,lit
 
   // Distance to give back to the page at each point in the scroll.
   // Start at rest, move at 2/3 speed through the drawings and figures,
@@ -26,21 +26,30 @@
   }
   function draw(){
     frame=0
-    if(!extra)return
-    const shift=offset(height-tour.getBoundingClientRect().bottom)
+    const shift=extra ? offset(height-tour.getBoundingClientRect().bottom) : 0
     // Let the footer uncover the flower a little faster than the picture
     // rises. Account for this frame's pending translation of the whole reel.
     // Ease back to the original crop before either edge reaches its limit.
     const {top,bottom}=film.getBoundingClientRect()
     const span=Math.min(innerHeight,bottom-top)
-    const remaining=Math.min(top,bottom-innerHeight)+shift-extra-filmShift
-    const p=span>0 ? Math.min(1,Math.max(0,remaining/span)) : 0
+    const correction=shift-extra-filmShift
+    const remaining=Math.min(top,bottom-innerHeight)+correction
+    const p=extra&&span>0 ? Math.min(1,Math.max(0,remaining/span)) : 0
     const y=-.12*span*p*p
     if(y!==flowerY){
       flowerY=y
       film.style.setProperty('--flower-y',y+'px')
     }
-    if(shift===last)return
+    // The pendant is 17% down the source frame. Wait for it to clear the
+    // lower edge, then let the exposure settle even if scrolling stops.
+    // Only re-arm offscreen so a small reversal can't flick the light off.
+    const lamp=top+correction+y+.17*(bottom-top)
+    const on=lit ? top+correction<innerHeight : lamp<=innerHeight-.29*span
+    if(on!==lit){
+      lit=on
+      film.classList.toggle('unlit',!lit)
+    }
+    if(!extra||shift===last)return
     last=shift
     filmShift=shift-extra
     const sheetStart=.7*height, photoStart=sheetStart+.5*table
@@ -66,7 +75,7 @@
     }
     draw()
   }
-  function queue(){if(!frame&&extra)frame=requestAnimationFrame(draw)}
+  function queue(){if(!frame)frame=requestAnimationFrame(draw)}
   const changes=new ResizeObserver(measure)
   for(const el of [tour,bench,sheet,photos,film])changes.observe(el)
   addEventListener('scroll',queue,{passive:true})

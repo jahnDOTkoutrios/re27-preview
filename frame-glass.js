@@ -1,7 +1,8 @@
-// Full Frame IV. Share one small WebGL drawing buffer across the separated
+// Full Frame IV and V. Share one small WebGL drawing buffer across the separated
 // surfaces. Only the pixels behind them and the light above them enter the GPU.
 ;(() => {
   const controls=[...document.querySelectorAll('[data-glass]')]
+  const loupe=controls.find(el=>el.dataset?.glass==='loupe')
   const reels=[...document.querySelectorAll('main .reel')]
   if(!controls.length||!reels.length||!window.createGlassOptics?.prepare)return
 
@@ -89,6 +90,8 @@
     for(const reel of reels){
       const clip=reel.getBoundingClientRect()
       if(!visible(clip))continue
+      // Don't reflect the bright video through the dock before switch-on.
+      if(!reduced.matches&&reel.parentElement?.classList.contains('unlit'))continue
       const shot=reel.querySelector('.shot:not([hidden])')
       if(!shot)continue
       const video=shot.querySelector('video.loaded:not(.unavailable)')
@@ -106,9 +109,11 @@
     return sources
   }
 
-  function sample(films,area){
+  function sample(films,area,detail){
     const {left,top,width,height}=area
-    const density=Math.min(1,1024/height,1024/width)
+    // Retain the extra detail of the magnified original when available.
+    // The smoked buttons alone only need one sample per CSS pixel.
+    const density=Math.min(detail,1024/height,1024/width)
     const w=Math.round(width*density),h=Math.round(height*density)
     if(scene.width!==w)scene.width=w
     if(scene.height!==h)scene.height=h
@@ -130,12 +135,18 @@
 
   // The Smoked preset, with Film light on. Profile, relief, dispersion and
   // ripple stay neutral. The shader samples three patches above each rim.
+  function smoked(){
+    const {gl,U}=gpu
+    gl.uniform4f(U.glass,.56,.48,.29,.84)
+    gl.uniform4f(U.finish,0,0,.10,0)
+    gl.uniform4f(U.profile,0,0,0,0)
+    gl.uniform1f(U.spread,0)
+  }
   function prepare(){
     gpu=window.createGlassOptics.prepare(output)
     if(!gpu)return false
     const {gl,U}=gpu
-    gl.uniform4f(U.glass,.56,.48,.29,.84)
-    gl.uniform4f(U.finish,0,0,.10,0)
+    smoked()
     gl.uniform3f(U.impulse,0,0,-1)
     gl.uniform1f(U.skylight,1)
     gl.uniform1f(U.opacity,1)
@@ -157,15 +168,30 @@
     if(output.width!==width)output.width=width
     if(output.height!==height)output.height=height
     gl.clear(gl.COLOR_BUFFER_BIT)
-    for(const {r,radius,w,h,y} of items){
+    for(const {el,r,radius,w,h,y} of items){
       const x=r.width/2,mid=r.height/2
       gl.viewport(0,height-y-h,w,h)
       gl.uniform2f(U.viewport,r.width,r.height)
-      gl.uniform2f(U.offset,r.left+x-area.left-area.width/2,r.top+mid-area.top-area.height/2)
+      const cx=r.left+x-area.left-area.width/2,cy=r.top+mid-area.top-area.height/2
+      // V uses the same frame for a clear, hand-held lens and the smoked
+      // keys. Scale the sample around the optical centre, never the film.
+      const zoom=el===loupe ? 1.24 : 1
+      if(el===loupe){
+        gl.uniform4f(U.glass,0,.78,.42,0)
+        gl.uniform4f(U.profile,0,0,.55,0)
+        gl.uniform4f(U.finish,0,0,0,0)
+        gl.uniform1f(U.spread,.19)
+        gl.uniform2f(U.cover,area.width*zoom,area.height*zoom)
+      }
+      gl.uniform2f(U.offset,cx*zoom,cy*zoom)
       gl.uniform4f(U.box,x,mid,r.width,r.height)
       gl.uniform4f(U.hand,hand[0]-r.left,hand[1]-r.top,hand[2],hand[3])
       gl.uniform1f(U.radius,radius)
       gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
+      if(el===loupe){
+        smoked()
+        gl.uniform2f(U.cover,area.width,area.height)
+      }
     }
     // Keep each canvas inside its own DOM control so scroll clipping, tap
     // transforms, entrance animations and focus rings all stay native.
@@ -214,7 +240,9 @@
     const relevant=sources.filter(({clip})=>items.some(({r})=>overlap(r,clip)))
     const videos=new Set(relevant.map(f=>f.media).filter(v=>v.localName==='video'&&!v.paused))
     watch(videos)
-    const key=[...Object.values(area),...relevant.flatMap(f=>[f.media.currentSrc,f.left,f.top,f.scale,
+    const detail=loupe&&items.some(item=>item.el===loupe)
+      ? Math.min(1.5,Math.max(1,...relevant.map(f=>1/f.scale))) : 1
+    const key=[detail,...Object.values(area),...relevant.flatMap(f=>[f.media.currentSrc,f.left,f.top,f.scale,
       f.clip.left,f.clip.top,f.clip.right,f.clip.bottom,f.media.requestVideoFrameCallback?'':f.media.currentTime])].join(',')
     const dt=Math.max(1,Math.min(64,now-last))
     last=now
@@ -229,7 +257,7 @@
     try{
       if(!gpu&&!prepare())return stop()
       if(dirty||layout!==key){
-        sample(relevant,area)
+        sample(relevant,area,detail)
         dirty=false
         layout=key
       }
@@ -254,6 +282,7 @@
     for(const event of ['pointermove','pointerdown','pointerup','pointerleave','pointercancel'])on(el,event,pointer)
   }
   for(const shot of document.querySelectorAll('main .reel .shot'))cuts.observe(shot,{attributeFilter:['hidden']})
+  if(loupe)cuts.observe(loupe,{attributeFilter:['style']})
   for(const event of ['resize','scroll','pageshow'])on(window,event,wake,true)
   for(const event of ['load','playing','pause','seeked','reviewchange','ended','error'])on(document,event,invalidate,true)
   for(const event of ['animationend','transitionend'])on(document,event,e=>{

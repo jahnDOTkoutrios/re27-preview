@@ -53,11 +53,14 @@
   let target=overview, pose=overview, moving=0
   let width=0, height=0, maxZoom=1, visible=false
 
-  // IV trades the three faces for the six stops in the same fixed dock.
+  // IV trades the three faces for the six stops on desktop. V also fits
+  // the same six 46px targets and five gaps across a 320px phone.
   // Move the live controls once so clicks, keyboard input and the drawings
   // all refer to the same selection, including when a phone rotates.
   const dock=relight&&document.querySelector('.dock')
-  const desktop=matchMedia('(min-width:861px) and (min-height:568px)')
+  const keysFit=matchMedia(document.body.classList.contains('frame-five')
+    ? '(min-width:320px) and (min-height:568px)'
+    : '(min-width:861px) and (min-height:568px)')
   const actions=dock?[...dock.children]:[]
   if(dock){
     index.inert=true
@@ -66,15 +69,18 @@
   function partsMode(show){
     if(!dock||index.inert===!show)return
     const focused=dock.contains(document.activeElement)
-    if(actions.length===3&&desktop.matches&&!reduce.matches){
+    if(actions.length===3&&keysFit.matches&&!reduce.matches){
       // Layout offsets ignore transforms already in flight when scrolling
       // backwards. The chapter label also changes width between sections.
       const centre=el=>el.offsetLeft+el.offsetWidth/2
       const left=(dock.offsetWidth-index.offsetWidth)/2
       const starts=actions.map(centre), ends=stops.map(el=>left+centre(el))
+      // Match a pill and its two letters at the same round footprint.
+      // Neither side needs to travel the full distance in the handoff.
+      const folds=starts.map((x,i)=>mix(x,(ends[2*i]+ends[2*i+1])/2,.56))
       const resting=show&&!stops.some(el=>el.getAnimations().length)
-      actions.forEach((el,i)=>el.style.setProperty('--to',((ends[2*i]+ends[2*i+1])/2-starts[i])+'px'))
-      stops.forEach((el,i)=>el.style.setProperty('--from',(starts[Math.floor(i/2)]-ends[i])+'px'))
+      actions.forEach((el,i)=>el.style.setProperty('--to',(folds[i]-starts[i])+'px'))
+      stops.forEach((el,i)=>el.style.setProperty('--from',(folds[Math.floor(i/2)]-ends[i])+'px'))
       // Set the origin before changing the destination. If the previous
       // collapse is still in flight, let the transitions reverse in place.
       if(resting){
@@ -104,9 +110,12 @@
         {opacity:0,translate:'0 '+(22*direction)+'px'}, {opacity:1,translate:'0 0'}
       ],{duration:390,delay:82+32*i,easing:'cubic-bezier(.2,.78,.17,1)',fill:'backwards'}))
     }
+    // Returning to the overview should lift the selection in place,
+    // without carrying a fading white key all the way from F back to A.
+    if(dock)index.classList.toggle('glide',part>=0&&active>=0)
     active=part
     root.classList.toggle('inspecting',active>=0)
-    index.style.setProperty('--stop',Math.max(0,active))
+    if(active>=0||!dock)index.style.setProperty('--stop',Math.max(0,active))
     index.classList.toggle('selected',active>=0)
     stops.forEach((el,i)=>el.setAttribute('aria-pressed',String(active===i)))
   }
@@ -209,7 +218,10 @@
     visible=top<innerHeight&&(bottom>0||(relight&&guided&&bench.getBoundingClientRect().bottom>0))
     document.body.classList.toggle('in-tour',top<innerHeight*.48&&bottom>innerHeight*.55)
     const t=guided&&travel?clamp(-top/travel)*duration:0
-    partsMode(desktop.matches&&top<innerHeight*.18&&bottom>innerHeight*.64&&t<1.13)
+    // Give each threshold a little tolerance for trackpad recoil.
+    const showing=dock&&!index.inert
+    partsMode(keysFit.matches&&top<innerHeight*(showing ? .23 : .18)&&
+      bottom>innerHeight*(showing ? .59 : .64)&&t<(showing ? 1.10 : 1.08))
     if(!visible){manual=null;return}
     if(!guided||!travel||photo.hidden)return
     if(manual!==null&&Math.abs(scrollY-manual)<48)return
@@ -227,6 +239,7 @@
   }
   function queue(){if(!scheduled)scheduled=requestAnimationFrame(read)}
   function resize(){
+    if(dock)dock.classList.toggle('keys-fit',keysFit.matches)
     guided=!reduce.matches&&!save&&innerHeight>=590
     root.classList.toggle('guided',guided)
     width=viewport.clientWidth
@@ -253,7 +266,7 @@
       if(guided&&travel)scrollTo({top:scrollY+top+travel*t/duration,behavior:'instant'})
       else if(top>100||top< -100)bench.scrollIntoView({behavior:'instant',block:'start'})
       manual=scrollY
-      partsMode(desktop.matches)
+      partsMode(keysFit.matches)
       if(photo.hidden)select(reset?-1:i)
       else{
         scrub(end)
