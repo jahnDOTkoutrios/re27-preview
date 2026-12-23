@@ -5,6 +5,8 @@
   --polish:blur(12px) saturate(1.08) brightness(.74)
 }
 .frame-tour .chapter+.chapter .chapter-lead,.frame-tour footer{border:0}
+/* In IV only the dock itself darkens the content under it. */
+body.frame-tour:has(.coda)::after{content:none}
 .frame-tour .chapter-lead{grid-template-columns:26% 1fr}
 .frame-tour .caption{align-items:center}
 .frame-tour .chapter .caption-copy .reel{
@@ -241,7 +243,10 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 }
 .frame-tour #exploded .viewport{
   position:relative;isolation:isolate;min-height:0;flex:auto;
-  width:100%;overflow:clip;touch-action:pan-y pinch-zoom;
+  width:100%;overflow:clip;touch-action:pan-y pinch-zoom
+}
+/* Keep the original vignette in Full Frame III only. */
+.frame-tour #exploded:not([data-return]) .viewport{
   --veil:linear-gradient(transparent var(--margin,0%),#000 var(--fade,1%) calc(100% - var(--fade,1%)),transparent calc(100% - var(--margin,0%)));
   -webkit-mask-image:var(--veil);mask-image:var(--veil)
 }
@@ -295,6 +300,8 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 @media(min-width:861px){
   .frame-tour.in-tour:not(:has(.coda)) .dock{left:var(--pad);translate:0 0}
   .frame-tour #exploded[data-return] .model{bottom:calc(var(--bottom) + 58px)}
+  /* Crop at the stage edge. On phones the caption needs its own space. */
+  .frame-tour #exploded[data-return] .viewport{overflow-y:visible}
   .frame-tour #exploded[data-return] .tour-index{width:max-content}
   .frame-tour #exploded[data-return] .tour-index button{height:42px;padding-inline:14px 17px}
   .frame-tour #exploded[data-return] .tour-index button span:first-child{width:1.8em}

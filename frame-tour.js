@@ -80,7 +80,6 @@
   const planes=[]
   let exposure=''
   function depth(z){
-    if(!relight)return
     const src=photo.currentSrc
     const enabled=!save&&!reduce.matches&&+slider.value===end&&!photo.hidden&&
       z>1.005&&src&&/detail-(4096|8192)\.webp/.test(src)
@@ -124,7 +123,7 @@
     const z=Math.min(maxZoom,pose.z)
     model.style.height=z*height+'px'
     model.style.top='calc(50% + '+(height*pose.y*z/pose.z)+'px)'
-    depth(z)
+    if(relight)return depth(z)
     const fade=clamp((z-1)*1.45)
     viewport.style.setProperty('--margin',fade*11+'%')
     viewport.style.setProperty('--fade',(.5+fade*30)+'%')
