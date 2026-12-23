@@ -497,8 +497,17 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   /* Use the large viewport so the picture still reaches behind the
      browser chrome when the toolbars appear. Keep the pinned travel
      interval independent of changes in the visible viewport height. */
-  .frame-tour:has(.coda) :is(.cover,.film-track>.reel,#finale .reel){
+  .frame-tour:has(.coda) .cover,
+  .frame-tour:has(.coda) :is(.film-track>.reel,#finale .reel){
     height:100vh;height:100lvh;min-height:0
+  }
+  /* Extend the picture under the bottom toolbar. The wordmark stays
+     centred in the original viewport when the toolbar changes size. */
+  @supports(height:100lvh){
+    .frame-six .cover#top{
+      --bleed:clamp(32px,5lvh,60px);
+      height:calc(100lvh + var(--bleed));padding-bottom:var(--bleed)
+    }
   }
   .frame-tour:has(.coda) .film-track>.reel{background:transparent}
   /* The black page surface scrolls with the document rather than being

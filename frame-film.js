@@ -270,6 +270,10 @@
     // Wave extends the dock over the current film without interrupting it.
     const panel=open?.dataset?.rail==='wave'?null:open
     const clip=finale&&panel?panel.getBoundingClientRect():null
+    // A VI sheet starts below the viewport. Measure inside its own bounds
+    // so play() runs on the opening tap, even before the slide is visible.
+    const start=freeFilms&&clip?clip.top:Math.max(0,clip?.top??0)
+    const end=freeFilms&&clip?clip.bottom:Math.min(innerHeight,clip?.bottom??innerHeight)
     // Older studies have a separate footer with clickable links. Clear
     // those links only while they pass behind the dock. The closing film
     // in VI and VII has no links, so its navigation stays available.
@@ -290,7 +294,7 @@
       if(!finale&&r.buttons.length&&bottom>=0&&top<innerHeight){
         r.node.style.setProperty('--film-edge',Math.min(0,bottom-innerHeight)+'px')
       }
-      const amount=Math.min(innerHeight,bottom,clip?.bottom??innerHeight)-Math.max(0,top,clip?.top??0)
+      const amount=Math.min(end,bottom)-Math.max(start,top)
       if(finale){
         if(amount>0){
           // VI scrolls with the page. Only the portrait text mask follows

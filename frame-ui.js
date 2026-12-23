@@ -2,6 +2,7 @@
   const q=s=>document.querySelector(s)
   const all=s=>[...document.querySelectorAll(s)]
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+  const mobileSheet=matchMedia('(max-width:680px)')
   const cover=q('.cover'),title=q('.cover h1'),dock=q('.dock')
   const menu=q('#menu')
   const split=menu.dataset?.rail!==undefined
@@ -64,23 +65,16 @@
     else sections.hidden=true
     sections.inert=true
     chapter.setAttribute('aria-expanded','false')
-    function place(){
-      const box=chapter.getBoundingClientRect()
-      // Ignore the brief press scale on the chapter button.
-      sections.style.setProperty('--left',box.left+(box.width-chapter.offsetWidth)/2+'px')
-    }
     // The title can finish changing width after either control was pressed.
     if(typeof ResizeObserver!=='undefined'){
       new ResizeObserver(()=>{
         if(menu.open&&menu.dataset.rail!=='index')anchorMenu()
-        if(!sections.inert)place()
       }).observe(dock)
     }
     chapter.addEventListener('click',e=>{
       e.preventDefault()
       if(!sections.inert)return dismissSections()
       if(pickerExit)pickerExit.onfinish=pickerExit.oncancel=null
-      place()
       if(nativePicker){
         if(!sections.matches(':popover-open'))sections.showPopover()
       }else sections.hidden=false
@@ -90,7 +84,10 @@
       sections.classList.add('expanded')
       const active=targets[last][0]
       if(!document.body.classList.contains('using-pointer'))active.focus({preventScroll:true})
-      active.scrollIntoView({block:'nearest'})
+      // Limit the reveal to the picker, even above an expanded browser toolbar.
+      if(sections.scrollHeight>sections.clientHeight){
+        sections.scrollTop=active.offsetTop-(sections.clientHeight-active.offsetHeight)/2
+      }
     })
     function outside(e){
       if(!sections.inert&&!sections.contains(e.target)&&!chapter.contains(e.target))dismissSections()
@@ -104,7 +101,6 @@
       chapter.focus({preventScroll:true})
     })
     addEventListener('resize',()=>{
-      place()
       if(menu.open&&menu.dataset.rail!=='index')anchorMenu()
     })
     addEventListener('scroll',dismissSections,{passive:true})
@@ -362,11 +358,12 @@
     return split&&el.matches('.detail,.purchase,.studio')
   }
   function present(el,opening){
-    const phone=matchMedia('(max-width:680px)').matches
-    const steps=[{el,fold:{
-      opacity:phone ? .32:0,
-      transform:phone?'translateY(100%)':'translateY(24px) scale(.93)'
-    },delay:opening?0:40,duration:opening?520:290}]
+    // On a phone the whole sheet moves as one opaque surface, even on reversal.
+    if(mobileSheet.matches)return sequence([{
+      el,fold:{opacity:1,transform:'translateY(100%)'},delay:0,duration:opening?480:330
+    }],opening)
+    const steps=[{el,fold:{opacity:0,transform:'translateY(24px) scale(.93)'},
+      delay:opening?0:40,duration:opening?520:290}]
     const entries=el.querySelectorAll('h2,.notes-body li,.choice,.versions p,.versions .reserve,.panel-bar nav a,.page-body:not([hidden])>*')
     const film=el.querySelector('.reel .shot,.edition-pictures')
     if(film)steps.push({el:film,fold:{opacity:.34,transform:film.matches('.shot')?'scale(1.045)':'none'},delay:0,duration:opening?625:316})
@@ -387,6 +384,7 @@
     // before unlocking the page so no invisible Pre-Order pose survives.
     for(const motion of wave.splice(0))motion.cancel()
     current.close()
+    current.style.translate=''
     current.classList.remove('leaving','into-card')
   }
   // Four addresses, one sheet. Only the body turns, so the title row and
@@ -519,7 +517,7 @@
     }
     if(reduce.matches){done();return}
     const isMenu=current===menu
-    const sheet=!isMenu&&matchMedia('(max-width:680px)').matches
+    const sheet=!isMenu&&mobileSheet.matches
     const duration=isMenu?(split?340:314):staged(current)?330:sheet?312:248
     current.style.setProperty('--exit',duration+'ms')
     current.classList.add('leaving')
@@ -534,7 +532,7 @@
     const frames=isMenu&&names.length?[
       {offset:.54,opacity:.97,transform:'translateY(1px) scale(.99)',clipPath:'inset(40% 7% 0 round 36px)'},
       {offset:1,opacity:0,transform:'none',clipPath:'inset(calc(100% - 52px) max(0px, 50% - var(--mouth)) 0 round 28px)'}
-    ]:[{offset:1,opacity:sheet ? .3 : 0,transform:to}]
+    ]:[sheet?{offset:1,transform:to}:{offset:1,opacity:0,transform:to}]
     closing=current.animate(frames,{duration,easing:'cubic-bezier(.42,0,.29,1)',fill:'forwards'})
     closing.onfinish=done
   }
@@ -596,19 +594,40 @@
     // Drag the sheet down by its bar to dismiss, without intercepting body scrolling.
     const bar=panel.querySelector('.panel-bar')
     if(!bar)continue
+    const hasHandle=document.body.classList.contains('frame-six')
+    if(hasHandle){
+      // Safari can clip the hero when root scrolling is toggled. Keep
+      // outside gestures off the document without resizing its viewport.
+      const guard=e=>{
+        if(!mobileSheet.matches||!e.cancelable||e.ctrlKey||e.touches?.length>1)return
+        if(e.target===panel||panel.scrollHeight<=panel.clientHeight)e.preventDefault()
+      }
+      for(const type of ['touchmove','wheel'])panel.addEventListener(type,guard,{passive:false})
+    }
     let pull=null
     bar.onpointerdown=e=>{
-      if(!e.isPrimary||e.button!==0||e.target!==bar||panel.scrollTop>0)return
-      bar.setPointerCapture(e.pointerId)
+      if(!e.isPrimary||e.button!==0||closing)return
+      const handle=hasHandle&&mobileSheet.matches
+      if(e.target!==bar&&!(handle&&e.target.matches('.dismiss')))return
+      if(!handle&&panel.scrollTop>0)return
       pull=e.clientY
+      // Let a tap reach the handle. Capture on the bar once a drag starts.
+      if(e.target===bar)bar.setPointerCapture(e.pointerId)
     }
-    bar.onpointermove=e=>{if(pull!==null)panel.style.translate='0 '+Math.max(0,e.clientY-pull)*.6+'px'}
+    bar.onpointermove=e=>{
+      if(pull===null||!e.isPrimary)return
+      if(Math.abs(e.clientY-pull)<5&&!panel.style.translate)return
+      bar.setPointerCapture(e.pointerId)
+      panel.style.translate='0 '+Math.max(0,e.clientY-pull)*.6+'px'
+    }
     bar.onpointerup=bar.onpointercancel=e=>{
-      if(pull===null)return
-      if(e.type==='pointerup'&&e.clientY-pull>82)hide()
+      if(pull===null||!e.isPrimary)return
+      const dismiss=e.type==='pointerup'&&e.clientY-pull>82
+      pull=null
+      if(dismiss)return hide()
+      if(!panel.style.translate)return
       panel.animate([{translate:panel.style.translate},{translate:'0 0'}],{duration:reduce.matches?0:230,easing:'ease-out'})
       panel.style.translate=''
-      pull=null
     }
   }
   // Only the chapter picker sets a pace. Hand control back immediately on

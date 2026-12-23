@@ -70,7 +70,7 @@
   position:fixed;z-index:8;bottom:var(--bottom);left:50%;translate:-50% 0;
   gap:2px;padding:4px;transition:opacity .2s,scale .4s var(--ease)
 }
-html:has(:is(.panel,#menu)[open]){overflow:hidden}
+html:has(:where(.panel,#menu)[open]){overflow:hidden}
 .frame-ten:has(dialog[open]) .dock{opacity:0;scale:.94;pointer-events:none}
 .reserve,.menu-key,.more-info,.locate{
   min-height:44px;padding:0 19px;gap:10px;transition:scale .3s var(--ease),background .25s,color .25s

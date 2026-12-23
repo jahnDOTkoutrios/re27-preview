@@ -121,9 +121,9 @@ html{scrollbar-gutter:stable}
    taking over the other two controls. Keep the current entry legible. */
 .frame-tour #sections{
   --picker-width:min(clamp(198px,14em,244px),100vw - 24px);
-  position:fixed;inset:auto auto calc(var(--bottom) + var(--key) + 9px) clamp(12px,var(--left,50%),100vw - var(--picker-width) - 12px);z-index:9;
-  transform-origin:left bottom;overflow-y:auto;
-  margin:0;padding:7px;box-sizing:border-box;width:var(--picker-width);
+  position:fixed;inset:auto 0 calc(var(--bottom) + var(--key) + 9px);z-index:9;
+  transform-origin:center bottom;overflow-y:auto;
+  margin:0 auto;padding:7px;box-sizing:border-box;width:var(--picker-width);
   max-height:calc(100dvh - var(--bottom) - var(--key) - 28px);
   border:0;border-radius:29px;font-size:var(--controls);color:white;
   background:var(--smoke);box-shadow:var(--lip);overscroll-behavior:contain;scrollbar-width:none;
@@ -721,6 +721,12 @@ html{scrollbar-gutter:stable}
 .frame-tour .panel{border:1px solid #ffffff29}
 .frame-tour #studio{border-color:#ffffff29}
 @media(max-width:680px){
+  /* Keep Safari's page viewport intact behind the modal. The sheet
+     contains scrolling and its backdrop absorbs outside gestures. */
+  @supports (-webkit-touch-callout:none) and (overscroll-behavior:contain){
+    html:has(>body.frame-six>.panel[open]){overflow:visible;overscroll-behavior-y:none}
+    .frame-six:has(>.panel[open])>main,.frame-six .panel::backdrop{touch-action:none}
+  }
   /* The sheet meets the screen on three sides. Remove the inset rim too. */
   .frame-tour dialog.panel,.frame-tour #studio{
     border-width:1px 0 0;box-shadow:0 -12px 44px #0004
@@ -728,14 +734,29 @@ html{scrollbar-gutter:stable}
 }
 :is(.frame-six,.frame-seven) #studio .studio-line{border:0}
 :is(.frame-six,.frame-seven) #studio :is(.studio-files a,.studio-email):after{content:none}
-@media(max-width:680px) and (min-height:471px){
-  /* Leave enough of the underlying chapter visible to read as a sheet. */
-  .frame-six dialog.panel.detail{
-    max-height:calc(100dvh - max(12dvh,env(safe-area-inset-top) + 24px))
+@media(max-width:680px){
+  /* Share a single top edge across chapter cards and all four studio tabs. */
+  .frame-six dialog.panel:is(.detail,#studio){
+    height:calc(100dvh - max(12dvh,env(safe-area-inset-top) + 24px));
+    max-height:none
   }
-  .frame-tour .panel .panel-bar:before{
-    top:15px;width:36px;height:4px;border-radius:4px;
-    background:#ffffffbf;box-shadow:0 1px 2px #0005;pointer-events:none
+  /* The handle is the close control. Preserve its button semantics and
+     a generous target for both taps and downward drags. */
+  .frame-six .panel .panel-bar{min-height:44px}
+  .frame-six #studio .panel-bar{padding-top:38px}
+  .frame-six #studio nav{
+    display:flex;flex-wrap:wrap;justify-content:space-between;width:100%;gap:0 8px
+  }
+  .frame-six .panel .panel-bar:before,.frame-six .panel-bar .dismiss .cross-icon{display:none}
+  .frame-six .panel .panel-bar .dismiss{
+    position:absolute;top:0;left:50%;translate:-50% 0;width:88px;height:44px;
+    border-radius:22px;background:none;box-shadow:none;touch-action:none;
+    -webkit-backdrop-filter:none;backdrop-filter:none
+  }
+  .frame-six .panel .panel-bar .dismiss:before{
+    content:"";position:absolute;top:15px;left:50%;translate:-50% 0;
+    width:36px;height:4px;border-radius:4px;pointer-events:none;
+    background:#ffffffbf;box-shadow:0 1px 2px #0005
   }
 }
 
