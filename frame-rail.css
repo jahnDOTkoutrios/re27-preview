@@ -89,7 +89,11 @@ html{scrollbar-gutter:stable}
   margin:0;height:100%;border-radius:inherit;touch-action:manipulation;
   font:inherit;color:inherit;flex:none
 }
-.frame-tour nav.dock .nav-pair .chapter-label{padding:0 var(--inset) 0 .35em}
+.frame-tour nav.dock .nav-pair .chapter-label{padding:0 var(--inset) 0 .96em}
+.frame-tour nav.dock .nav-pair .chapter-label:before{
+  content:"";position:absolute;left:3px;width:1px;height:1.02em;background:#fff3;
+  pointer-events:none
+}
 .frame-tour:has(#menu[data-rail=wave][open]:is(:not(.leaving),.into-card)) .nav-pair [data-glass]{width:var(--key)}
 @media(max-width:350px){
   .frame-tour nav.dock{--inset:.86em}
