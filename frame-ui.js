@@ -4,6 +4,7 @@
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
   const cover=q('.cover'),title=q('.cover h1'),dock=q('.dock')
   const menu=q('#menu')
+  const split=menu.dataset?.rail!==undefined
   // A native dialog restores focus even after a tap. Only Tab navigation
   // should draw a keyboard ring on the returned control.
   document.addEventListener('pointerdown',()=>dock.classList.remove('tabbed'),true)
@@ -123,6 +124,47 @@
       reset?.observe(el)
     }
   }
+  // Unfold each row from the actual three resting centres. Measure the final
+  // layout via offsets so a resize or an interrupted opening can reverse
+  // without jumping. The menu inner is the offset parent of both rows.
+  function unfold(opening){
+    const panel=menu.querySelector('.menu-inner')
+    const box=panel.getBoundingClientRect()
+    const keys=[...dock.querySelectorAll(':scope > [data-glass]')].map(el=>el.getBoundingClientRect())
+    const items=[...panel.querySelectorAll('a,.dismiss')]
+    const poses=items.map(el=>{
+      const x=el.offsetLeft+el.offsetWidth/2, y=el.offsetTop+el.offsetHeight/2
+      const key=keys[Math.min(2,Math.floor(x*3/box.width))]
+      const dx=key.left+key.width/2-box.left-x
+      const dy=key.top+key.height/2-box.top-y
+      const distance=Math.abs(x/box.width-.5)*2
+      const tier=Math.max(0,1-y/box.height)
+      const delay=opening ? (distance*62+tier*76) : ((1-distance)*28+(1-tier)*26)
+      const folded={opacity:0,transform:'translate('+dx+'px,'+dy+'px) scale(.72)'}
+      const style=getComputedStyle(el)
+      return {el,delay,folded,from:{opacity:style.opacity,transform:style.transform}}
+    })
+    let last,latest=0
+    const duration=opening?488:304
+    for(const {el,delay,folded,from} of poses){
+      for(const motion of el.getAnimations())if(motion.id==='rail')motion.cancel()
+      const rest={opacity:1,transform:'none'}
+      const frames=opening?[folded,{opacity:0,offset:.19},{opacity:1,offset:.88},rest]:[from,folded]
+      const motion=el.animate(frames,{
+        id:'rail',delay,duration,fill:opening?'backwards':'both',
+        easing:opening?'cubic-bezier(.2,.83,.19,1)':'cubic-bezier(.45,0,.28,1)'
+      })
+      if(delay+duration>latest){last=motion;latest=delay+duration}
+    }
+    return last
+  }
+  function closeCurrent(){
+    current.close()
+    current.classList.remove('leaving')
+    if(split&&current===menu){
+      for(const motion of menu.getAnimations({subtree:true}))if(motion.id==='rail')motion.cancel()
+    }
+  }
   // Each secondary page has its own address. Switching sheets keeps a single
   // history entry so Back can return to the film at the exact same position.
   function show(el,trigger){
@@ -132,15 +174,16 @@
       source=trigger||dock.querySelector('button')
       origin=panels.has(location.hash)?'':location.hash
     }
-    if(current)current.close()
+    if(current)closeCurrent()
     current=el
     const rect=trigger?.getBoundingClientRect()
     el.style.setProperty('--origin',rect&&rect.width?
       (rect.left+rect.width/2>innerWidth*.5?'70%':'30%')+' '+(rect.top>innerHeight*.5?'90%':'10%'):'50% 90%')
-    if(el===menu)menu.style.setProperty('--mouth',dock.offsetWidth/2+'px')
+    if(el===menu&&!split)menu.style.setProperty('--mouth',dock.offsetWidth/2+'px')
     el.showModal()
     if(el.id==='order')fitEdition()
     el.scrollTop=0
+    if(el===menu&&split&&!reduce.matches)unfold(true)
     // Start on the sheet. Tab moves to its first link without flashing a ring on Close.
     el.focus({preventScroll:true})
     notify(true)
@@ -148,8 +191,7 @@
   function finish(restore=true){
     if(!current)return
     if(closing){closing.cancel();closing=null}
-    current.close()
-    current.classList.remove('leaving')
+    closeCurrent()
     current=null
     if(restore&&source?.isConnected)source.focus({preventScroll:true})
     source=null
@@ -167,9 +209,14 @@
     if(reduce.matches){done();return}
     const isMenu=current===menu
     const sheet=!isMenu&&matchMedia('(max-width:680px)').matches
-    const duration=isMenu?314:sheet?312:248
+    const duration=isMenu?(split?360:314):sheet?312:248
     current.style.setProperty('--exit',duration+'ms')
     current.classList.add('leaving')
+    if(isMenu&&split){
+      closing=unfold(false)
+      closing.onfinish=done
+      return
+    }
     // Start from the actual pose, even if the incoming motion is interrupted.
     const to=isMenu?'translateY(12px) scale(.94)':sheet?'translateY(100%)':'translateY(13px) scale(.972)'
     const frames=isMenu&&names.length?[

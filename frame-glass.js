@@ -1,0 +1,267 @@
+// Full Frame IV. Share one small WebGL drawing buffer across the separated
+// surfaces. Only the pixels behind them and the light above them enter the GPU.
+;(() => {
+  const controls=[...document.querySelectorAll('[data-glass]')]
+  const reels=[...document.querySelectorAll('main .reel')]
+  if(!controls.length||!reels.length||!window.createGlassOptics?.prepare)return
+
+  const opaque=matchMedia('(prefers-reduced-transparency: reduce)')
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  const output=document.createElement('canvas')
+  const scene=document.createElement('canvas')
+  const ctx=scene.getContext('2d',{alpha:false})
+  if(!ctx)return
+  const faces=new Map()
+  const watching=new Map()
+  const target=[0,0,0,0],hand=target.slice()
+  const sizes=typeof ResizeObserver==='function'&&new ResizeObserver(wake)
+  // The film controller can switch two already loaded posters on a swipe
+  // without firing any playback events, for instance with reduced motion.
+  const cuts=new MutationObserver(invalidate)
+  let gpu,frame=0,last=0,dirty=true,layout='',lost=false
+  const abort=new AbortController()
+  const on=(el,event,fn,capture=false)=>el.addEventListener(event,fn,{passive:true,capture,signal:abort.signal})
+  function wake(){
+    if(!frame&&!lost&&!document.hidden)frame=requestAnimationFrame(render)
+  }
+  function invalidate(){dirty=true;wake()}
+  function watch(sources){
+    for(const [video,id] of watching){
+      if(sources.has(video))continue
+      video.cancelVideoFrameCallback(id)
+      watching.delete(video)
+    }
+    for(const video of sources){
+      if(!video.requestVideoFrameCallback){wake();continue}
+      if(!watching.has(video))watching.set(video,video.requestVideoFrameCallback(()=>{
+        watching.delete(video)
+        invalidate()
+      }))
+    }
+  }
+  function hide(el,face){
+    face.canvas.hidden=true
+    el.classList.remove('has-film-glass')
+  }
+  function idle(){
+    for(const [el,face] of faces)if(!face.canvas.hidden)hide(el,face)
+    watch(new Set())
+    hand.fill(0)
+    target.fill(0)
+    dirty=true
+  }
+  function stop(){
+    lost=true
+    abort.abort()
+    if(sizes)sizes.disconnect()
+    cuts.disconnect()
+    if(frame)cancelAnimationFrame(frame)
+    idle()
+    for(const {canvas} of faces.values())canvas.remove()
+    if(gpu){
+      gpu.gl.deleteTexture(gpu.texture)
+      gpu.gl.deleteProgram(gpu.program)
+    }
+  }
+  function surface(el){
+    if(faces.has(el))return faces.get(el)
+    const canvas=document.createElement('canvas')
+    canvas.className='film-optics'
+    canvas.setAttribute('aria-hidden','true')
+    canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;border-radius:inherit;z-index:-1'
+    const paint=canvas.getContext('2d')
+    if(!paint)return null
+    const face={canvas,paint}
+    faces.set(el,face)
+    el.append(canvas)
+    return face
+  }
+
+  function visible(r){
+    return r.width>1&&r.height>1&&r.right>0&&r.left<innerWidth&&r.bottom>0&&r.top<innerHeight
+  }
+  function overlap(a,b){
+    return Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*
+      Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top))
+  }
+  function films(){
+    const sources=[]
+    for(const reel of reels){
+      const clip=reel.getBoundingClientRect()
+      if(!visible(clip))continue
+      const shot=reel.querySelector('.shot:not([hidden])')
+      if(!shot)continue
+      const video=shot.querySelector('video.loaded:not(.unavailable)')
+      const media=video?.readyState>=2?video:shot.querySelector('img')
+      const w=media.videoWidth||media.naturalWidth,h=media.videoHeight||media.naturalHeight
+      if(!w||!h)continue
+      // Use the actual media rectangle for the moving finale and the
+      // object-position of the selected landscape or portrait source.
+      const r=media.getBoundingClientRect()
+      if(!r.width||!r.height)continue
+      const [x,y]=getComputedStyle(media).objectPosition.split(' ').map(v=>parseFloat(v)*.01)
+      const scale=Math.max(r.width/w,r.height/h)
+      sources.push({clip,media,scale,left:r.left+(r.width-w*scale)*x,top:r.top+(r.height-h*scale)*y})
+    }
+    return sources
+  }
+
+  function sample(films,area){
+    const {left,top,width,height}=area
+    const density=Math.min(1,1024/height,1024/width)
+    const w=Math.round(width*density),h=Math.round(height*density)
+    if(scene.width!==w)scene.width=w
+    if(scene.height!==h)scene.height=h
+    ctx.setTransform(w/width,0,0,h/height,0,0)
+    ctx.clearRect(0,0,width,height)
+    for(const film of films){
+      const {media,clip,scale}=film
+      const x=Math.max(left,clip.left),y=Math.max(top,clip.top)
+      const dx=Math.min(left+width,clip.right)-x,dy=Math.min(top+height,clip.bottom)-y
+      if(dx<=0||dy<=0)continue
+      ctx.drawImage(media,(x-film.left)/scale,(y-film.top)/scale,dx/scale,dy/scale,x-left,y-top,dx,dy)
+    }
+    const {gl,U}=gpu
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,scene)
+    gl.generateMipmap(gl.TEXTURE_2D)
+    gl.uniform2f(U.cover,width,height)
+    gl.uniform1f(U.density,density)
+  }
+
+  // The Smoked preset, with Film light on. Profile, relief, dispersion and
+  // ripple stay neutral. The shader samples three patches above each rim.
+  function prepare(){
+    gpu=window.createGlassOptics.prepare(output)
+    if(!gpu)return false
+    const {gl,U}=gpu
+    gl.uniform4f(U.glass,.56,.48,.29,.84)
+    gl.uniform4f(U.finish,0,0,.10,0)
+    gl.uniform3f(U.impulse,0,0,-1)
+    gl.uniform1f(U.skylight,1)
+    gl.uniform1f(U.opacity,1)
+    return true
+  }
+
+  function draw(items,area){
+    const {gl,U}=gpu
+    const density=Math.min(devicePixelRatio,2)
+    let width=0,height=0
+    for(const item of items){
+      item.w=Math.ceil(item.r.width*density)
+      item.h=Math.ceil(item.r.height*density)
+      item.y=height
+      width=Math.max(width,item.w)
+      height+=item.h
+    }
+    // Pack only the visible controls, even when they sit a screen apart.
+    if(output.width!==width)output.width=width
+    if(output.height!==height)output.height=height
+    gl.clear(gl.COLOR_BUFFER_BIT)
+    for(const {r,radius,w,h,y} of items){
+      const x=r.width/2,mid=r.height/2
+      gl.viewport(0,height-y-h,w,h)
+      gl.uniform2f(U.viewport,r.width,r.height)
+      gl.uniform2f(U.offset,r.left+x-area.left-area.width/2,r.top+mid-area.top-area.height/2)
+      gl.uniform4f(U.box,x,mid,r.width,r.height)
+      gl.uniform4f(U.hand,hand[0]-r.left,hand[1]-r.top,hand[2],hand[3])
+      gl.uniform1f(U.radius,radius)
+      gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
+    }
+    // Keep each canvas inside its own DOM control so scroll clipping, tap
+    // transforms, entrance animations and focus rings all stay native.
+    for(const {el,amount,w,h,y} of items){
+      const face=surface(el)
+      if(!face)continue
+      const {canvas,paint}=face
+      if(canvas.width!==w)canvas.width=w
+      if(canvas.height!==h)canvas.height=h
+      paint.globalCompositeOperation='copy'
+      paint.drawImage(output,0,y,w,h,0,0,w,h)
+      const opacity=String(Math.round(1e4*amount*amount*(3-2*amount))/1e4)
+      if(canvas.style.opacity!==opacity)canvas.style.opacity=opacity
+      if(canvas.hidden)canvas.hidden=false
+      el.classList.toggle('has-film-glass',amount>=.999)
+    }
+  }
+
+  function render(now){
+    frame=0
+    if(opaque.matches||document.hidden||document.querySelector('dialog[open]'))return idle()
+    const sources=films()
+    if(!sources.length)return idle()
+    const items=[]
+    for(const el of controls){
+      const r=el.getBoundingClientRect()
+      if(!visible(r))continue
+      const amount=Math.min(1,Math.max(...sources.map(({clip})=>overlap(r,clip)))/(r.width*r.height))
+      if(amount<.001)continue
+      if(el.checkVisibility?.({opacityProperty:true})===false)continue
+      const style=getComputedStyle(el)
+      if(style.visibility!=='visible'||Number(style.opacity)===0||el.closest('[inert]'))continue
+      const corner=style.borderTopLeftRadius
+      const radius=corner.endsWith('%')?Math.min(r.width,r.height)*parseFloat(corner)/100:
+        parseFloat(corner)*r.width/(el.offsetWidth||r.width)
+      items.push({el,r,radius,amount})
+    }
+    if(!items.length)return idle()
+    for(const [el,face] of faces)if(!face.canvas.hidden&&!items.some(item=>item.el===el))hide(el,face)
+    const area={
+      left:Math.floor(Math.min(...items.map(({r})=>r.left)))-32,
+      top:Math.floor(Math.min(...items.map(({r})=>r.top)))-176
+    }
+    area.width=Math.ceil(Math.max(...items.map(({r})=>r.right)))-area.left+32
+    area.height=Math.ceil(Math.max(...items.map(({r})=>r.bottom)))-area.top+32
+    const relevant=sources.filter(({clip})=>items.some(({r})=>overlap(r,clip)))
+    const videos=new Set(relevant.map(f=>f.media).filter(v=>v.localName==='video'&&!v.paused))
+    watch(videos)
+    const key=[...Object.values(area),...relevant.flatMap(f=>[f.media.currentSrc,f.left,f.top,f.scale,
+      f.clip.left,f.clip.top,f.clip.right,f.clip.bottom,f.media.requestVideoFrameCallback?'':f.media.currentTime])].join(',')
+    const dt=Math.max(1,Math.min(64,now-last))
+    last=now
+    for(let i=0;i<hand.length;i++){
+      const delta=target[i]-hand[i]
+      if(Math.abs(delta)<.001||reduced.matches)hand[i]=target[i]
+      else{
+        hand[i]+=delta*(1-Math.exp(-dt/[64,64,135,59][i]))
+        wake()
+      }
+    }
+    try{
+      if(!gpu&&!prepare())return stop()
+      if(dirty||layout!==key){
+        sample(relevant,area)
+        dirty=false
+        layout=key
+      }
+      draw(items,area)
+    }catch{
+      // A failed texture upload must never leave an old frame over a new shot.
+      stop()
+    }
+  }
+
+  function pointer(e){
+    if(e.isPrimary===false||reduced.matches)return
+    const exit=e.type==='pointercancel'||e.type==='pointerleave'||(e.type==='pointerup'&&e.pointerType==='touch')
+    if(!hand[2]){hand[0]=e.clientX;hand[1]=e.clientY}
+    target[0]=e.clientX;target[1]=e.clientY
+    target[2]=exit?0:1
+    target[3]=exit?0:e.buttons&1
+    wake()
+  }
+  for(const el of controls){
+    if(sizes)sizes.observe(el)
+    for(const event of ['pointermove','pointerdown','pointerup','pointerleave','pointercancel'])on(el,event,pointer)
+  }
+  for(const shot of document.querySelectorAll('main .reel .shot'))cuts.observe(shot,{attributeFilter:['hidden']})
+  for(const event of ['resize','scroll','pageshow'])on(window,event,wake,true)
+  for(const event of ['load','playing','pause','seeked','reviewchange','ended','error'])on(document,event,invalidate,true)
+  for(const event of ['animationend','transitionend'])on(document,event,e=>{
+    if(e.target.matches?.('.dock,[data-glass]'))wake()
+  })
+  on(document,'visibilitychange',()=>document.hidden?idle():invalidate())
+  on(opaque,'change',invalidate)
+  on(reduced,'change',()=>{target.fill(0);wake()})
+  on(output,'webglcontextlost',stop)
+  wake()
+})()

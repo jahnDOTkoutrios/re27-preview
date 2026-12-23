@@ -1,0 +1,196 @@
+/* Full Frame IV, Rail / Label. A dark diffuse surface works over black,
+   stills and panels. Live film optics replace it only where a reel overlaps. */
+.frame-tour{
+  --key:max(46px,3.03em);
+  --smoke:linear-gradient(156deg,#ffffff14,transparent 47%,#ffffff05),rgb(22 22 24 / .73);
+  --lip:inset .45px .85px 1px #ffffff42,inset -.45px -.65px .9px #ffffff14,0 6px 21px #0002;
+  --diffusion:blur(15px) saturate(.83) brightness(.72);
+  --rail-ease:cubic-bezier(.2,.83,.19,1)
+}
+.frame-tour nav.dock{
+  padding:0;gap:0;max-width:calc(100% - 16px);background:none;
+  backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;
+  text-shadow:none;--inset:1.28em
+}
+.frame-tour nav.dock:after{content:none}
+.frame-tour .dock>[data-glass]{
+  flex:none;position:relative;display:inline-flex;align-items:center;justify-content:center;
+  height:var(--key);border-radius:99px;min-width:0;
+  padding:0 var(--inset);font-size:inherit;line-height:1.15;
+  color:#fff;touch-action:manipulation
+}
+.frame-tour .dock .menu-key{width:var(--key);padding:0}
+.frame-tour .dock .menu-key i{gap:.23em}
+.frame-tour .dock .menu-key i:before,.frame-tour .dock .menu-key i:after{width:.82em;min-width:13px}
+.frame-tour .dock .chapter-label{
+  margin-left:.24em;pointer-events:none;overflow:clip;
+  transition:padding .46s var(--ease),margin .46s var(--ease),opacity .22s
+}
+.frame-tour .dock .chapter-label:has(.current:first-child){margin:0;padding:0;opacity:0}
+.frame-tour .dock .reserve{margin-left:.68em}
+@media(max-width:350px){
+  .frame-tour nav.dock{--inset:.86em}
+}
+
+/* The dialog covers the viewport so the empty space between keys dismisses it.
+   There is no sheet behind the rows. Keep both sets of links in source order. */
+.frame-tour #menu[data-rail]{
+  inset:0;margin:0;width:100%;height:100%;max-height:none;
+  padding:12px 10px var(--bottom);border-radius:0;
+  background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+  animation:none;outline:none
+}
+.frame-tour #menu[data-rail][open]{display:flex;flex-direction:column}
+.frame-tour #menu[data-rail]::backdrop{
+  background:#0005;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)
+}
+.frame-tour #menu[data-rail] .menu-inner{
+  isolation:auto;width:max-content;margin:auto auto 0;
+  padding:0;gap:.44em;grid-template-columns:auto auto;
+  align-items:center;pointer-events:none;font-size:var(--controls)
+}
+.frame-tour #menu[data-rail] .menu-inner:before,
+.frame-tour #menu[data-rail] .menu-inner:after,
+.frame-tour #menu[data-rail] nav+nav>span{display:none}
+.frame-tour #menu[data-rail] nav{
+  display:flex;flex-direction:row;gap:.33em;justify-content:center;grid-row:2;
+}
+.frame-tour #menu[data-rail] nav+nav{grid-row:1;grid-column:1/-1}
+.frame-tour #menu[data-rail] .menu-foot{
+  position:static;grid-column:2;grid-row:2;margin-left:.35em
+}
+.frame-tour #menu[data-rail][open] :is(nav,nav>*,.menu-foot){
+  animation:none;opacity:1;transition:none
+}
+.frame-tour #menu[data-rail] nav a{
+  display:flex;justify-content:center;margin:0;
+  padding:0 1.24em;font-size:inherit;line-height:1.15;width:auto;
+  height:var(--key);border-radius:99px;color:#fff
+}
+.frame-tour #menu[data-rail] :is(nav a,.dismiss){
+  position:relative;pointer-events:auto;touch-action:manipulation;translate:none;
+}
+.frame-tour #menu[data-rail] .dismiss{width:var(--key);height:var(--key);font-size:inherit}
+.frame-tour #menu[data-rail][open] :is(nav a,.dismiss){
+  transition:scale .28s var(--ease),background-color .28s
+}
+.frame-tour #menu[data-rail] a:before{
+  left:.56em;width:.29em;height:.29em;box-shadow:none
+}
+.frame-tour #menu[data-rail].leaving :is(a,.dismiss){pointer-events:none}
+.frame-tour:has(#menu[data-rail][open]) .dock{
+  scale:1;opacity:0;transition:opacity .145s ease-in
+}
+.frame-tour:has(#menu[data-rail][open].leaving) .dock{
+  opacity:1;transition:opacity .17s .155s ease-out
+}
+@media(max-width:760px){
+  .frame-tour #menu[data-rail] .menu-inner{
+    width:min(100%,24em);grid-template-columns:1fr 1fr;gap:.38em;
+    align-items:start
+  }
+  .frame-tour #menu[data-rail] nav,
+  .frame-tour #menu[data-rail] nav+nav{flex-direction:column;gap:.38em;grid-row:1;grid-column:1}
+  .frame-tour #menu[data-rail] nav+nav{grid-column:2;margin-top:calc(var(--key) + .38em)}
+  .frame-tour #menu[data-rail] .menu-foot{grid-row:1;grid-column:2;margin:0}
+  .frame-tour #menu[data-rail] nav a{padding:0 .65em}
+  .frame-tour #menu[data-rail] a:before{left:.65em}
+}
+@media(max-height:375px) and (max-width:760px) and (min-width:500px){
+  .frame-tour #menu[data-rail] .menu-inner{width:100%;gap:.35em;grid-template-columns:repeat(3,1fr)}
+  .frame-tour #menu[data-rail] nav,.frame-tour #menu[data-rail] nav+nav{display:contents}
+  .frame-tour #menu[data-rail] .menu-foot{grid-area:4/3}
+}
+
+.frame-tour .dock>[data-glass],.frame-tour #menu[data-rail] nav a,
+.frame-tour #menu[data-rail] .dismiss,.frame-tour .panel-bar .dismiss,
+.frame-tour #inspection .dismiss,.frame-tour .reel .splice,
+.frame-tour .dock .tour-index button,.frame-tour .drawing-pager,
+.frame-tour :is(.learn,.choice,.figure-switch,.page-body .studio-sheet,.versions .reserve){
+  isolation:isolate;background:var(--smoke);color:#fff;
+  -webkit-backdrop-filter:var(--diffusion);backdrop-filter:var(--diffusion);box-shadow:var(--lip)
+}
+.frame-tour .reel .splice{box-shadow:0 5px 18px #0002}
+/* The plus is set entirely on black. A separate blur layer can create
+   a rectangular seam beside that white disc in WebKit. */
+.frame-tour .caption-copy .learn{backdrop-filter:none;-webkit-backdrop-filter:none}
+.frame-tour .dock>[data-glass].has-film-glass,
+.frame-tour :is(.reel,.caption-copy) [data-glass].has-film-glass{
+  background:none;box-shadow:0 5px 18px #0002;
+  -webkit-backdrop-filter:none;backdrop-filter:none
+}
+@media(hover:hover){
+  .frame-tour #menu[data-rail] nav a:after,.frame-tour .dock .menu-key:after{
+    content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+    background:radial-gradient(ellipse 76px 44px at var(--ray,50%) 0,#edf4ff21,transparent);
+    opacity:0;transition:opacity .32s var(--rail-ease)
+  }
+  .frame-tour #menu[data-rail] nav a:hover:after,.frame-tour .dock .menu-key:not(.has-film-glass):hover:after{opacity:1}
+  .frame-tour #menu[data-rail] nav a:hover,.frame-tour #menu[data-rail] .dismiss:hover,
+  .frame-tour .dock :is(.menu-key,.reserve):not(.has-film-glass):hover,
+  .frame-tour .dock .tour-index button:hover,.frame-tour .versions .reserve:hover{
+    background-color:rgb(59 59 62 / .76)
+  }
+}
+.frame-tour #menu[data-rail] :is(a,.dismiss):active{scale:.955}
+
+/* Each of the resting controls becomes two independent stops. The cut
+   between them opens as each pair travels outwards. */
+@media(min-width:861px) and (min-height:568px){
+  .frame-tour .dock .tour-index{
+    position:absolute;inset:0 auto auto 50%;translate:-50% 0;width:max-content;
+    display:grid;grid-template-columns:repeat(6,var(--key));gap:.27em;
+    pointer-events:none
+  }
+  .frame-tour .dock.show-parts .tour-index{pointer-events:auto}
+  .frame-tour .dock .tour-index i{
+    inset:0 auto auto 0;width:var(--key);height:var(--key);background:white;
+    opacity:0;box-shadow:none;z-index:2;mix-blend-mode:difference;
+    translate:calc(var(--stop,0)*(100% + .27em)) 0
+  }
+  .frame-tour .dock.show-parts .tour-index.selected i{opacity:1}
+  .frame-tour .dock .tour-index button{
+    display:grid;place-items:center;min-width:0;height:var(--key);padding:0;
+    opacity:0;transform:translateX(var(--from,0px)) scale(.78);
+    color:white;text-shadow:none
+  }
+  .frame-tour .dock.show-parts .tour-index button{opacity:1;transform:none}
+  .frame-tour .dock .tour-index button span:first-child{
+    font-size:var(--controls);text-align:center;letter-spacing:0;width:auto
+  }
+  .frame-tour .dock .tour-index button span+span{
+    position:absolute;bottom:calc(100% + 12px);left:50%;translate:-50% 5px;
+    padding:9px 14px;border-radius:24px;color:#fff;font-size:var(--fact-size);
+    background:var(--smoke);box-shadow:var(--lip);pointer-events:none;opacity:0
+  }
+  .frame-tour .dock.show-parts .tour-index button:is(:hover,:focus-visible) span+span{opacity:1;translate:-50% 0}
+  .frame-tour .dock.tabbed .tour-index button:focus-visible{outline-offset:2px}
+  .frame-tour .dock.show-parts>[data-glass]{
+    pointer-events:none;opacity:0;transform:translateX(var(--to,0px)) scale(.82)
+  }
+  @media(prefers-reduced-motion:no-preference){
+    .frame-tour .dock>[data-glass]{
+      transition:opacity .24s .115s,transform .46s var(--rail-ease) .05s,background-color .22s,padding .46s var(--ease),margin .46s var(--ease)
+    }
+    .frame-tour .dock.show-parts>[data-glass]{transition:opacity .16s,transform .33s var(--ease)}
+    .frame-tour .dock .tour-index button{
+      transition:transform .32s var(--ease),opacity .14s .025s,background-color .25s
+    }
+    .frame-tour .dock:not(.show-parts) .tour-index.origin button{transition:none}
+    .frame-tour .dock.show-parts .tour-index button{
+      --wait:calc(53ms + abs(var(--order) - 2.5)*21ms);
+      transition:transform .46s var(--rail-ease) var(--wait),opacity .205s var(--wait),background-color .25s
+    }
+    .frame-tour .dock .tour-index button span+span{transition:opacity .16s,translate .23s var(--ease)}
+    .frame-tour .dock .tour-index button:is(:hover,:focus-visible) span+span{transition-delay:.23s}
+    .frame-tour .dock .tour-index i{transition:translate .46s var(--ease),opacity .12s}
+    .frame-tour .dock.show-parts .tour-index i{transition:translate .46s var(--ease),opacity .18s .18s}
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .frame-tour .dock,.frame-tour .dock *,.frame-tour #menu[data-rail] *{transition:none!important;animation:none!important}
+}
+@media(prefers-reduced-transparency:reduce){
+  .frame-tour{--smoke:#191919;--diffusion:none}
+  .frame-tour #menu[data-rail]::backdrop{background:#000;backdrop-filter:none;-webkit-backdrop-filter:none}
+}

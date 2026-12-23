@@ -1,6 +1,7 @@
 // A small reflection follows the surface being touched. Stop once it settles.
 (() => {
   const menu=document.querySelector('#menu .menu-inner')
+  const split=menu.closest('[data-rail]')
   const quiet=matchMedia('(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce)')
   const selector='.dock,.learn,.more-info,.splice,.choice,.figure-switch,.wire-view,.menu-inner,.tour-index button,.panel-bar button,.reserve'
   function light(el,event){
@@ -14,6 +15,7 @@
     if(quiet.matches)return
     const el=event.target.closest(selector)
     if(!el||menu.contains(el)||el.matches('.dismiss'))return
+    if(split&&el.matches('.dock,.has-film-glass'))return
     light(el,event.type==='keydown'?null:event)
     el.classList.remove('lit')
     void el.offsetWidth
@@ -22,6 +24,16 @@
   document.addEventListener('pointerdown',e=>{if(e.button===0&&e.isPrimary)reflect(e)},{passive:true})
   document.addEventListener('keydown',e=>{if(!e.repeat&&['Enter',' '].includes(e.key))reflect(e)})
   document.addEventListener('animationend',e=>{if(e.animationName==='illuminate')e.target.classList.remove('lit')})
+  // The split menu reflects within each key. Never light the gaps, or
+  // draw a second highlight over a face already rendered by the shader.
+  if(split){
+    document.addEventListener('pointermove',e=>{
+      const key=e.target.closest('#menu nav a,.dock .menu-key')
+      if(!key||quiet.matches||key.classList.contains('has-film-glass'))return
+      key.style.setProperty('--ray',(e.clientX-key.getBoundingClientRect().left)+'px')
+    },{passive:true})
+    return
+  }
   // A quick reflection tracks the pointer. A broader pool of light follows
   // the text more slowly. Fractional coordinates survive the sheet opening.
   const axes=['--x','--y','--glint-x','--glint-y']

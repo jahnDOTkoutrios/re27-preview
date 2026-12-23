@@ -7,7 +7,7 @@
   const vertex = `#version 300 es
     precision highp float;
     uniform sampler2D scene;
-    uniform vec2 viewport, cover;
+    uniform vec2 viewport, cover, offset;
     uniform float density, skylight;
     uniform vec4 box;
     out vec2 point;
@@ -23,7 +23,7 @@
       if (skylight > 0.) {
         float span = clamp(box.w,44.,104.);
         float lod = max(0.,log2(span*density));
-        vec2 uv = (box.xy-vec2(0.,box.w*.5)-viewport*.5)/cover + .5;
+        vec2 uv = (box.xy-vec2(0.,box.w*.5)-viewport*.5+offset)/cover + .5;
         float side = point.x*.78;
         sky = .49*textureLod(scene,uv+vec2(side,-.62*span)/cover,lod).rgb
             + .29*textureLod(scene,uv+vec2(side*.7,-1.48*span)/cover,lod+.55).rgb
@@ -33,7 +33,7 @@
   const fragment = `#version 300 es
     precision highp float;
     uniform sampler2D scene;
-    uniform vec2 viewport, cover;
+    uniform vec2 viewport, cover, offset;
     uniform vec4 box, hand;             // centres and extents in CSS pixels
     uniform vec4 glass;                 // frost, bend, reflected light, tint
     uniform vec4 finish;                // fluting, opal, sandblast, inset
@@ -98,7 +98,7 @@
         // Preserve the parent's continuous optics. The finish changes value
         // over opal glass so the dark label keeps the same contrast.
         float pale = smoothstep(.47,.81,milk);
-        vec3 soft = tap((pixel-viewport*.5)/cover+.5,max(0.,log2(18.*density)));
+        vec3 soft = tap((pixel-viewport*.5+offset)/cover+.5,max(0.,log2(18.*density)));
         vec3 veil = mix(vec3(.865,.878,.91),vec3(.08,.10,.14),pale);
         veil += (soft-.5)*.16 + .1*top;
         a *= (.186+.05*top+.091*nearHand+.055*press)*(1.-.41*pale);
@@ -155,7 +155,7 @@
         through += radial/max(length(radial),1.) * env * 3.2*sin(wave*.14);
         flash = env*(.049+.073*cos(wave*.14));
       }
-      vec2 uv = (through - viewport*.5)/cover + .5;
+      vec2 uv = (through - viewport*.5 + offset)/cover + .5;
 
       // The cut edge stays polished even when the flat face is ground.
       float blur = 44.*frost*frost*(1.-.89*tilt) + 3.7*grain*grain;
@@ -227,14 +227,11 @@
       result = vec4(clamp(col,0.,1.)*a,a);
     }`
 
-  window.createGlassOptics = function(stage, source) {
-    const canvas = document.createElement('canvas')
-    canvas.className = 'glass-optics'
-    canvas.setAttribute('aria-hidden','true')
-    canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1'
-    const fallback = { setSource(){}, setMaterial(){}, draw(){}, destroy(){} }
+  // A single program for the studies and Full Frame IV. In the studies the
+  // film and the viewport share a centre, so offset stays at its default zero.
+  function prepare(canvas) {
     const gl = canvas.getContext('webgl2',{alpha:true, antialias:false, depth:false, premultipliedAlpha:true})
-    if (!gl) return fallback
+    if (!gl) return null
 
     const program = gl.createProgram()
     function compile(type, code) {
@@ -251,7 +248,7 @@
     if (!gl.getProgramParameter(program,gl.LINK_STATUS)) {
       console.warn('Glass shader unavailable', gl.getShaderInfoLog(vs), gl.getShaderInfoLog(fs), gl.getProgramInfoLog(program))
       gl.deleteProgram(program)
-      return fallback
+      return null
     }
 
     gl.useProgram(program)
@@ -264,9 +261,20 @@
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
     const U = {}
-    for (const key of 'viewport cover box hand glass finish profile impulse spread density radius opacity skylight'.split(' ')) {
+    for (const key of 'viewport cover offset box hand glass finish profile impulse spread density radius opacity skylight'.split(' ')) {
       U[key] = gl.getUniformLocation(program,key)
     }
+    return {gl,program,texture,U}
+  }
+
+  window.createGlassOptics = function(stage, source) {
+    const canvas = document.createElement('canvas')
+    canvas.className = 'glass-optics'
+    canvas.setAttribute('aria-hidden','true')
+    canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1'
+    const gpu = prepare(canvas)
+    if (!gpu) return { setSource(){}, setMaterial(){}, draw(){}, destroy(){} }
+    const {gl,program,texture,U} = gpu
 
     stage.append(canvas)
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
@@ -459,4 +467,5 @@
     setSource(source)
     return {setSource,setMaterial,draw:redraw,destroy}
   }
+  window.createGlassOptics.prepare = prepare
 })()

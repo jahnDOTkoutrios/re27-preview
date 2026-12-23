@@ -53,7 +53,7 @@
   let target=overview, pose=overview, moving=0
   let width=0, height=0, maxZoom=1, visible=false
 
-  // IV trades the two actions for the six stops within the same glass shell.
+  // IV trades the three faces for the six stops in the same fixed dock.
   // Move the live controls once so clicks, keyboard input and the drawings
   // all refer to the same selection, including when a phone rotates.
   const dock=relight&&document.querySelector('.dock')
@@ -66,6 +66,23 @@
   function partsMode(show){
     if(!dock||index.inert===!show)return
     const focused=dock.contains(document.activeElement)
+    if(actions.length===3&&desktop.matches&&!reduce.matches){
+      // Layout offsets ignore transforms already in flight when scrolling
+      // backwards. The chapter label also changes width between sections.
+      const centre=el=>el.offsetLeft+el.offsetWidth/2
+      const left=(dock.offsetWidth-index.offsetWidth)/2
+      const starts=actions.map(centre), ends=stops.map(el=>left+centre(el))
+      const resting=show&&!stops.some(el=>el.getAnimations().length)
+      actions.forEach((el,i)=>el.style.setProperty('--to',((ends[2*i]+ends[2*i+1])/2-starts[i])+'px'))
+      stops.forEach((el,i)=>el.style.setProperty('--from',(starts[Math.floor(i/2)]-ends[i])+'px'))
+      // Set the origin before changing the destination. If the previous
+      // collapse is still in flight, let the transitions reverse in place.
+      if(resting){
+        index.classList.toggle('origin',true)
+        void index.offsetWidth
+        index.classList.toggle('origin',false)
+      }
+    }
     dock.classList.toggle('show-parts',show)
     index.inert=!show
     for(const el of actions)el.inert=show

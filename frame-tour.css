@@ -343,68 +343,11 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   .frame-tour .tour-card h4{font-size:21px}
   .frame-tour #exploded .bench .wire-view button{width:6em}
 }
-/* IV keeps one centered shell. Only its contents and insets change. */
+/* IV moves the index to the fixed navigation on desktop. */
 .frame-tour #exploded[data-return] .tour-index,
 .frame-tour .dock .tour-index{display:none}
 .frame-tour #exploded[data-return] .tour-skip:not(:focus-visible){
   clip-path:inset(50%);pointer-events:none
-}
-@media(min-width:861px) and (min-height:568px){
-  .frame-tour .dock.show-parts{padding-inline:44px}
-  .frame-tour .dock.show-parts>:is(.menu-key,.reserve){
-    opacity:0;pointer-events:none;translate:0 -6px;scale:.92
-  }
-  .frame-tour .dock .tour-index{
-    position:absolute;inset:4px;translate:none;width:auto;
-    display:grid;grid-template-columns:repeat(6,1fr);
-    opacity:0;pointer-events:none
-  }
-  .frame-tour .dock.show-parts .tour-index{opacity:1;pointer-events:auto}
-  .frame-tour .dock .tour-index i{
-    inset:0 auto auto 0;height:44px;width:calc(100% / 6);
-    background:none;box-shadow:none;translate:calc(var(--stop,0)*100%) 0
-  }
-  .frame-tour .dock .tour-index i:before{
-    content:"";display:block;border-radius:50%;margin:auto;
-    width:44px;height:44px;background:#fff
-  }
-  .frame-tour .dock .tour-index button{
-    display:grid;place-items:center;opacity:1;min-width:0;height:44px;
-    padding:0;text-shadow:none
-  }
-  .frame-tour .dock .tour-index button span:first-child{
-    font-size:var(--controls);text-align:center;letter-spacing:0;width:auto;
-    mix-blend-mode:difference;color:white;translate:0 8px;opacity:0
-  }
-  .frame-tour .dock.show-parts .tour-index button span:first-child{translate:none;opacity:1}
-  .frame-tour .dock .tour-index button span+span{
-    position:absolute;bottom:calc(100% + 14px);left:50%;translate:-50% 5px;
-    padding:9px 14px;border-radius:24px;color:#fff;font-size:var(--fact-size);
-    background:#000d;box-shadow:var(--edge-light);pointer-events:none;opacity:0
-  }
-  .frame-tour .dock .tour-index button:is(:hover,:focus-visible) span+span{opacity:1;translate:-50% 0}
-  .frame-tour .dock.tabbed .tour-index button:focus-visible{outline-offset:1px}
-  @media(prefers-reduced-motion:no-preference){
-    .frame-tour .dock:has(.tour-index){
-      transition:padding-inline .54s cubic-bezier(.21,.85,.19,1),opacity .2s,scale .4s var(--ease)
-    }
-    .frame-tour .dock:has(.tour-index)>:is(.menu-key,.reserve){
-      transition:opacity .24s .1s,translate .39s .08s var(--ease),scale .39s var(--ease),gap .46s var(--ease),background .25s
-    }
-    .frame-tour .dock.show-parts>:is(.menu-key,.reserve){
-      transition:opacity .14s,translate .19s var(--ease),scale .19s var(--ease)
-    }
-    .frame-tour .dock .tour-index{transition:opacity .16s}
-    .frame-tour .dock .tour-index button span{transition:opacity .18s,translate .27s var(--ease)}
-    .frame-tour .dock.show-parts .tour-index button span:first-child{
-      transition:opacity .24s,translate .42s var(--ease);
-      transition-delay:calc(95ms + var(--order)*21ms)
-    }
-    .frame-tour .dock .tour-index button:is(:hover,:focus-visible) span+span{transition-delay:.22s}
-  }
-}
-@media(prefers-reduced-motion:reduce){
-  .frame-tour .dock .tour-index i{transition:none}
 }
 @media(max-width:860px){
   html .frame-ten.frame-tour #exploded.assembly[data-return] .bench{--clear:calc(186px + var(--bottom))}
@@ -581,4 +524,13 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 }
 @media(prefers-reduced-motion:reduce){
   #inspection.drawing-gallery[open]{animation:none}
+}
+/* The fade stays on the leading edge as the flower rises behind it. */
+.frame-tour #finale .reel::after{
+  content:"";position:absolute;inset:0 0 auto;z-index:1;pointer-events:none;
+  height:min(16svh,16%);
+  background:linear-gradient(#000,#000d 18%,#0005 53%,#0001 80%,transparent)
+}
+@media screen and (prefers-reduced-motion:no-preference){
+  .frame-tour #exploded[data-return].guided ~ #finale .shot{translate:0 var(--flower-y,0px)}
 }
