@@ -37,7 +37,7 @@
 }
 .frame-tour #menu .menu-inner{position:relative;isolation:isolate;background:none;backdrop-filter:none;box-shadow:none}
 .frame-tour #menu nav{align-items:stretch}
-.frame-tour #menu nav a{transition:color .26s;translate:none}
+.frame-tour #menu nav a{transition:color .26s;translate:none;justify-content:flex-start}
 .frame-tour #menu nav a:hover:before{scale:0}
 .frame-tour #menu nav a[aria-current]:before{scale:1;box-shadow:0 0 9px #fff7}
 .frame-tour #menu .menu-inner:before{
@@ -73,8 +73,8 @@
 html .frame-ten.frame-tour #exploded.assembly{height:auto;position:relative;overflow-anchor:none}
 html .frame-ten.frame-tour #exploded.assembly.guided{height:560svh}
 html .frame-ten.frame-tour #exploded.assembly .bench{
-  display:block;isolation:isolate;position:relative;overflow:clip;
-  padding:0;min-height:590px;height:100svh;top:0;
+  display:block;isolation:isolate;position:relative;overflow:clip;z-index:2;
+  padding:0;min-height:568px;height:100svh;top:0;
   --clear:calc(var(--bottom) + 105px)
 }
 html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
@@ -89,7 +89,7 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 .frame-tour #exploded .viewport{
   position:relative;isolation:isolate;min-height:0;flex:auto;
   width:100%;overflow:clip;touch-action:pan-y pinch-zoom;
-  --veil:linear-gradient(transparent,#000 var(--fade,1%) calc(100% - var(--fade,1%)),transparent);
+  --veil:linear-gradient(transparent var(--margin,0%),#000 var(--fade,1%) calc(100% - var(--fade,1%)),transparent calc(100% - var(--margin,0%)));
   -webkit-mask-image:var(--veil);mask-image:var(--veil)
 }
 .frame-tour #exploded .bench .viewport .render{
@@ -108,8 +108,9 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 }
 .frame-tour .divider i:before{
   content:"";position:absolute;left:50%;top:50%;translate:-50% -50%;
-  width:28px;height:28px;box-shadow:var(--edge-light);border-radius:50%;
-  background:linear-gradient(#fff 0 0) center / 1px 11px no-repeat,var(--lens);
+  width:28px;height:28px;border-radius:50%;
+  background:linear-gradient(#fff 0 0) center / 1px 11px no-repeat,#000b;
+  box-shadow:inset 0 0 0 1px #fffb,0 2px 6px #0004;
   backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)
 }
 .frame-tour .divider:focus-within i:before{outline:1px solid #fff;outline-offset:4px}
@@ -167,7 +168,7 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 .frame-tour .tour-index button:is(:hover,:focus-visible,[aria-pressed=true]){opacity:1}
 .frame-tour .tour-index i{
   position:absolute;inset:2px 0 auto;height:calc(100%/6 - 4px);border-radius:50px;
-  background:var(--lens),#ffffff14;box-shadow:var(--edge-light);
+  background:linear-gradient(153deg,#fff3,#ffffff12 55%,#ffffff1a);box-shadow:var(--edge-light);
   pointer-events:none;opacity:0;translate:0 calc(var(--stop,0) * (100% + 4px));
   transition:translate .46s var(--ease),opacity .28s
 }
@@ -192,8 +193,7 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   .frame-tour .tour-copy{width:calc(100% - 2*var(--pad));top:auto;bottom:calc(111px + var(--bottom));translate:none;height:110px}
   .frame-tour .tour-card{align-self:center;position:relative}
   .frame-tour .tour-card h4{margin-bottom:7px;font-size:clamp(22px,5.8vw,30px)}
-  .frame-tour .tour-card small{position:absolute;left:calc(100% - 52px);top:5px;font-size:12px}
-  .frame-tour .tour-card:first-child small{left:calc(100% - 114px)}
+  .frame-tour .tour-card small{position:absolute;left:60%;top:5px;font-size:12px}
   .frame-tour .tour-card p{font-size:16px;max-width:40ch}
   .frame-tour .tour-index{
     width:min(88%,390px);top:auto;right:50%;bottom:calc(61px + var(--bottom));translate:50% 0;
@@ -203,7 +203,7 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   .frame-tour .tour-index button span:first-child{width:auto;font-size:14px}
   .frame-tour .tour-index button span+span{display:none}
   .frame-tour .tour-index i{inset:2px auto auto 0;width:calc(100% / 6);height:40px;translate:calc(var(--stop,0) * 100%) 0}
-  .frame-tour .tour-card:first-child small{white-space:nowrap}
+  .frame-tour .tour-card:first-child small{white-space:nowrap;left:min(60%,100% - 108px)}
 }
 @media(max-height:700px) and (max-width:860px){
   html .frame-ten.frame-tour #exploded.assembly .bench{--clear:calc(232px + var(--bottom))}
@@ -215,6 +215,10 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   .frame-tour .tour-card p{font-size:14px}
   .frame-tour .tour-card h4{font-size:21px}
   .frame-tour #exploded .bench .wire-view button{width:6em}
+}
+@media(max-height:567px){
+  .frame-tour.in-tour .dock{opacity:0;pointer-events:none}
+  .frame-tour.in-tour .dock:focus-within{opacity:1;pointer-events:auto}
 }
 @media(prefers-reduced-motion:reduce){
   .frame-tour #exploded .tour-index i,.frame-tour .dock,.frame-tour .dock .menu-key span span{transition:none}

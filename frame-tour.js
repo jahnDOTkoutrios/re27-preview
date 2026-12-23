@@ -24,7 +24,7 @@
     for(let i=0;i<=cameras.length;i++){
       const to=cameras[i]||overview
       const start=i?stopsAt[i-1]+.025:.26
-      const finish=i===cameras.length?.985:stopsAt[i]-.008
+      const finish=i===cameras.length ? .985 : stopsAt[i]-.008
       if(t<finish){
         const f=smooth((t-start)/(finish-start))
         return {z:mix(from.z,to.z,f),y:mix(from.y,to.y,f),part:f<.44?from.part:to.part}
@@ -70,9 +70,10 @@
     // Size the graphic itself to preserve the SVG's one-pixel non-scaling lines.
     const z=Math.min(maxZoom,pose.z)
     model.style.height=z*height+'px'
-    model.style.top=height*(.5+pose.y*z/pose.z)+'px'
+    model.style.top='calc(50% + '+(height*pose.y*z/pose.z)+'px)'
     const fade=clamp((z-1)*1.45)
-    viewport.style.setProperty('--fade',(.5+fade*28)+'%')
+    viewport.style.setProperty('--margin',fade*11+'%')
+    viewport.style.setProperty('--fade',(.5+fade*30)+'%')
     align()
   }
   function move(to,animate=false){
@@ -133,7 +134,7 @@
   function takeOver(){
     if(internal)return
     manual=scrollY
-    if(target!==overview)move(overview,true)
+    if(target.z!==1||target.part!==-1)move(overview,true)
   }
   slider.addEventListener('input',takeOver)
   for(const b of all('[data-frame]'))b.addEventListener('click',takeOver)
@@ -149,8 +150,8 @@
     model.addEventListener(type,()=>{pointer=null})
   }
   stops.forEach((button,i)=>{
-    button.addEventListener('click',()=>{
-      const reset=active===i, t=reset?.25:stopsAt[i]
+    function visit(reset){
+      const t=reset ? .25 : stopsAt[i]
       const {top,travel}=measure()
       // Go directly to the chosen stop instead of flashing through five captions.
       if(guided&&travel)scrollTo({top:scrollY+top+travel*t,behavior:'instant'})
@@ -161,7 +162,9 @@
         scrub(end)
         move(reset?overview:cameras[i],true)
       }
-    })
+    }
+    button.addEventListener('click',()=>visit(active===i))
+    button.addEventListener('locatepart',()=>visit(false))
     button.addEventListener('keydown',e=>{
       const dir={ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1}[e.key]
       if(!dir)return
@@ -173,6 +176,8 @@
   })
   if(modes){
     const [solid,outline]=modes.querySelectorAll('button')
+    const hint=find('.for-scroll'), simpleHint=find('.by-hand')
+    const normal=hint.textContent, simple=simpleHint.textContent
     const compare=document.createElement('button')
     compare.textContent='Compare'
     compare.type='button'
@@ -187,6 +192,8 @@
     split.addEventListener('input',align)
     function set(state){
       comparing=state
+      hint.textContent=state?'Drag the line to compare. Scroll to follow each part.':normal
+      simpleHint.textContent=state?'Drag the line to compare, or choose a part.':simple
       divider.hidden=!state
       viewport.classList.toggle('split',state)
       modes.classList.toggle('comparing',state)

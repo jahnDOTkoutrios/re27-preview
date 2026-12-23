@@ -84,7 +84,7 @@
   }
   function layout(){
     pending=false
-    const panel=document.querySelector('dialog[open]')
+    const panel=document.querySelector('#rev-drawer[open]')||document.querySelector('dialog[open]')
     let best=0,lead=null
     for(const r of reels){
       if(r.node.closest('dialog')!==panel)continue

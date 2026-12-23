@@ -51,7 +51,7 @@
     if(spot){
       e.preventDefault()
       dialog.close()
-      spot.click()
+      spot.dispatchEvent(new CustomEvent('locatepart'))
       spot.focus({preventScroll:true})
       return
     }
