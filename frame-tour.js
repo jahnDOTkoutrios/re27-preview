@@ -92,13 +92,19 @@
       const centre=el=>el.offsetLeft+el.offsetWidth/2
       const left=(dock.offsetWidth-index.offsetWidth)/2
       const starts=actions.map(centre), ends=stops.map(el=>left+centre(el))
-      // Each pill hands off to two letters, or three in the joined dock.
-      // Neither side needs to travel the full distance in the handoff.
+      // The two pills become the outer keys. The four middle letters
+      // open from the old pill centres, leaving A and F in place.
+      const paired=optional&&actions.length===2
       const group=stops.length/actions.length
-      const folds=starts.map((x,i)=>mix(x,(ends[group*i]+ends[group*(i+1)-1])/2,.56))
+      const folds=paired?[ends[0],ends.at(-1)]:
+        starts.map((x,i)=>mix(x,(ends[group*i]+ends[group*(i+1)-1])/2,.56))
       const resting=show&&!stops.some(el=>el.getAnimations().length)
       actions.forEach((el,i)=>el.style.setProperty('--to',(folds[i]-starts[i])+'px'))
-      stops.forEach((el,i)=>el.style.setProperty('--from',(folds[Math.floor(i/group)]-ends[i])+'px'))
+      stops.forEach((el,i)=>{
+        const j=Math.floor(i/group)
+        const origin=paired&&i>0&&i<ends.length-1?starts[j]:folds[j]
+        el.style.setProperty('--from',(origin-ends[i])+'px')
+      })
       // Set the origin before changing the destination. If the previous
       // collapse is still in flight, let the transitions reverse in place.
       if(resting){

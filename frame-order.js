@@ -100,6 +100,45 @@
   }
   const region=picker(sheet.querySelector('#order-region'))
   const edition=picker(sheet.querySelector('#order-edition'))
+  // Let the text and the scroll move together, without scrolling the page.
+  // A second click reverses from the current height. Manual scrolling wins.
+  let follow
+  for(const event of ['wheel','touchstart','keydown','pointerdown','close']){
+    sheet.addEventListener(event,()=>{follow=null},{passive:true})
+  }
+  for(const button of sheet.querySelectorAll('.order-toggle')){
+    const copy=button.nextElementSibling
+    let frame
+    button.addEventListener('click',()=>{
+      cancelAnimationFrame(frame)
+      const opening=copy.inert
+      const from=copy.offsetHeight
+      const top=copy.getBoundingClientRect().top
+      const bounds=sheet.getBoundingClientRect()
+      const start=sheet.scrollTop
+      button.setAttribute('aria-expanded',String(opening))
+      copy.inert=!opening
+      copy.style.height=''
+      const to=opening?copy.scrollHeight:0
+      const next=button.parentElement.nextElementSibling
+      const tail=next?next.querySelector('.order-toggle').offsetHeight+12:18
+      const lift=Math.max(0,Math.min(top-bounds.top-button.offsetHeight-54,top+to-bounds.bottom+tail))
+      follow=opening?button:null
+      if(matchMedia('(prefers-reduced-motion: reduce)').matches){
+        if(opening&&lift)sheet.scrollTop=start+lift
+        return
+      }
+      const begin=performance.now()
+      function step(now){
+        const t=Math.min(1,Math.max(0,(now-begin)/(opening?360:280)))
+        const amount=1-(1-t)**3
+        copy.style.height=t===1?'':(from+(to-from)*amount)+'px'
+        if(follow===button&&lift)sheet.scrollTop=start+lift*amount
+        if(t<1)frame=requestAnimationFrame(step)
+      }
+      step(begin)
+    })
+  }
   const action=sheet.querySelector('.reserve')
   const review=sheet.querySelector('#order-review')
   const photos=[...sheet.querySelectorAll('.edition-pictures img')]

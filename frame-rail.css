@@ -563,6 +563,16 @@ html{scrollbar-gutter:stable}
 .frame-six #menu[data-rail=wave] .menu-foot{display:none}
 .frame-six #menu[data-rail=wave] nav .dismiss{flex:none;padding:0;z-index:1}
 
+/* The cross is drawn by the dock beneath this transparent hit target. */
+@media(hover:hover){
+  .frame-six #menu[data-rail=wave][open] nav .dismiss:after{
+    content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
+    background:linear-gradient(150deg,#ffffff30,#ffffff1c);box-shadow:inset 0 1px 1px #fff3;
+    opacity:0;transition:opacity .24s var(--rail-ease)
+  }
+  .frame-six #menu[data-rail=wave][open] nav .dismiss:hover:after{opacity:1}
+}
+
 /* Anchor is the alternate vertical stack. */
 .frame-tour #menu[data-rail=anchor] .menu-inner{
   grid-template-columns:auto;justify-items:start;margin-left:clamp(0px,var(--anchor) - 10px,100% - 12em)
@@ -893,5 +903,38 @@ html{scrollbar-gutter:stable}
       --column-delay:90ms;--reverse-column-delay:90ms
     }
     .frame-six #specifications :is(.register,.sheet-notes)>div:nth-child(3){--column-delay:180ms}
+  }
+}
+
+/* VI keeps each pill visible until its silhouette meets the outer disc.
+   The dark face fades independently of the white hover reflection. */
+@media(min-height:568px) and (prefers-reduced-motion:no-preference){
+  .frame-six nav.dock.keys-fit>.nav-pair,
+  .frame-six nav.dock.keys-fit>a.reserve{
+    transition:transform .42s var(--rail-ease) .085s,clip-path .38s var(--rail-ease) .085s,
+      opacity .14s .055s,color .17s .23s,box-shadow .32s var(--rail-ease),scale .22s var(--rail-ease)
+  }
+  .frame-six nav.dock.keys-fit>.nav-pair>[data-glass]{
+    transition:clip-path .38s var(--rail-ease) .085s
+  }
+  .frame-six nav.dock.keys-fit>a.reserve:before{
+    content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+    background:#171719;box-shadow:var(--lip);opacity:0;transition:opacity .25s .095s
+  }
+  .frame-six nav.dock.show-parts>a.reserve:before{opacity:1;transition:opacity .24s .055s}
+  .frame-six nav.dock.show-parts>.nav-pair,
+  .frame-six nav.dock.show-parts>a.reserve{
+    transform:translateX(var(--to,0px));
+    transition:transform .38s var(--rail-ease),clip-path .32s var(--rail-ease),
+      opacity .12s .265s,color .09s,box-shadow .18s
+  }
+  .frame-six nav.dock.show-parts>.nav-pair>[data-glass]{transition:clip-path .32s var(--rail-ease)}
+  .frame-six nav.dock.keys-fit .tour-index{
+    transition:opacity .16s .11s,visibility 0s .27s
+  }
+  .frame-six nav.dock.show-parts .tour-index{transition:opacity .16s .175s}
+  .frame-six nav.dock.keys-fit .tour-index button:is(:first-of-type,:last-of-type){transform:none}
+  .frame-six nav.dock.show-parts .tour-index button{
+    --wait:calc(235ms + (2.5 - abs(var(--order) - 2.5))*28ms)
   }
 }
