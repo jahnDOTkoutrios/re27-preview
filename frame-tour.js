@@ -23,12 +23,23 @@
   const mix=(from,to,p)=>from+(to-from)*p
   const overview={z:1,y:0,part:-1}
   const cameras=centers.map((center,i)=>({z:zooms[i],y:(.5-center)*zooms[i],part:i}))
+  const returnAt=.9, seatedAt=1.223
+  const progress=t=>clamp((t-returnAt)/(seatedAt-returnAt))
   function camera(t){
+    // Truck back with the closing parts, keeping the socket in view.
+    // No second wide shot of the separated lamp between F and reassembly.
+    if(relight&&t>=returnAt){
+      const u=progress(t), last=cameras.at(-1)
+      const f=smooth(u)
+      const z=last.z/(1+(last.z-1)*f)
+      return {z,y:(.5-centers.at(-1))*z*(1-f),part:u<.135?last.part:-1}
+    }
     let from=overview
     for(let i=0;i<=cameras.length;i++){
       const to=cameras[i]||overview
-      const start=i?stopsAt[i-1]+.025:.26
-      const finish=i===cameras.length ? .985 : stopsAt[i]-.008
+      const start=i?stopsAt[i-1]+(relight ? .011 : .025):.26
+      const finish=i===cameras.length ? (relight?1.01:.985) : stopsAt[i]-(relight ? .003 : .008)
+      if(relight&&i===cameras.length)return from
       if(t<finish){
         const f=smooth((t-start)/(finish-start))
         return {z:mix(from.z,to.z,f),y:mix(from.y,to.y,f),part:f<.44?from.part:to.part}
@@ -62,11 +73,58 @@
     index.classList.toggle('selected',active>=0)
     stops.forEach((el,i)=>el.setAttribute('aria-pressed',String(active===i)))
   }
+  // The seven islands are separated by fully transparent rows in Cycles
+  // pose 032. Use the decoded strip for all of them, including the screws.
+  // A band clips only its own pixels, avoiding seven full-height textures.
+  const seams=[0,1740,2370,3088,3690,5360,6818,8192]
+  const planes=[]
+  let exposure=''
+  function depth(z){
+    if(!relight)return
+    const src=photo.currentSrc
+    const enabled=!save&&!reduce.matches&&+slider.value===end&&!photo.hidden&&
+      z>1.005&&src&&/detail-(4096|8192)\.webp/.test(src)
+    if(!enabled){
+      if(exposure)model.classList.remove('depth')
+      return
+    }
+    if(src!==exposure){
+      exposure=src
+      const axes=[centers[0],.25,...centers.slice(1)]
+      for(const [i,center] of axes.entries()){
+        const top=seams[i]/8192, size=(seams[i+1]-seams[i])/8192
+        const layer=planes[i]?.layer||document.createElement('span')
+        layer.className='depth-band'
+        layer.setAttribute('aria-hidden','true')
+        layer.style.top=top*100+'%'
+        layer.style.height=size*100+'%'
+        layer.style.backgroundImage='url("'+src+'")'
+        layer.style.backgroundSize='100% '+100/size+'%'
+        layer.style.backgroundPosition='50% '+top/(1-size)*100+'%'
+        layer.style.transformOrigin='50% '+(center-top)/size*100+'%'
+        if(!planes[i])model.append(layer)
+        planes[i]={layer,center}
+      }
+    }
+    const focus=.5-pose.y/pose.z
+    const strength=smooth((z-1)/1.12)
+    for(const {layer,center} of planes){
+      const distance=(center-focus)*z
+      const falloff=smooth(Math.abs(distance)/.5)
+      const lift=strength*(.046-.15*falloff)
+      const drift=distance*strength*falloff*height*.078
+      layer.style.transform='translateY('+drift+'px) scale('+(1+lift)+')'
+      layer.style.opacity=1-.32*falloff*strength
+    }
+    model.classList.add('depth')
+  }
+  if(relight)photo.addEventListener('load',()=>depth(Math.min(maxZoom,pose.z)))
   function paint(){
     // Size the graphic itself to preserve the SVG's one-pixel non-scaling lines.
     const z=Math.min(maxZoom,pose.z)
     model.style.height=z*height+'px'
     model.style.top='calc(50% + '+(height*pose.y*z/pose.z)+'px)'
+    depth(z)
     const fade=clamp((z-1)*1.45)
     viewport.style.setProperty('--margin',fade*11+'%')
     viewport.style.setProperty('--fade',(.5+fade*30)+'%')
@@ -119,10 +177,10 @@
     const resume=manual!==null
     manual=null
     const t=clamp(-top/travel)*duration
-    if(relight&&t>1){
+    if(relight&&t>returnAt){
       // Come back to the closed pose in darkness. Allow a pause for the
       // last contact before the light rises, even when scrolling backwards.
-      const joined=smooth((t-1.012)/.215)
+      const joined=smooth(progress(t))
       const power=smooth((t-1.25)/.078)
       scrub(Math.round(end*(1-joined)),true,power)
     }else scrub(Math.round(end*smooth(t/.24)))
@@ -141,6 +199,7 @@
   }
   function takeOver(){
     if(internal)return
+    if(exposure)model.classList.remove('depth')
     manual=scrollY
     if(relight)model.style.setProperty('--power',0)
     if(target.z!==1||target.part!==-1)move(overview,true)

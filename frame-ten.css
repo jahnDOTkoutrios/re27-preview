@@ -149,6 +149,26 @@ html:has(:is(.panel,#menu)[open]){overflow:hidden}
 .choice{padding:4px;box-shadow:var(--ring);gap:1px;display:flex;width:100%}
 .choice button{flex:auto;height:38px;min-width:0;border-radius:40px;padding:0 6px;font-size:14px;transition:background .28s,color .28s}
 .choice [aria-pressed=true]{background:#fff;color:#000}
+.choice.tracked{position:relative;isolation:isolate}
+.choice.tracked:before{
+  content:"";position:absolute;inset:4px auto 4px var(--start);width:var(--size);
+  border-radius:inherit;background:white;pointer-events:none
+}
+.choice.tracked button{position:relative;background:transparent;transition:none}
+.choice.tracked button:focus-visible{outline-offset:-4px}
+@supports(mix-blend-mode:difference){
+  .choice.tracked button{color:white;mix-blend-mode:difference}
+}
+.edition-pictures.stacked{position:relative;isolation:isolate}
+.edition-pictures.stacked img{position:absolute;inset:0;opacity:0;pointer-events:none}
+.edition-pictures.stacked img[aria-hidden=false]{opacity:1}
+@supports(mix-blend-mode:plus-lighter){
+  .edition-pictures.stacked img{mix-blend-mode:plus-lighter}
+}
+@media(prefers-reduced-motion:no-preference){
+  .choice.tracked:before{transition:left .41s var(--ease),width .41s var(--ease)}
+  .edition-pictures.stacked img{transition:opacity .42s var(--ease)}
+}
 .versions p{font-size:var(--copy);line-height:1.32;margin:26px 0 0;max-width:36ch}
 .versions .terms,#preorder .terms{font-size:var(--fact-size);line-height:1.4;margin:14px 0 26px;max-width:42ch}
 
@@ -269,7 +289,7 @@ html:has(:is(.panel,#menu)[open]){overflow:hidden}
   .panel[open]{animation:panel-in .54s var(--ease) both}
   #menu[open]{animation:menu-in .49s var(--ease) backwards}
   .panel[open]::backdrop,#menu[open]::backdrop{animation:appear .34s ease-out}
-  #menu[open] nav,.panel[open] :is(h2,.page-body,.notes-body>div,.versions),.edition-pictures>*:not([hidden]){animation:surface .47s .08s var(--ease) backwards}
+  #menu[open] nav,.panel[open] :is(h2,.page-body,.notes-body>div,.versions),.edition-pictures:not(.stacked)>*:not([hidden]){animation:surface .47s .08s var(--ease) backwards}
   #menu[open] nav+nav{animation-delay:.14s}
   .frame-ten .panel-bar .menu-key:active,.frame-ten .learn{transition:scale .3s var(--ease)}
   @keyframes expose{from{clip-path:inset(0 0 100%);transform:translateY(.55em);opacity:0}to{clip-path:inset(-12%);transform:none;opacity:1}}

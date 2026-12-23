@@ -3,6 +3,7 @@
 (() => {
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
   const save=!!navigator.connection?.saveData
+  const finale=document.querySelector('#finale')
   const toggle=document.querySelector('#motion')
   let manualOff=false, enabled=!reduce.matches&&!save, active=null, playing=null, tick=0, pending=false
   const reels=[...document.querySelectorAll('.reel')].map(node=>{
@@ -88,13 +89,15 @@
   function layout(){
     pending=false
     const panel=document.querySelector('#rev-drawer[open]')||document.querySelector('dialog[open]')
+    // Let the last image stand alone. Keyboard focus can recall the dock.
+    if(finale)document.body.classList.toggle('last-shot',finale.getBoundingClientRect().top<innerHeight*.33)
     let best=0,lead=null
     for(const r of reels){
       if(r.node.closest('dialog')!==panel)continue
       const {top,bottom,height}=r.node.getBoundingClientRect()
       // Bring the grip down with the film until its bottom edge clears
       // the fixed dock. Only the last few pixels of overlap need adjustment.
-      if(r.buttons.length&&bottom>=0&&top<innerHeight){
+      if(!finale&&r.buttons.length&&bottom>=0&&top<innerHeight){
         r.node.style.setProperty('--film-edge',Math.min(0,bottom-innerHeight)+'px')
       }
       const amount=Math.min(innerHeight,bottom)-Math.max(0,top)

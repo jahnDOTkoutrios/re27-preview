@@ -1,5 +1,4 @@
-// A small reflected light appears on the surface being touched. No canvas,
-// tracking loop or continuous animation when the pointer is still.
+// A small reflection follows the surface being touched. Stop once it settles.
 (() => {
   const menu=document.querySelector('#menu .menu-inner')
   const quiet=matchMedia('(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce)')
@@ -14,7 +13,7 @@
   function reflect(event){
     if(quiet.matches)return
     const el=event.target.closest(selector)
-    if(!el||el===menu||el.matches('.dismiss'))return
+    if(!el||menu.contains(el)||el.matches('.dismiss'))return
     light(el,event.type==='keydown'?null:event)
     el.classList.remove('lit')
     void el.offsetWidth
@@ -23,23 +22,62 @@
   document.addEventListener('pointerdown',e=>{if(e.button===0&&e.isPrimary)reflect(e)},{passive:true})
   document.addEventListener('keydown',e=>{if(!e.repeat&&['Enter',' '].includes(e.key))reflect(e)})
   document.addEventListener('animationend',e=>{if(e.animationName==='illuminate')e.target.classList.remove('lit')})
+  // A quick reflection tracks the pointer. A broader pool of light follows
+  // the text more slowly. Fractional coordinates survive the sheet opening.
+  const axes=['--x','--y','--glint-x','--glint-y']
+  let target,position,frame=0,last=0,exited=Infinity
+  function paint(now){
+    const dt=Math.min(64,Math.max(1,now-last))
+    last=now
+    let moving=false
+    axes.forEach((key,i)=>{
+      const delta=target[i]-position[i]
+      if(Math.abs(delta)<.025)position[i]=target[i]
+      else{
+        position[i]+=delta*(1-Math.exp(-dt/(i<2?32:76)))
+        moving=true
+      }
+      menu.style.setProperty(key,position[i].toFixed(2)+'%')
+    })
+    frame=moving?requestAnimationFrame(paint):0
+  }
+  function fade(){
+    if(frame)cancelAnimationFrame(frame)
+    frame=0
+    exited=performance.now()
+    menu.style.setProperty('--lit',0)
+  }
   function illuminate(e){
-    if(quiet.matches)return
+    if(quiet.matches||e.isPrimary===false)return
     const link=e.target.closest('nav a')
-    if(link){
-      const bounds=link.getBoundingClientRect()
-      // Temper small movements. The two highlights follow the row and
-      // drift towards one another as the pointer crosses the curved glass.
-      const r=menu.getBoundingClientRect()
-      const u=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))
-      menu.style.setProperty('--glint-x',(u*100).toFixed(2)+'%')
-      menu.style.setProperty('--glint-y',(bounds.top+bounds.height/2-r.top).toFixed(1)+'px')
+    const keyboard=e.type==='focusin'
+    if(keyboard&&!link?.matches(':focus-visible'))return
+    if(!link&&e.target.closest('button'))return fade()
+    const r=menu.getBoundingClientRect()
+    if(!r.width||!r.height)return
+    const row=link?.getBoundingClientRect()
+    const x=100*((keyboard?row.left+row.width*.28:e.clientX)-r.left)/r.width
+    const y=100*((keyboard?row.top+row.height*.5:e.clientY)-r.top)/r.height
+    const u=row?100*(row.left+row.width*.3-r.left)/r.width:x
+    const v=row?100*(row.top+row.height*.5-r.top)/r.height:y
+    target=[x,y,.47*x+.53*u,.21*y+.79*v]
+    // Fade in at the point of entry. Cross the gap between columns without
+    // restarting the animation or illuminating an unrelated menu item.
+    if(!position||performance.now()-exited>300)position=target.slice()
+    exited=Infinity
+    menu.style.setProperty('--lit',link ? (e.buttons ? 1 : .82) : .3)
+    if(!frame){
+      last=performance.now()
+      frame=requestAnimationFrame(paint)
     }
-    menu.style.setProperty('--lit',link?1:0)
   }
-  menu.addEventListener('pointermove',illuminate,{passive:true})
-  menu.addEventListener('pointerdown',illuminate,{passive:true})
-  for(const event of ['pointerleave','pointercancel','touchend','focusout']){
-    menu.addEventListener(event,()=>menu.style.setProperty('--lit',0),{passive:true})
+  for(const type of ['pointermove','pointerdown','pointerup','focusin']){
+    menu.addEventListener(type,illuminate,{passive:true})
   }
+  for(const type of ['pointerleave','pointercancel','touchend']){
+    menu.addEventListener(type,fade,{passive:true})
+  }
+  menu.addEventListener('focusout',e=>{if(!menu.contains(e.relatedTarget))fade()})
+  menu.closest('dialog').addEventListener('close',fade)
+  quiet.addEventListener('change',fade)
 })()

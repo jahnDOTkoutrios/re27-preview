@@ -4,6 +4,10 @@
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
   const cover=q('.cover'),title=q('.cover h1'),dock=q('.dock')
   const menu=q('#menu')
+  // A native dialog restores focus even after a tap. Only Tab navigation
+  // should draw a keyboard ring on the returned control.
+  document.addEventListener('pointerdown',()=>dock.classList.remove('tabbed'),true)
+  document.addEventListener('keydown',e=>{if(e.key==='Tab')dock.classList.add('tabbed')},true)
   const panels=new Map(all('.panel').map(el=>['#'+el.id,el]))
   const targets=all('#menu nav:first-child a').map(a=>[a,q(a.hash)])
   const names=all('.dock .section-name span')
@@ -107,7 +111,7 @@
   // history entry so Back can return to the film at the exact same position.
   function show(el,trigger){
     if(!el||el===current)return
-    if(closing){closing.cancel();closing=null}
+    if(closing){closing.cancel();closing=null;current.classList.remove('leaving')}
     if(!current){
       source=trigger||dock.querySelector('button')
       origin=panels.has(location.hash)?'':location.hash
@@ -117,7 +121,9 @@
     const rect=trigger?.getBoundingClientRect()
     el.style.setProperty('--origin',rect&&rect.width?
       (rect.left+rect.width/2>innerWidth*.5?'70%':'30%')+' '+(rect.top>innerHeight*.5?'90%':'10%'):'50% 90%')
+    if(el===menu)menu.style.setProperty('--mouth',dock.offsetWidth/2+'px')
     el.showModal()
+    if(el.id==='order')fitEdition()
     el.scrollTop=0
     // Start on the sheet. Tab moves to its first link without flashing a ring on Close.
     el.focus({preventScroll:true})
@@ -127,23 +133,34 @@
     if(!current)return
     if(closing){closing.cancel();closing=null}
     current.close()
+    current.classList.remove('leaving')
     current=null
     if(restore&&source?.isConnected)source.focus({preventScroll:true})
     source=null
     notify(false)
     queue()
   }
-  function hide(){
+  function hide(after){
     if(!current||closing)return
     const done=()=>{
-      finish()
+      finish(!after)
+      if(after){after();return}
       if(history.state?.re27Panel)history.back()
       else if(panels.has(location.hash))history.replaceState(null,'',location.pathname+location.search+origin)
     }
     if(reduce.matches){done();return}
     const isMenu=current===menu
-    closing=current.animate([{opacity:1,transform:'none'},{opacity:0,transform:isMenu?'translateY(24px) scale(.86)':'translateY(18px) scale(.978)'}],
-      {duration:190,easing:'cubic-bezier(.4,0,.6,1)',fill:'forwards'})
+    const sheet=!isMenu&&matchMedia('(max-width:680px)').matches
+    const duration=isMenu?314:sheet?312:248
+    current.style.setProperty('--exit',duration+'ms')
+    current.classList.add('leaving')
+    // Start from the actual pose, even if the incoming motion is interrupted.
+    const to=isMenu?'translateY(12px) scale(.94)':sheet?'translateY(100%)':'translateY(13px) scale(.972)'
+    const frames=isMenu&&names.length?[
+      {offset:.54,opacity:.97,transform:'translateY(1px) scale(.99)',clipPath:'inset(40% 7% 0 round 36px)'},
+      {offset:1,opacity:0,transform:'none',clipPath:'inset(calc(100% - 52px) max(0px, 50% - var(--mouth)) 0 round 28px)'}
+    ]:[{offset:1,opacity:sheet ? .3 : 0,transform:to}]
+    closing=current.animate(frames,{duration,easing:'cubic-bezier(.42,0,.29,1)',fill:'forwards'})
     closing.onfinish=done
   }
   function address(hash,trigger){
@@ -191,12 +208,14 @@
     if(!current)return
     e.preventDefault()
     const dest=q(a.hash)
-    finish(false)
-    if(history.state?.re27Panel||panels.has(location.hash))history.replaceState(null,'',a.hash)
-    else if(a.hash!==location.hash)history.pushState(null,'',a.hash)
-    dest.tabIndex=-1
-    dest.focus({preventScroll:true})
-    dest.scrollIntoView({behavior:reduce.matches?'instant':'smooth'})
+    if(!dest)return
+    hide(()=>{
+      if(history.state?.re27Panel||panels.has(location.hash))history.replaceState(null,'',a.hash)
+      else if(a.hash!==location.hash)history.pushState(null,'',a.hash)
+      dest.tabIndex=-1
+      dest.focus({preventScroll:true})
+      dest.scrollIntoView({behavior:reduce.matches?'instant':'smooth'})
+    })
   })
   function sync(){
     if(panels.has(location.hash))show(panels.get(location.hash))
@@ -206,11 +225,51 @@
   addEventListener('hashchange',sync)
   const pictures=all('.edition-pictures > *')
   const variants=all('.choice button')
-  function chooseEdition(i){
-    variants.forEach((btn,n)=>{
-      btn.setAttribute('aria-pressed',String(i===n))
-      pictures[n].hidden=i!==n
+  const rail=variants.length&&q('#versions')?variants[0].parentElement:null
+  let edition=0
+  function fitEdition(){
+    if(!rail||!panels.get('#order').open)return
+    // Ratios stay exact during the sheet's scale animation and preserve
+    // the different widths of the three names, even at fractional pixels.
+    const track=rail.getBoundingClientRect()
+    const item=variants[edition].getBoundingClientRect()
+    if(!track.width||!item.width)return
+    rail.style.setProperty('--start',(item.left-track.left)/track.width*100+'%')
+    rail.style.setProperty('--size',item.width/track.width*100+'%')
+    rail.classList.add('tracked')
+  }
+  function showEdition(i){
+    pictures.forEach((picture,n)=>{
+      if(rail)picture.setAttribute('aria-hidden',String(n!==i))
+      else picture.hidden=n!==i
     })
+  }
+  if(rail){
+    pictures[0].parentElement.classList.add('stacked')
+    showEdition(edition)
+    for(const picture of pictures)picture.hidden=false
+    if(typeof ResizeObserver!=='undefined'){
+      const fit=new ResizeObserver(fitEdition)
+      for(const button of variants)fit.observe(button)
+    }else{
+      addEventListener('resize',fitEdition)
+      document.fonts?.ready.then(fitEdition)
+    }
+  }
+  async function chooseEdition(i){
+    if(!variants[i])return
+    edition=i
+    variants.forEach((btn,n)=>btn.setAttribute('aria-pressed',String(i===n)))
+    if(!rail||!panels.get('#order').open){showEdition(i);return}
+    fitEdition()
+    // Keep the current image in place while the next one decodes. A late
+    // response from a skipped option must never replace a newer selection.
+    const photo=pictures[i]
+    photo.loading='eager'
+    if(photo.decode){
+      try{await photo.decode()}catch{if(!photo.naturalWidth)return}
+    }
+    if(edition===i)showEdition(i)
   }
   variants.forEach((b,i)=>{
     b.onclick=()=>chooseEdition(i)
@@ -219,7 +278,7 @@
       if(!dir)return
       e.preventDefault()
       const next=variants[(i+dir+variants.length)%variants.length]
-      next.focus();next.click()
+      next.focus({preventScroll:true});next.click()
     }
   })
   sync()
