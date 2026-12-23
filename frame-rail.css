@@ -739,7 +739,9 @@ html{scrollbar-gutter:stable}
   #finale .sign-off p{translate:calc(-1 * var(--closing-x)) 0}
   #finale.unlit .sign-off{opacity:0;transition:none}
   @media(max-aspect-ratio:6/5),(max-width:820px){
-    /* When the sign-off stacks, the two lines travel upward together. */
+    /* When the sign-off stacks, both lines rise inside the film rather
+       than being clipped at the natural height of the text container. */
+    #finale .sign-off{overflow:visible}
     #finale .sign-off :is(h2,p){
       translate:0 calc(.8em * (1 - var(--closing-progress,1)))
     }
