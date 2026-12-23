@@ -93,7 +93,7 @@
     const names=stops.map(key=>key.querySelector('span+span'))
     label.append(...names)
     index.append(label)
-    let shown=-1,preview=-1,leave
+    let shown=-1,hovered=-1,leave
     function fit(){
       if(shown<0||!index.offsetWidth)return
       const key=stops[shown],width=names[shown].offsetWidth
@@ -106,23 +106,27 @@
       if(next===shown)return
       names[shown]?.classList.toggle('current',false)
       names[next]?.classList.toggle('current',true)
-      label.classList.toggle('glide',shown>=0&&next>=0)
+      if(next>=0)label.classList.toggle('glide',shown>=0)
       label.classList.toggle('visible',next>=0)
       shown=next
       fit()
     }
     function update(){
       clearTimeout(leave)
-      const last=preview
-      preview=stops.findIndex(key=>key.classList.contains('previewing'))
-      // Bridge the narrow gaps between targets without jumping back to
-      // the scroll position while the pointer crosses to the next key.
-      if(preview<0&&last>=0&&shown!==active&&!reduce.matches){
-        leave=setTimeout(()=>show(active),65)
-      }else show(preview<0?active:preview)
+      const preview=hovered>=0?hovered:stops.findIndex(key=>key.classList.contains('previewing'))
+      // Keep the pill moving across the narrow gaps between letters.
+      if(preview<0&&shown>=0&&!reduce.matches)leave=setTimeout(()=>show(-1),75)
+      else show(preview)
     }
     const changes=new MutationObserver(update)
-    for(const key of stops)changes.observe(key,{attributeFilter:['class','aria-current']})
+    stops.forEach((key,i)=>{
+      // Zooming clears the model highlight even if the mouse stays on the key.
+      key.addEventListener('pointerenter',e=>{
+        if(e.pointerType==='mouse'){hovered=i;update()}
+      })
+      key.addEventListener('pointerleave',()=>{if(hovered===i){hovered=-1;update()}})
+      changes.observe(key,{attributeFilter:['class']})
+    })
     const sizes=new ResizeObserver(fit)
     for(const el of [index,...names])sizes.observe(el)
     addEventListener('resize',fit)

@@ -47,6 +47,11 @@
   .chapter-card img{aspect-ratio:4/3;border-radius:15px}
 }
 
+/* Leave space after the film, outside the pinned assembly's scroll range. */
+.frame-compact-chapters #assembly + #exploded{
+  margin-top:clamp(56px,10svh,112px)
+}
+
 /* The selector and copy share a grid cell over the film. Text defines
    the minimum stage height on a short screen or with larger text. */
 .frame-compact-chapters.frame-tour:has(.coda) .chapter-module .film-track>.reel{
