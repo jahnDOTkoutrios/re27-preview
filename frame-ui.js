@@ -560,7 +560,8 @@
     }
     const a=e.target.closest('a[href^="#"]')
     if(!a)return
-    const sectionLink=split&&sections.contains(a)
+    const sectionLink=split&&(sections.contains(a)||
+      (a.classList?.contains('tour-skip')&&document.body.classList.contains('frame-compact-campaign')))
     if(sectionLink)dismissSections()
     if(panels.has(a.hash)){
       e.preventDefault()
@@ -594,6 +595,17 @@
   }
   addEventListener('popstate',sync)
   addEventListener('hashchange',sync)
+  const currency=q('#edition-currency')
+  if(currency&&['EUR','CHF','GBP'].includes(currency.value)){
+    const prices=all('.shop-price')
+    const updateCurrency=()=>{
+      const code=currency.value
+      const formatter=new Intl.NumberFormat('en',{style:'currency',currency:code,maximumFractionDigits:0})
+      prices.forEach(el=>el.textContent=formatter.format(Number(el.dataset[code.toLowerCase()])))
+    }
+    currency.addEventListener('change',updateCurrency)
+    updateCurrency()
+  }
   const pictures=all('.edition-pictures > *')
   const variants=all('.choice button')
   const rail=variants.length&&q('#versions')?variants[0].parentElement:null

@@ -1,0 +1,216 @@
+/* The compact Film studies reuse the rounded VI controls, footage and
+   panel motion. The two page compositions remain isolated from VI. */
+.frame-compact-campaign .campaign-claim{
+  display:grid;place-items:center;
+  padding:clamp(76px,13svh,164px) var(--pad) clamp(58px,10svh,124px);
+}
+.frame-compact-campaign .campaign-claim h2{
+  margin:0;max-width:100%;font-size:clamp(33px,5.05vw,90px);
+  line-height:1.05;letter-spacing:0;text-align:center;text-wrap:balance;
+}
+.frame-compact-campaign .campaign-claim h2 span{display:block}
+@media(prefers-reduced-motion:no-preference){
+  .frame-compact-campaign .campaign-claim h2.entered{
+    animation:heading-rise .85s var(--ease) backwards
+  }
+}
+.frame-compact-campaign #exploded[data-return] .tour-skip{
+  clip-path:none;pointer-events:auto;position:absolute;inset:5.6% var(--pad) auto auto;z-index:3;
+  display:inline-flex;align-items:center;min-height:var(--key);padding:0 14px;border-radius:99px;
+  color:#fff;background:var(--smoke);box-shadow:var(--lip);font-size:var(--controls);
+}
+@media(max-width:860px){
+  .frame-compact-campaign #exploded[data-return] .tour-skip{top:max(8px,env(safe-area-inset-top));min-height:40px}
+}
+.frame-compact-campaign #versions{padding-bottom:clamp(30px,5svh,72px)}
+.frame-compact-campaign footer#finale[data-directory]{
+  padding:clamp(42px,5.5vw,94px) var(--pad) calc(var(--key) + var(--bottom) + 44px);
+}
+.frame-compact-campaign #finale[data-directory]::after{content:none}
+.frame-compact-campaign #finale[data-directory]>h2{
+  font-size:var(--title);line-height:1.12;text-align:left;
+  margin:0 0 clamp(24px,3vw,42px);max-width:none;
+}
+.frame-compact-campaign #finale[data-directory] nav{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1.45vw,24px);justify-items:stretch
+}
+.frame-compact-campaign #finale .chapter-card{display:block;min-width:0;justify-self:stretch;width:100%}
+.chapter-card img{
+  display:block;width:100%;aspect-ratio:16/10;object-fit:cover;
+  border-radius:clamp(14px,1.4vw,24px);transition:filter .25s var(--ease);
+}
+.frame-compact-campaign #finale .chapter-card>div{
+  display:flex;justify-content:space-between;align-items:center;
+  gap:12px;padding:12px 0 0
+}
+.chapter-card h3{font-size:var(--copy);margin:0}
+.frame-compact-campaign #finale .chapter-open{
+  width:var(--key);height:var(--key);flex:none;border-radius:50%;
+  background:var(--plus),var(--smoke);box-shadow:var(--lip);
+  transition:background-color .25s,rotate .35s var(--ease)
+}
+@media(hover:hover){
+  .chapter-card:hover{opacity:1}
+  .chapter-card:hover img{filter:brightness(1.12)}
+  .frame-compact-campaign #finale .chapter-card:hover .chapter-open{rotate:90deg;background-color:#ffffff29}
+}
+@media(max-width:680px){
+  .frame-compact-campaign .campaign-claim{padding-block:72px 54px}
+  .frame-compact-campaign .campaign-claim h2{font-size:clamp(27px,7.6vw,46px)}
+  .frame-compact-campaign #finale[data-directory] nav{grid-template-columns:minmax(0,1fr);gap:14px}
+  .frame-compact-campaign #finale .chapter-card{display:grid;grid-template-columns:40% minmax(0,1fr);gap:16px;align-items:center}
+  .frame-compact-campaign #finale .chapter-card>div{padding:0;min-width:0}
+  .chapter-card img{aspect-ratio:4/3;border-radius:15px}
+}
+
+/* Film chapters: the entire chapter is one anchored, self-contained
+   film stage. The text remains legible even on pale or colour-changing shots. */
+.frame-compact-chapters .chapter-module .reel{padding:0}
+.frame-compact-chapters .chapter-module .reel::after{
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(180deg,#000b 0%,#0008 15%,transparent 45%,transparent 56%,#0009 81%,#000c 100%);
+}
+.frame-compact-chapters .module-copy{
+  position:absolute;inset:0;z-index:2;pointer-events:none;
+  padding:max(30px,env(safe-area-inset-top)) var(--pad) calc(var(--bottom) + var(--key) + 22px);
+  display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;
+  text-shadow:0 1px 12px #0009;color:#fff;
+}
+.frame-compact-chapters .chapter-module .chapter-lead{
+  display:block;padding:0;margin:0;max-width:min(64%,820px);
+}
+.frame-compact-chapters .chapter-module .folio{font-size:var(--controls);padding:0;margin:0 0 .7em}
+.frame-compact-chapters .chapter-module h2{
+  margin:0;max-width:26ch;
+  font-size:clamp(28px,3.4vw,58px);line-height:1.09;text-wrap:balance;
+}
+.frame-compact-chapters .module-foot{
+  max-width:min(46%,580px);
+}
+.frame-compact-chapters .module-foot p{
+  font-size:clamp(17px,1.45vw,24px);line-height:1.29;text-wrap:pretty
+}
+.frame-compact-chapters .module-foot .learn{
+  margin-top:16px;pointer-events:auto;white-space:nowrap;text-shadow:none
+}
+.frame-compact-chapters.frame-tour:has(.coda) .chapter-module .film-track>.reel .splice{
+  position:absolute;top:max(24px,env(safe-area-inset-top));right:var(--pad);
+  bottom:auto;left:auto;margin:0;translate:none;z-index:3;
+}
+@media screen and (min-height:480px) and (prefers-reduced-motion:no-preference){
+  /* Six clips remain quicker to browse than the separate headings,
+     insets and four long stops of the original Film study. */
+  .frame-compact-chapters .film-track::after{
+    height:calc((var(--shots) + var(--last-hold,0)) * 29svh)
+  }
+}
+@media(max-width:860px) and (orientation:portrait){
+  .frame-compact-chapters .chapter-module .reel::after{
+    background:linear-gradient(#000b,#0008 20%,transparent 45%,transparent 54%,#0009 77%,#000d);
+  }
+  .frame-compact-chapters .module-copy{
+    padding-top:calc(max(16px,env(safe-area-inset-top)) + 49px)
+  }
+  .frame-compact-chapters .chapter-module .chapter-lead,.frame-compact-chapters .module-foot{
+    max-width:100%
+  }
+  .frame-compact-chapters .chapter-module h2{font-size:clamp(25px,7.1vw,36px);max-width:24ch}
+  .frame-compact-chapters .module-foot p{font-size:clamp(16px,4.3vw,20px);max-width:35ch}
+  .frame-compact-chapters.frame-tour:has(.coda) .chapter-module .film-track>.reel .splice{
+    top:max(16px,env(safe-area-inset-top));right:50%;translate:50% 0
+  }
+}
+@media(max-height:470px) and (orientation:landscape){
+  .frame-compact-chapters .chapter-module h2{font-size:24px}
+  .frame-compact-chapters .module-copy{padding-top:16px;padding-bottom:16px}
+  .frame-compact-chapters .module-foot{max-width:40%}
+  .frame-compact-chapters .module-foot p{font-size:15px}
+  .frame-compact-chapters .module-foot .learn{margin-top:8px}
+}
+
+/* Technical sheets: the former separate drawing section lives inside
+   the corresponding glass pill. It uses the original vector geometry. */
+.frame-tour .chapter-sheet .study{
+  display:block;min-width:0;margin:0;padding:0;align-self:center;
+}
+.frame-tour .chapter-sheet .study .plate-art{
+  height:clamp(200px,33svh,360px);min-height:0;grid-area:auto;
+}
+.frame-tour .chapter-sheet .plate-key{margin:16px auto 0}
+.frame-tour .chapter-sheet .plate-key span{font-size:var(--controls)}
+.frame-tour .chapter-sheet .plate-key p{font-size:var(--copy)}
+.frame-tour .chapter-sheet.campaign-sheet .chapter-extras{
+  grid-column:1/-1;grid-row:auto;padding-top:clamp(24px,4vw,56px);
+}
+.frame-tour .chapter-sheet.campaign-sheet .chapter-extras .study{
+  width:min(100%,420px);margin:0 auto;
+}
+.frame-tour .chapter-sheet .chapter-sheet-lead{
+  font-size:var(--copy);line-height:1.25;margin:0 0 10px;text-wrap:balance;
+}
+.frame-tour .chapter-sheet .chapter-sheet-copy{font-size:var(--controls);margin-bottom:22px}
+.frame-tour .chapter-sheet .reel .splice{bottom:12px;z-index:3}
+.frame-ten.frame-tour .drawing-sheet .panel-inner{
+  display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);
+  grid-template-rows:auto 1fr auto 1fr;gap:0 clamp(22px,4vw,58px);
+  min-height:min(510px,70svh);
+}
+.frame-ten.frame-tour .drawing-sheet .panel-bar{
+  background:none;grid-row:1;grid-column:1/-1;justify-content:flex-end
+}
+.frame-ten.frame-tour .drawing-sheet h2{
+  grid-column:2;grid-row:2;padding-top:0;margin:0 0 20px;align-self:end;
+}
+.frame-ten.frame-tour .drawing-sheet .notes-body>.study{grid-column:1;grid-row:2/5}
+.frame-ten.frame-tour .drawing-sheet .notes-body>div{grid-column:2;grid-row:3;padding-top:0}
+@media(max-width:680px){
+  .frame-ten.frame-tour .drawing-sheet .panel-inner{
+    grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto;
+    gap:12px;min-height:0
+  }
+  .frame-ten.frame-tour .drawing-sheet h2{grid-column:1;grid-row:2;margin:0}
+  .frame-ten.frame-tour .drawing-sheet .notes-body>.study{grid-column:1;grid-row:3}
+  .frame-ten.frame-tour .drawing-sheet .notes-body>div{grid-column:1;grid-row:4}
+  .frame-tour .chapter-sheet .study .plate-art{height:min(54vw,28svh)}
+}
+
+/* The two compact routes lead into a product chooser, not a gallery. */
+.frame-tour .shop #versions{
+  display:block;width:min(100%,940px);margin:auto;padding:clamp(32px,4vw,56px) clamp(18px,3vw,36px) clamp(54px,7vw,90px);
+  overflow:visible;scroll-snap-type:none
+}
+.frame-tour #exploded[data-return].guided ~ .shop{margin-bottom:0}
+.frame-tour #exploded[data-return].guided ~ .shop ~ #specifications{margin-bottom:var(--depart,0px)}
+.shop-head{
+  display:flex;justify-content:space-between;align-items:flex-end;gap:24px;
+  margin-bottom:clamp(20px,3vw,34px)
+}
+.shop-head h2{font-size:var(--title);line-height:1.05;margin:0 0 12px}
+.shop-head p,.shop-terms{font-size:var(--controls);line-height:1.4;color:#fffb;margin:0;max-width:44ch}
+.shop-currency{display:flex;align-items:center;gap:9px;font-size:var(--controls);white-space:nowrap;color:#fffb}
+.frame-tour .shop #versions .shop-currency span{font:inherit;margin:0}
+.shop-currency select{font:inherit;color:white;border:0;background:var(--smoke);box-shadow:var(--lip);border-radius:99px;padding:10px 14px;min-height:42px;cursor:pointer}
+.shop-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,1.1vw,16px)}
+.shop-card{min-width:0;overflow:hidden;background:#101011;border-radius:24px;box-shadow:inset 0 0 0 1px #fff2;padding:7px}
+.frame-tour .shop #versions .shop-card img{aspect-ratio:4/5;object-fit:contain;border-radius:18px;width:100%;height:auto}
+.shop-card-body{padding:14px 11px 10px;display:grid;grid-template-columns:1fr;gap:8px}
+.shop-card h3,.shop-price{font-size:var(--copy);line-height:1.1;margin:0}
+.shop-price{color:#fffb;font-size:clamp(16px,1.35vw,21px)}
+.frame-tour .shop #versions a.shop-order{
+  display:flex;align-items:center;justify-content:center;width:max-content;min-height:42px;padding:0 18px;
+  border-radius:99px;background:var(--opal);color:#000;box-shadow:var(--opal-rim);
+  font-size:var(--controls);margin-top:6px;transition:background-color .2s,scale .25s var(--ease);
+}
+.frame-tour .shop #versions a.shop-order:focus-visible{outline:2px solid white;outline-offset:3px}
+@media(hover:hover){.frame-tour .shop #versions a.shop-order:hover{background:rgb(255 255 255 / .74);opacity:1}}
+.frame-tour .shop #versions a.shop-order:active{scale:.96}
+.shop-terms{margin:16px 0 0}
+@media(max-width:680px){
+  .shop-head{align-items:flex-start;gap:8px}
+  .shop-currency{flex-direction:column;align-items:flex-end;gap:4px}
+  .shop-grid{grid-template-columns:minmax(0,1fr);gap:9px}
+  .shop-card{display:grid;grid-template-columns:38% minmax(0,1fr);align-items:center;gap:7px;border-radius:20px}
+  .frame-tour .shop #versions .shop-card img{border-radius:15px}
+  .shop-card-body{padding:8px 8px 8px 0;gap:6px}
+  .shop-card h3{font-size:19px}
+}

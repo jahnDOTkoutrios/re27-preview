@@ -45,7 +45,7 @@
       // Horizontal swipes change shots. Vertical swipes remain native page scrolls.
       let drag=null
       node.addEventListener('pointerdown',e=>{
-        if(e.target.closest('button')||!e.isPrimary||e.button!==0)return
+        if(e.target.closest('button,a')||!e.isPrimary||e.button!==0)return
         drag={x:e.clientX,y:e.clientY,id:e.pointerId}
         node.setPointerCapture(e.pointerId)
       })

@@ -11,7 +11,9 @@
   // In VI and VII the final film carries the closing lines itself.
   const ending=footer===film?[film]:[footer,film]
   const signOff=footer===film?film.querySelector('.sign-off'):null
-  const blocks=[bench,sheet,photos,...ending]
+  const shoppingFirst=photos.classList?.contains('shop')
+  const [first,second]=shoppingFirst?[photos,sheet]:[sheet,photos]
+  const blocks=[bench,first,second,...ending]
   let height=0,table=0,row=0,extra=0,last=-1,frame=0
   let filmShift=0,flowerY=0,lit,closingProgress=-1
 
@@ -49,21 +51,23 @@
         signOff.style.setProperty('--closing-progress',progress.toFixed(4))
       }
     }
-    const remaining=Math.min(top,bottom-innerHeight)+correction
-    const p=extra&&span>0 ? Math.min(1,Math.max(0,remaining/span)) : 0
-    const y=-.12*span*p*p
-    if(y!==flowerY){
-      flowerY=y
-      film.style.setProperty('--flower-y',y+'px')
-    }
-    // The pendant is 17% down the source frame. Wait for it to clear the
-    // lower edge, then let the exposure settle even if scrolling stops.
-    // Only re-arm offscreen so a small reversal can't flick the light off.
-    const lamp=top+correction+y+.17*(bottom-top)
-    const on=lit ? top+correction<innerHeight : lamp<=innerHeight-.29*span
-    if(on!==lit){
-      lit=on
-      film.classList.toggle('unlit',!lit)
+    if(!film.dataset?.directory){
+      const remaining=Math.min(top,bottom-innerHeight)+correction
+      const p=extra&&span>0 ? Math.min(1,Math.max(0,remaining/span)) : 0
+      const y=-.12*span*p*p
+      if(y!==flowerY){
+        flowerY=y
+        film.style.setProperty('--flower-y',y+'px')
+      }
+      // The pendant is 17% down the source frame. Wait for it to clear the
+      // lower edge, then let the exposure settle even if scrolling stops.
+      // Only re-arm offscreen so a small reversal can't flick the light off.
+      const lamp=top+correction+y+.17*(bottom-top)
+      const on=lit ? top+correction<innerHeight : lamp<=innerHeight-.29*span
+      if(on!==lit){
+        lit=on
+        film.classList.toggle('unlit',!lit)
+      }
     }
     if(!extra||shift===last)return
     last=shift
@@ -74,16 +78,16 @@
   }
   function measure(){
     height=bench.offsetHeight
-    table=sheet.offsetHeight
-    row=photos.offsetHeight
+    table=first.offsetHeight
+    row=second.offsetHeight
     const active=tour.classList.contains('guided')&&height&&table&&row
     extra=active ? .7*height+.5*table+.32*row : 0
     last=-1
     // Each link has its own real landing point in the document. Distribute
     // the extra space there and compensate visually until it is reached.
-    sheet.style.setProperty('--approach',(active ? .7*height : 0)+'px')
-    photos.style.setProperty('--approach',(active ? .5*table : 0)+'px')
-    photos.style.setProperty('--depart',(active ? .32*row : 0)+'px')
+    first.style.setProperty('--approach',(active ? .7*height : 0)+'px')
+    second.style.setProperty('--approach',(active ? .5*table : 0)+'px')
+    second.style.setProperty('--depart',(active ? .32*row : 0)+'px')
     if(!active){
       for(const el of blocks)el.style.removeProperty('--travel-y')
       film.style.removeProperty('--flower-y')

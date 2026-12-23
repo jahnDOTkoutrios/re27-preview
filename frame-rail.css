@@ -403,6 +403,20 @@ html{scrollbar-gutter:stable}
     .frame-tour .dock.show-parts .tour-index button:active{scale:.94}
   }
 }
+/* A clip on the pair's parent establishes a backdrop root and prevents
+   the glass lens from sampling the page (especially visible over type).
+   Keep the mask on the lens itself rather than on its ancestor. */
+@media(min-height:568px) and (prefers-reduced-motion:no-preference){
+  .frame-tour nav.dock.keys-fit>.nav-pair{clip-path:none}
+  .frame-tour nav.dock.keys-fit>.nav-pair>[data-glass]{
+    clip-path:inset(var(--key-bleed,0px) round var(--key-radius,99px));
+    transition:clip-path .34s var(--rail-ease) .18s
+  }
+  .frame-tour nav.dock.show-parts>.nav-pair>[data-glass]{
+    clip-path:inset(0 calc(50% - var(--key) / 2) round var(--key-radius,99px));
+    transition:clip-path .21s .035s var(--rail-ease)
+  }
+}
 @media(prefers-reduced-motion:reduce){
   .frame-tour .dock,.frame-tour .dock *,.frame-tour #menu[data-rail] *{transition:none!important;animation:none!important}
 }

@@ -26,7 +26,8 @@
     function schedule(advance=false){
       clearTimeout(timer)
       const still=reduce.matches||connection?.saveData
-      const play=visible&&!still&&!document.hidden&&!document.querySelector('dialog[open]')
+      const open=document.querySelector('dialog[open]')
+      const play=visible&&!still&&!document.hidden&&(!open||figure.closest?.('dialog')===open)
       figure.classList.toggle('cycling',play)
       if(still&&current)current.classList.remove('draw')
       const resume=play&&!running
