@@ -4,6 +4,7 @@
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
   let save=!!navigator.connection?.saveData
   const freeFilms=document.body.classList.contains('frame-six')
+  const mobile=matchMedia('(max-width:860px), (pointer:coarse)')
   const finale=document.querySelector('#finale')
   const footer=finale&&document.querySelector('main footer')
   const footerLinks=footer&&footer!==finale?footer:null
@@ -20,17 +21,16 @@
       v.onplaying=()=>{
         if(reel.playing!==v)return v.pause()
         cancelRecovery(reel)
+        const resumed=reel.blocked
         reel.blocked=false
+        if(resumed)draw(reel)
         // Some mobile decoders signal playing while the poster stays still.
         // Require the clock to move before considering startup successful.
         if(freeFilms&&Math.abs(v.currentTime-reel.startAt)<.08)recover(reel,v,true,3200)
         v.classList.remove('unavailable')
         v.classList.add('loaded')
         dissolve(reel)
-        if(freeFilms&&!save&&!reduce.matches&&videos.length>1){
-          const following=videos[(i+1)%videos.length]
-          if(!following.src)attach(following)
-        }
+        if(!mobile.matches)warmNext(reel)
       }
       v.onerror=()=>{
         v.classList.remove('loaded')
@@ -45,6 +45,7 @@
         v.onpause=()=>{if(v.paused&&!v.ended)recover(reel,v,false,220)}
         v.ontimeupdate=()=>{
           if(reel.playing!==v||v.paused||v.readyState<3)return
+          if(mobile.matches&&Math.abs(v.currentTime-reel.startAt)>.25)warmNext(reel)
           if(reel.timer&&Math.abs(v.currentTime-reel.watchedAt)>.08)cancelRecovery(reel)
           if(reel.retried&&Math.abs(v.currentTime-reel.retryAt)>.5)reel.retried=false
         }
@@ -186,12 +187,27 @@
     }
     if(r.videos[r.i].loop!==(travel>0))r.videos[r.i].loop=travel>0
   }
-  function draw(reel){
+  function warmNext(reel){
+    if(!freeFilms||save||reduce.matches||reel.videos.length<2)return
+    const following=reel.videos[(reel.i+1)%reel.videos.length]
+    if(!following.src)attach(following)
+  }
+  function draw(reel,now){
     const {playing}=reel
-    if(!playing||!reel.buttons.length)return
+    if(!playing||!reel.buttons.length||reel.blocked)return
+    // A decoder can freeze after startup without firing waiting or pause.
+    // Reuse the progress bar's clock rather than polling every video.
+    if(freeFilms&&now!==undefined){
+      if(reel.clock!==playing.currentTime||reel.advancedAt===undefined){
+        reel.clock=playing.currentTime
+        reel.advancedAt=now
+      }else if(now-reel.advancedAt>2200&&!reel.timer&&!playing.ended){
+        recover(reel,playing,true,350)
+      }
+    }
     const t=playing.duration?playing.currentTime/playing.duration:0
     reel.node.style.setProperty('--played',t.toFixed(4))
-    reel.tick=requestAnimationFrame(()=>draw(reel))
+    reel.tick=requestAnimationFrame(time=>draw(reel,time))
   }
   function attach(v){
     if(freeFilms){
@@ -200,7 +216,8 @@
     }
     v.muted=true
     const portrait=v.dataset.portrait&&matchMedia('(max-width:860px) and (orientation:portrait)').matches
-    v.src=portrait?v.dataset.portrait:v.dataset.src
+    const small=portrait?v.dataset.verticalSrc:v.dataset.mobileSrc
+    v.src=mobile.matches&&small?small:portrait?v.dataset.portrait:v.dataset.src
   }
   function unblock(r){
     if(!r.blocked)return
@@ -256,6 +273,7 @@
       const upcoming=reel.shots[(reel.i+1)%reel.shots.length]
       upcoming.querySelector('img').loading='eager'
     }
+    reel.advancedAt=undefined
     reel.startAt=next.currentTime
     const request=reel.request=next.play()
     if(freeFilms&&!reel.timer)recover(reel,next,true,next.readyState<3?6000:3200)
@@ -358,11 +376,17 @@
     const arrivals=new IntersectionObserver(queue)
     for(const r of reels)arrivals.observe(r.node)
     if(footerLinks)arrivals.observe(footerLinks)
-    document.addEventListener('click',()=>{
+    function resumeBlocked(){
       if(!reels.some(r=>r.blocked))return
       for(const r of reels)unblock(r)
       layout()
-    })
+    }
+    document.addEventListener('click',resumeBlocked)
+    // A swipe often yields no click. Give a blocked inline film a chance
+    // on touch release, without restarting paused or offscreen reels.
+    if(freeFilms)document.addEventListener('touchend',e=>{
+      if(!e.touches.length&&!e.target.closest('a,button'))resumeBlocked()
+    },{passive:true})
     navigator.connection?.addEventListener?.('change',()=>{
       save=!!navigator.connection.saveData
       enabled=!manualOff&&!save&&!reduce.matches

@@ -725,7 +725,11 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 }
 @media(prefers-reduced-motion:no-preference){
   #inspection.drawing-gallery[open],#inspection.drawing-gallery[open]::backdrop{animation:veil .36s var(--ease) both}
-  #inspection.drawing-gallery.leaving::backdrop{animation:unveil .24s ease-out both}
+  .drawing-gallery .drawing-stage .tracing.draw path{animation-fill-mode:both}
+  #inspection.drawing-gallery.leaving::backdrop{animation:unveil .22s ease-in-out var(--erase-delay,0ms) both}
+  .drawing-gallery.leaving :is(.inspection-head,.drawing-notes){
+    animation:unveil .18s ease-out both
+  }
   .drawing-pager button,.drawing-pager button i{transition:width .48s var(--ease),background-color .22s}
   .drawing-gallery[open] .drawing-pager{animation:reel-arrival .5s .09s var(--ease) backwards}
 }
@@ -805,7 +809,13 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-overview]{
     overflow-x:clip
   }
   #exploded[data-overview]:not(.inspecting) .model::before{content:none}
-  #exploded[data-overview]:not(.inspecting) .viewport{clip-path:none}
+  /* Keep the lower edge open through the whole return to overview.
+     Switching to overflow:clip while the image is still shrinking can
+     leave a row of zoomed pixels above the dock on Safari. */
+  .frame-tour #exploded[data-overview] .viewport:not(:has(.render.wired.seated)){
+    overflow:clip visible;
+    clip-path:inset(0 0 calc(-1 * var(--model-reserve) - max(0px,100lvh - 100svh)) 0)
+  }
 }
 
 /* Vertical scrolling never selects or pins a VI clip. Its indicator

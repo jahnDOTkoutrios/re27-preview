@@ -84,9 +84,25 @@
     closing=true
     stop()
     if(reduce.matches)return dialog.close()
+    // Rewind the same stagger, starting at the actual point reached if
+    // the visitor closes a drawing before it has finished tracing.
+    const paths=field.lastElementChild?.getAnimations({subtree:true})
+      .filter(m=>m.animationName==='trace-line')||[]
+    const elapsed=Math.max(0,...paths.map(m=>Math.min(m.currentTime||0,m.effect.getComputedTiming().endTime)))
+    for(const path of paths){
+      path.currentTime=elapsed
+      path.playbackRate=-3
+      path.play()
+    }
+    const delay=Math.round(elapsed/5)
+    const opacity=getComputedStyle(dialog).opacity
+    dialog.style.setProperty('--erase-delay',delay+'ms')
     dialog.classList.add('leaving')
-    const fade=dialog.animate([{opacity:1},{opacity:0}],{duration:240,easing:'ease-out'})
-    fade.onfinish=()=>dialog.close()
+    const fade=dialog.animate([{opacity},{opacity:0}],{delay,duration:220,easing:'ease-in-out',fill:'both'})
+    fade.onfinish=()=>{
+      dialog.close()
+      fade.cancel()
+    }
   }
   function open(index){
     paused=closing=false

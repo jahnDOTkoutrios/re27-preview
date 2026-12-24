@@ -361,7 +361,7 @@
     dismissal?.abort()
     const owner=dismissal=new AbortController()
     const opts={signal:owner.signal,passive:false}
-    let tail,touchY
+    let tail,touchY,fromKey
     const finish=()=>{clearTimeout(tail);owner.abort();if(dismissal===owner)dismissal=null}
     function close(e){
       if(e.cancelable)e.preventDefault()
@@ -375,11 +375,12 @@
     },opts)
     // A tap on another letter can drift a few pixels before touchend.
     addEventListener('touchstart',e=>{
+      fromKey=!!e.target?.closest?.('[data-focus]')
       touchY=e.touches.length===1?e.touches[0].clientY:undefined
     },{signal:owner.signal,passive:true})
     addEventListener('touchmove',e=>{
       if(e.touches.length!==1)return
-      if(touchY!==undefined&&Math.abs(e.touches[0].clientY-touchY)<10)return
+      if(touchY!==undefined&&Math.abs(e.touches[0].clientY-touchY)<(fromKey?16:10))return
       if(inspecting<0){if(e.cancelable)e.preventDefault();return}
       close(e)
       addEventListener('touchend',finish,{signal:owner.signal,once:true})
@@ -538,6 +539,24 @@
         scrub(end)
         move(reset?overview:cameras[i],true)
       }
+    }
+    // A tap during momentum scrolling may end without a synthetic click.
+    // Accept a single, short touch on release and suppress its follow-up
+    // click so the same letter cannot immediately toggle the zoom off.
+    if(optional){
+      let start
+      button.addEventListener('touchstart',e=>{
+        start=e.touches.length===1?e.touches[0]:null
+      },{passive:true})
+      button.addEventListener('touchcancel',()=>{start=null})
+      button.addEventListener('touchend',e=>{
+        const from=start,to=e.changedTouches[0]
+        start=null
+        if(!from||!to||index.inert||e.touches.length||e.defaultPrevented||!e.cancelable||
+          from.identifier!==to.identifier||Math.hypot(to.clientX-from.clientX,to.clientY-from.clientY)>=16)return
+        e.preventDefault()
+        button.click()
+      },{passive:false})
     }
     button.addEventListener('click',()=>visit((optional?inspecting:active)===i))
     button.addEventListener('locatepart',()=>visit(false))

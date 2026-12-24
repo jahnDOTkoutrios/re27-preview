@@ -35,6 +35,9 @@ html{scrollbar-gutter:stable}
     -webkit-mask-image:linear-gradient(to bottom,transparent,#000 12%);
     mask-image:linear-gradient(to bottom,transparent,#000 12%)
   }
+  .frame-six .cover:not([data-hero]) .shot :is(img,video){
+    height:min(82%,170vw)
+  }
 }
 @media(min-width:861px){
   .frame-tour #exploded .model-head h3{font-size:clamp(24px,2.54vw,47px)}
@@ -434,6 +437,13 @@ html{scrollbar-gutter:stable}
       transition:clip-path .43s cubic-bezier(.21,.71,.17,1)
     }
     .frame-tour .dock.show-parts .tour-index button:active{scale:.94}
+  }
+}
+/* Fill the gaps with transparent tap areas without enlarging the glass. */
+@media(pointer:coarse),(max-width:860px){
+  .frame-six .dock.show-parts .tour-index button:after{
+    content:"";position:absolute;inset:-6px -.135em;border-radius:0;
+    pointer-events:auto;background:none;box-shadow:none;animation:none
   }
 }
 /* A clip on the pair's parent establishes a backdrop root and prevents
