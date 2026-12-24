@@ -377,9 +377,21 @@
     for(const r of reels)arrivals.observe(r.node)
     if(footerLinks)arrivals.observe(footerLinks)
     function resumeBlocked(){
-      if(!reels.some(r=>r.blocked))return
-      for(const r of reels)unblock(r)
-      layout()
+      // A flick can end before the scroll frame that first reveals a
+      // film. Start it during this gesture while Safari still allows it.
+      if(!enabled||hidden||document.hidden)return
+      let update=freeFilms&&pending
+      for(const r of reels){
+        if(r.blocked){
+          unblock(r)
+          update=true
+        }else if(freeFilms&&r.timer&&r.playing?.paused&&!r.request&&!r.playing.error){
+          // A native pause may still be waiting on the recovery timer.
+          cancelRecovery(r)
+          update=true
+        }
+      }
+      if(update)layout()
     }
     document.addEventListener('click',resumeBlocked)
     // A swipe often yields no click. Give a blocked inline film a chance

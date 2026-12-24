@@ -439,6 +439,8 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
     position:relative;inset:auto;height:auto;min-height:32px;grid-area:head;
     margin-inline:var(--pad)
   }
+  .frame-six #exploded.guided .model-head h3{opacity:0;transition:opacity .26s ease}
+  .frame-six #exploded.guided.assembly-pinned .model-head h3{opacity:1}
   .frame-tour #exploded[data-return] .tour-copy{
     position:relative;inset:auto;translate:none;grid-area:copy;
     height:auto;width:auto;margin-inline:var(--pad);z-index:1

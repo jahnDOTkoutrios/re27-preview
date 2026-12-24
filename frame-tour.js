@@ -446,17 +446,99 @@
       scrub(end*spread*(1.55-.55*spread))
     }
   }
+  // The last 19svh are visually identical. Catch a fast downward coast
+  // inside that hold, without snapping slow scrolls or pulling a finger.
+  function lightLanding(){
+    let flight,touchStart,tail
+    const passive={passive:true}
+    function reset(){
+      flight=touchStart=null
+      tail?.abort()
+      tail=null
+    }
+    function begin(start,delta){
+      const now=performance.now()
+      flight={start,y:scrollY,at:now,wheelAt:now,delta}
+    }
+    document.addEventListener('touchstart',e=>{
+      reset()
+      if(e.touches.length===1&&guided&&inspecting<0)touchStart={scroll:scrollY,finger:e.touches[0]}
+    },passive)
+    document.addEventListener('touchend',e=>{
+      const end=e.changedTouches?.[0]
+      if(touchStart&&!e.touches.length&&end&&!e.defaultPrevented){
+        const {scroll,finger}=touchStart
+        // iOS can dispatch the release before its first scroll event.
+        if(finger.clientY-end.clientY>Math.max(12,Math.abs(end.clientX-finger.clientX)))begin(scroll,0)
+      }
+      touchStart=null
+    },passive)
+    document.addEventListener('wheel',e=>{
+      if(tail)return
+      if(!guided||inspecting>=0||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||
+          e.deltaY<=0||Math.abs(e.deltaX)>e.deltaY)return reset()
+      if(!flight?.delta||performance.now()-flight.wheelAt>100)begin(scrollY,e.deltaY)
+      flight.wheelAt=performance.now()
+      flight.delta=e.deltaY
+    },passive)
+    for(const type of ['pointerdown','keydown','touchcancel','reviewchange'])document.addEventListener(type,reset,passive)
+    for(const type of ['pagehide','hashchange','popstate'])addEventListener(type,reset,passive)
+
+    // Only absorb decreasing ticks from this trackpad flick. A reversal,
+    // renewed push, or a new gesture releases the page immediately.
+    function coast(delta,at){
+      const stream=tail=new AbortController()
+      let timer
+      const release=()=>{clearTimeout(timer);stream.abort();if(tail===stream)tail=null}
+      function expire(){clearTimeout(timer);timer=setTimeout(release,90)}
+      addEventListener('wheel',e=>{
+        const now=performance.now()
+        if(!e.cancelable||e.ctrlKey||e.metaKey||e.shiftKey||e.deltaMode||now-at>=90||
+           e.deltaY<=0||Math.abs(e.deltaX)>e.deltaY||e.deltaY>delta*1.35+2||e.deltaY===delta&&delta>=40)return release()
+        e.preventDefault()
+        delta=e.deltaY
+        at=now
+        expire()
+      },{passive:false,signal:stream.signal})
+      expire()
+    }
+    return bottom=>{
+      if(!flight)return false
+      const h=bench.offsetHeight,now=performance.now(),dy=scrollY-flight.y
+      const elapsed=now-flight.at
+      if(!guided||photo.hidden||inspecting>=0||dy<0||elapsed>150||
+         flight.delta&&now-flight.wheelAt>100)return reset()
+      if(dy<=0)return false
+      flight.y=scrollY;flight.at=now
+      if(bottom>h*1.1)return false
+      const {start,delta,wheelAt}=flight
+      flight=null
+      const finish=scrollY+bottom-h
+      if(finish-start<h*.55||dy<h*.0015*Math.max(8,elapsed)||
+         document.body.classList.contains('section-trip')||document.querySelector('dialog[open]'))return false
+      // Leave a few pixels of pinned travel for the next gesture. Moving
+      // within this interval stops native inertia without a visible rewind.
+      const stop=finish-h*.04
+      scrollTo({top:Math.abs(stop-scrollY)<1?stop+2:stop,behavior:'instant'})
+      if(delta)coast(delta,wheelAt)
+      return true
+    }
+  }
+  const land=optional&&lightLanding()
   function read(){
     scheduled=0
-    const {top,bottom,t,unit,spread,closing}=measure()
+    let stage=measure()
+    if(land&&land(stage.bottom))stage=measure()
+    const {top,bottom,t,unit,spread,closing}=stage
     // During the eased handoff the bench travels beyond the end of the tour.
     visible=top<innerHeight&&(bottom>0||(!optional&&relight&&guided&&bench.getBoundingClientRect().bottom>0))
     document.body.classList.toggle('in-tour',top<innerHeight*.48&&bottom>innerHeight*.55)
     if(optional){
-      // On the way back up, drop the sticky layer as soon as the stage
-      // clears the top edge. Leave a short runway for fast downward swipes.
+      // The absolute end pose matches the sticky constraint exactly.
+      // Release it here so the lit bulb scrolls under Safari's top bar.
       root.classList.toggle('before-assembly',guided&&top>innerHeight*.15)
-      root.classList.toggle('past-assembly',guided&&bottom<=0)
+      root.classList.toggle('past-assembly',guided&&closing===1)
+      root.classList.toggle('assembly-pinned',guided&&top<=0&&closing<1)
       const here=visible&&top<innerHeight*.18&&bottom>innerHeight*.64
       readOverview(here,unit,spread,closing)
       return

@@ -97,13 +97,11 @@
   #order [role=combobox]{justify-content:flex-start;text-align:left}
 }
 @media(max-width:680px){
+  /* The sheet extends past the toolbar. Keep Checkout in the visible area. */
   .frame-six #order{
     --order-pad:20px;--order-gap:14px;
-    height:calc(100dvh - max(12dvh,env(safe-area-inset-top) + 24px));max-height:none
-  }
-  /* The dialog anchors Checkout. Only the grid above its safe area scrolls. */
-  .frame-six #order{
-    --action-height:50px;--action-bottom:max(16px,env(safe-area-inset-bottom))
+    --action-height:50px;
+    --action-bottom:calc(var(--sheet-bleed) + max(16px,env(safe-area-inset-bottom)))
   }
   .frame-six #order .panel-inner{
     height:calc(100% - var(--action-height) - var(--action-bottom) - 12px);

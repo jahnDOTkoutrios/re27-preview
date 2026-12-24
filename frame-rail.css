@@ -802,11 +802,18 @@ html:has(>body.frame-six>#menu[data-rail=wave][open]){overflow:visible}
 :is(.frame-six,.frame-seven) #studio .studio-line{border:0}
 :is(.frame-six,.frame-seven) #studio :is(.studio-files a,.studio-email):after{content:none}
 @media(max-width:680px){
-  /* Share a single top edge across chapter cards and all four studio tabs. */
-  .frame-six dialog.panel:is(.detail,#studio){
-    height:calc(100dvh - max(12dvh,env(safe-area-inset-top) + 24px));
+  /* Extend the actual scrolling surface beneath Safari's floating bar.
+     Offset the extra height so the handle and upper corners stay put. */
+  .frame-six dialog.panel:is(.detail,#studio,#order){
+    --sheet-bleed:max(env(safe-area-inset-bottom),100lvh - 100svh);
+    bottom:calc(-1 * var(--sheet-bleed));
+    height:calc(100dvh - max(12dvh,env(safe-area-inset-top) + 24px) + var(--sheet-bleed));
     max-height:none
   }
+  .frame-six dialog.panel.detail{
+    padding-bottom:calc(var(--sheet-bleed) + max(14px,env(safe-area-inset-bottom)))
+  }
+  .frame-six #studio .panel-inner{padding-bottom:calc(var(--sheet-bleed) + env(safe-area-inset-bottom))}
   /* The handle is the close control. Preserve its button semantics and
      a generous target for both taps and downward drags. */
   .frame-six .panel .panel-bar{min-height:44px}
