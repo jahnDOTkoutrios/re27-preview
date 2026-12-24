@@ -819,17 +819,13 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   }
   .frame-six #assembly .caption-copy{padding-bottom:64px;margin-bottom:-64px}
 }
-/* The first 18svh starts the opening. Each explanation then runs for
-   42svh as the bulb continues to separate. After reassembly starts,
-   the light reaches full power at 137svh and the message runs from
-   141svh until the stage releases at 221svh. */
+/* Both openings give each part 42svh after an 18svh lead-in.
+   Only the default opening separates the parts as the captions change.
+   From reassembly, the light reaches full power at 137svh and the message
+   runs from 141svh until the stage releases at 221svh. */
 html .frame-ten.frame-tour #exploded.assembly.guided[data-overview]{
   --rejoin:270svh;--assembly-travel:calc(var(--rejoin) + 221svh);
   height:calc(100svh + var(--assembly-travel))
-}
-/* Start on the inspection pose and keep the return and light timing. */
-html .frame-ten.frame-tour #exploded.assembly.guided[data-start-open]{
-  --rejoin:48svh
 }
 .frame-six .light-message{
   position:absolute;inset:0 0 var(--model-reserve,var(--bottom));z-index:1;

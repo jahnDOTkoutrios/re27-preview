@@ -17,6 +17,7 @@
   const relight=!!root.dataset?.return
   const optional=!!root.dataset?.overview
   const startOpen=!!root.dataset?.startOpen
+  const captionLead=18/270
   // On VI the text follows the opening motion. Only a chosen letter
   // takes the camera off the wide shot.
   let inspecting=-1, pressed=-1
@@ -356,7 +357,7 @@
     if(optional){
       // At a fractional section offset, a click may land half a pixel short.
       const distance=Math.abs(-top-turn)<1?turn:Math.max(0,-top)
-      return {top,bottom,unit,turn,spread:startOpen?1:clamp(distance/turn),
+      return {top,bottom,unit,turn,opening:clamp(distance/turn),
         // The extra Campaign hold must not stretch the assembly or the light rise.
         closingSvh:100*(distance-turn)/stageHeight,closing:clamp((distance-turn)/(travel-turn))}
     }
@@ -376,6 +377,7 @@
     inspecting=-1
     if(!photo.hidden)scrub(end)
     move(overview,true)
+    if(startOpen)queue()
   }
   // A gesture returns a manual close-up to the wide pose. Ordinary
   // scrolling through captions never installs these input handlers.
@@ -416,9 +418,10 @@
     addEventListener('pagehide',finish,{signal:owner.signal})
     owner.signal.addEventListener('abort',()=>clearTimeout(tail))
   }
-  function readOverview(here,{unit,spread,closing,closingSvh}){
+  function readOverview(here,{unit,opening,closing,closingSvh}){
     if(message)root.classList.toggle('show-message',guided&&!photo.hidden&&closingSvh>=messageStart)
     const still=!unit||photo.hidden
+    const spread=startOpen?1:opening
     const handoff=still||spread>=.995&&closing<.01
     const show=here&&(still||spread>=.06&&closing<.002||inspecting>=0&&handoff)
     partsMode(keysFit.matches&&show)
@@ -433,10 +436,9 @@
       select(-1)
       return
     }
-    // A single continuous separation, with 18svh of lead-in and six
-    // equal caption intervals. No zoom, scroll stops or idle tail at F.
-    const slot=(spread*15-1)/14*cards.length
-    select(slot<0||spread===1?-1:Math.floor(slot))
+    // The caption timeline advances even when the parts start separated.
+    const slot=(opening-captionLead)/(1-captionLead)*cards.length
+    select(slot<0||opening===1?-1:Math.floor(slot))
     // Use the same fractional position as the caption, even in reverse.
     // Only the active key repaints. Manual zoom has no scroll progress.
     if(active>=0&&!index.inert){
@@ -632,9 +634,12 @@
           return
         }
         const still=!unit||photo.hidden
-        // Rebase within the pinned section. Switching parts stays in
-        // place, and the next scroll begins precisely at reassembly.
-        if(inspecting<0){
+        // In the open study, resume the caption tour from the chosen part.
+        // The regular tour still goes straight to reassembly after a zoom.
+        if(startOpen&&!still){
+          const center=mix(captionLead,1,(i+.5)/cards.length)
+          scrollTo({top:scrollY+top+turn*center,behavior:'instant'})
+        }else if(inspecting<0){
           if(unit)scrollTo({top:scrollY+top+turn,behavior:'instant'})
           else if(Math.abs(top)>100)bench.scrollIntoView({behavior:'instant',block:'start'})
         }
