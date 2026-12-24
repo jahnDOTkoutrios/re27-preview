@@ -144,9 +144,6 @@ html{scrollbar-gutter:stable}
 .frame-tour #sections a+a{margin-top:4px}
 .frame-tour #sections a:focus-visible{outline-offset:-2px}
 .frame-tour #sections a[aria-current]{background-color:#fff2;color:white}
-.frame-tour #sections a[aria-current]:before{
-  content:"";position:absolute;left:10px;width:5px;height:5px;background:white;border-radius:50%
-}
 @media(hover:hover){
   .frame-tour #sections a:hover{background-color:#ffffff1c;color:white;opacity:1}
 }
@@ -571,13 +568,13 @@ html:has(>body.frame-six>#menu[data-rail=wave][open]){overflow:visible}
 .frame-tour .dismiss .cross-icon{filter:drop-shadow(0 1px 2px #0009)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   .frame-tour{--smoke:rgb(22 22 24 / .8)}
-  .frame-tour :is(.panel-bar,#menu[data-rail],#inspection) .dismiss{background:#111b}
+  .frame-tour .panel-bar .dismiss,.frame-tour :is(#menu[data-rail],#inspection) .dismiss{background:#111b}
 }
 @media(hover:hover){
-  .frame-tour :is(.panel-bar,#menu[data-rail],#inspection) .dismiss:hover{background-color:#ffffff26}
+  .frame-tour .panel-bar .dismiss:hover,.frame-tour :is(#menu[data-rail],#inspection) .dismiss:hover{background-color:#ffffff26}
 }
 @media(prefers-reduced-transparency:reduce){
-  .frame-tour :is(.panel-bar,#menu[data-rail],#inspection) .dismiss{
+  .frame-tour .panel-bar .dismiss,.frame-tour :is(#menu[data-rail],#inspection) .dismiss{
     background:#222;-webkit-backdrop-filter:none;backdrop-filter:none
   }
 }
@@ -825,6 +822,13 @@ html:has(>body.frame-six>#menu[data-rail=wave][open]){overflow:visible}
     content:"";position:absolute;top:15px;left:50%;translate:-50% 0;
     width:36px;height:4px;border-radius:4px;pointer-events:none;
     background:#ffffffbf;box-shadow:0 1px 2px #0005
+  }
+  .frame-six .panel .panel-bar .dismiss:active:before{background:white}
+  @media(hover:hover){
+    .frame-six .panel .panel-bar .dismiss:hover:before{background:white}
+  }
+  @media(prefers-reduced-motion:no-preference){
+    .frame-six .panel .panel-bar .dismiss:before{transition:background-color .2s ease}
   }
 }
 
