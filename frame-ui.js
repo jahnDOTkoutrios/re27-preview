@@ -706,6 +706,18 @@
     const bar=panel.querySelector('.panel-bar')
     if(!bar)continue
     const hasHandle=document.body.classList.contains('frame-six')
+    const phone=()=>hasHandle&&mobileSheet.matches
+    let pull=null,dragged=false
+    function moveSheet(dy){
+      panel.style.translate='0 '+Math.max(0,dy)*.6+'px'
+    }
+    function releaseSheet(dy){
+      if(closing||panel!==current)return
+      if(dy>(phone()?56:82))return hide()
+      if(!panel.style.translate)return
+      panel.animate([{translate:panel.style.translate},{translate:'0 0'}],{duration:reduce.matches?0:230,easing:'ease-out'})
+      panel.style.translate=''
+    }
     if(hasHandle){
       // Safari can clip the hero when root scrolling is toggled. Keep
       // outside gestures off the document without resizing its viewport.
@@ -717,44 +729,74 @@
         if(e.cancelable&&!e.ctrlKey&&(closing||
           (mobileSheet.matches&&(e.target===panel||panel.scrollHeight<=panel.clientHeight))))e.preventDefault()
       },{passive:false})
-      let touch
+      // A fresh pull from the top of the content can dismiss the sheet.
+      // Leave native scrolling, horizontal film swipes and form controls alone.
+      let touch,start,pulling=false
+      function endTouch(e){
+        if(pulling)releaseSheet(e.type==='touchend'?touch.clientY-start.clientY:0)
+        touch=start=null
+        pulling=false
+      }
       panel.addEventListener('touchstart',e=>{
-        touch=e.touches.length===1?e.touches[0]:null
+        if(!phone()||e.touches.length!==1)return endTouch(e)
+        touch=e.touches[0]
+        start=panel.scrollTop<=0&&e.target!==panel&&
+          !e.target.closest('.panel-bar,a,button,[role=listbox]')?touch:null
       },{passive:true})
       panel.addEventListener('touchmove',e=>{
-        if(!mobileSheet.matches||!e.cancelable||e.touches.length!==1||!touch)return
+        if(!phone()||!e.cancelable||e.touches.length!==1||!touch)return
         const next=e.touches[0],dy=touch.clientY-next.clientY,dx=touch.clientX-next.clientX
         touch=next
+        if(start&&!closing){
+          const down=next.clientY-start.clientY,side=Math.abs(next.clientX-start.clientX)
+          if(!pulling&&(down<0||side>Math.max(5,down)))start=null
+          else if(pulling||down>5){
+            pulling=true
+            e.preventDefault()
+            moveSheet(down)
+            return
+          }
+        }
         if(Math.abs(dy)<=Math.abs(dx))return
         const bottom=panel.scrollHeight-panel.clientHeight
         if(e.target===panel||closing||bottom<=0||(dy<0&&panel.scrollTop<=0)||
            (dy>0&&panel.scrollTop>=bottom-1))e.preventDefault()
       },{passive:false})
+      panel.addEventListener('touchend',endTouch)
+      panel.addEventListener('touchcancel',endTouch)
+      // A tab or the X can start a pull. Only activate it for an actual tap.
+      bar.addEventListener('click',e=>{
+        if(!phone()||!e.detail)return
+        if(dragged){
+          e.preventDefault()
+          e.stopPropagation()
+        }else if(e.target===bar){
+          const rect=bar.getBoundingClientRect()
+          if(e.clientY-rect.top<44&&Math.abs(e.clientX-rect.left-rect.width/2)<44)hide()
+        }
+      },true)
     }
-    let pull=null
     bar.onpointerdown=e=>{
       if(!e.isPrimary||e.button!==0||closing)return
-      const handle=hasHandle&&mobileSheet.matches
-      if(e.target!==bar&&!(handle&&e.target.matches('.dismiss')))return
-      if(!handle&&panel.scrollTop>0)return
+      if(!phone()&&(e.target!==bar||panel.scrollTop>0))return
+      dragged=false
       pull=e.clientY
-      // Let a tap reach the handle. Capture on the bar once a drag starts.
       if(e.target===bar)bar.setPointerCapture(e.pointerId)
     }
     bar.onpointermove=e=>{
       if(pull===null||!e.isPrimary)return
-      if(Math.abs(e.clientY-pull)<5&&!panel.style.translate)return
-      bar.setPointerCapture(e.pointerId)
-      panel.style.translate='0 '+Math.max(0,e.clientY-pull)*.6+'px'
+      if(!dragged){
+        if(Math.abs(e.clientY-pull)<6)return
+        dragged=true
+        bar.setPointerCapture(e.pointerId)
+      }
+      moveSheet(e.clientY-pull)
     }
     bar.onpointerup=bar.onpointercancel=e=>{
       if(pull===null||!e.isPrimary)return
-      const dismiss=e.type==='pointerup'&&e.clientY-pull>82
+      const dy=e.type==='pointerup'?e.clientY-pull:0
       pull=null
-      if(dismiss)return hide()
-      if(!panel.style.translate)return
-      panel.animate([{translate:panel.style.translate},{translate:'0 0'}],{duration:reduce.matches?0:230,easing:'ease-out'})
-      panel.style.translate=''
+      releaseSheet(dy)
     }
   }
   // Only the chapter picker sets a pace. Hand control back immediately on

@@ -822,9 +822,9 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 /* The first 18svh starts the opening. Each explanation then runs for
    42svh as the bulb continues to separate. After reassembly starts,
    the light reaches full power at 137svh and the message runs from
-   141svh until the stage releases at 214svh. */
+   141svh until the stage releases at 221svh. */
 html .frame-ten.frame-tour #exploded.assembly.guided[data-overview]{
-  --rejoin:270svh;--assembly-travel:calc(var(--rejoin) + 214svh);
+  --rejoin:270svh;--assembly-travel:calc(var(--rejoin) + 221svh);
   height:calc(100svh + var(--assembly-travel))
 }
 .frame-six .light-message{

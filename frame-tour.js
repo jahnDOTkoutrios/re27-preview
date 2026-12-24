@@ -519,24 +519,22 @@
          flight.delta&&now-flight.wheelAt>100)return reset()
       if(dy<=0)return false
       flight.y=scrollY;flight.at=now
-      // Keep the catch at the same point in the animation. The extra
-      // Campaign travel belongs after the text has appeared.
-      if(bottom>h*(message?1.32:1.1))return false
+      // Anchor the catch and landing to the text entrance so extending
+      // the final hold leaves the original flick response intact.
+      if(message ? closingSvh<messageStart+41 : bottom>h*1.1)return false
       const {start,delta,wheelAt}=flight
       flight=null
       const finish=scrollY+bottom-h
       // The second line finishes moving after 1s. A deliberate slow
       // read or a fresh gesture from within the message always goes through.
-      if(message){
-        const messageY=scrollY+top+turn+h*messageStart/100
-        if(start>=messageY||messageAt===undefined||now-messageAt>=1000)return false
-      }
+      const messageY=scrollY+top+turn+h*messageStart/100
+      if(message&&(start>=messageY||messageAt===undefined||now-messageAt>=1000))return false
       const speed=message ? .00052 : .0015
       if(finish-start<h*.55||dy<h*speed*Math.max(8,elapsed)||
          document.body.classList.contains('section-trip')||document.querySelector('dialog[open]'))return false
       // Leave room for residual momentum within the pinned pose. Moving
       // within this interval stops native inertia without a visible rewind.
-      const stop=finish-h*(message ? .18 : .04)
+      const stop=message ? messageY+h*.55 : finish-h*.04
       scrollTo({top:Math.abs(stop-scrollY)<1?stop+2:stop,behavior:'instant'})
       if(delta)coast(delta,wheelAt)
       return true

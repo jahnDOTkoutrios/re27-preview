@@ -827,30 +827,26 @@ html:has(>body.frame-six>#menu[data-rail=wave][open]){overflow:visible}
   .frame-six #studio .panel-inner{padding-bottom:calc(var(--sheet-bleed) + max(14px,env(safe-area-inset-bottom)))}
   /* Use the complete installation photo in the single-column sheet. */
   .frame-six #studio #about img{aspect-ratio:4/5}
-  /* The handle is the close control. Preserve its button semantics and
-     a generous target for both taps and downward drags. */
-  .frame-six .panel .panel-bar{min-height:44px}
-  .frame-six #studio .panel-bar{padding-top:38px}
+  /* The handle and the glass close button stay above the scrolling sheet. */
+  .frame-six .panel .panel-bar{
+    min-height:56px;touch-action:none;pointer-events:auto
+  }
+  .frame-six .detail .panel-bar{margin-inline:calc(-1 * var(--inset))}
+  .frame-six #studio nav a{-webkit-user-drag:none}
+  .frame-six #studio .panel-bar{
+    margin-inline:calc(-1 * var(--gutter));padding:56px var(--gutter) 12px
+  }
   .frame-six #studio nav{
     display:flex;flex-wrap:wrap;justify-content:space-between;width:100%;gap:0 8px
   }
-  .frame-six .panel .panel-bar:before,.frame-six .panel-bar .dismiss .cross-icon{display:none}
-  .frame-six .panel .panel-bar .dismiss{
-    position:absolute;top:0;left:50%;translate:-50% 0;width:88px;height:44px;
-    border-radius:22px;background:none;box-shadow:none;touch-action:none;
-    -webkit-backdrop-filter:none;backdrop-filter:none
-  }
-  .frame-six .panel .panel-bar .dismiss:before{
-    content:"";position:absolute;top:15px;left:50%;translate:-50% 0;
+  .frame-six .panel .panel-bar:before{
+    content:"";display:block;position:absolute;inset:18px auto auto 50%;translate:-50% 0;
     width:36px;height:4px;border-radius:4px;pointer-events:none;
     background:#ffffffbf;box-shadow:0 1px 2px #0005
   }
-  .frame-six .panel .panel-bar .dismiss:active:before{background:white}
-  @media(hover:hover){
-    .frame-six .panel .panel-bar .dismiss:hover:before{background:white}
-  }
-  @media(prefers-reduced-motion:no-preference){
-    .frame-six .panel .panel-bar .dismiss:before{transition:background-color .2s ease}
+  .frame-six .panel .panel-bar .dismiss{
+    position:absolute;top:8px;right:12px;width:44px;height:44px;
+    touch-action:none
   }
 }
 
