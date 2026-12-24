@@ -139,6 +139,7 @@
 /* Keep the film flush with the card on elastic trackpads and iOS.
    The grab bar still moves the whole sheet for swipe dismissal. */
 .frame-compact-campaign .campaign-sheet{overscroll-behavior-y:none}
+.frame-compact-campaign .campaign-sheet.leaving{overflow-y:hidden}
 .frame-tour .chapter-sheet.campaign-sheet .chapter-extras{
   grid-column:1/-1;grid-row:auto;padding-top:clamp(24px,4vw,56px);
 }

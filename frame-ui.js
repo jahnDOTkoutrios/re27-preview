@@ -537,6 +537,31 @@
     link.focus({preventScroll:true})
     link.click()
   })
+  // Keep a card's scroll independent of the page through dialog focus
+  // restoration and the return history traversal. A new gesture wins.
+  let directoryPosition
+  function holdDirectory(){
+    const top=scrollY
+    const owner=new AbortController()
+    const options={signal:owner.signal,passive:true}
+    function restore(){
+      if(Math.abs(scrollY-top)>1)scrollTo({top,behavior:'instant'})
+    }
+    function release(){
+      owner.abort()
+      directoryPosition=null
+    }
+    addEventListener('scroll',restore,options)
+    addEventListener('pagehide',release,options)
+    directoryPosition={release,settle(){
+      restore()
+      // The wheel capture handler already filters trailing trackpad ticks.
+      for(const type of ['wheel','pointerdown','touchstart','keydown']){
+        addEventListener(type,e=>{if(!e.defaultPrevented)release()},options)
+      }
+      setTimeout(()=>{if(!owner.signal.aborted)release()},400)
+    }}
+  }
   // Each secondary page has its own address. Switching sheets keeps a single
   // history entry so Back can return to the film at the exact same position.
   function show(el,trigger,hash=location.hash){
@@ -549,6 +574,10 @@
     if(!current){
       source=trigger||dock.querySelector('button')
       origin=panels.has(location.hash)?'':location.hash
+    }
+    if(!current)directoryPosition?.release()
+    if(replay?.dataset?.directory&&el.classList.contains('campaign-sheet')&&trigger&&!directoryPosition){
+      holdDirectory()
     }
     if(current)closeCurrent()
     current=el
@@ -612,6 +641,8 @@
     closeCurrent()
     current=null
     if(restore&&source?.isConnected)source.focus({preventScroll:true})
+    if(restore)directoryPosition?.settle()
+    else directoryPosition?.release()
     source=null
     notify(false)
     queue()
@@ -655,49 +686,6 @@
       history.replaceState(history.state,'',hash)
     }
   }
-  // Campaign ends in a directory. Only a new gesture *starting* at the
-  // bottom may continue into the first chapter, never the arrival momentum.
-  if(replay?.dataset?.directory){
-    const first=replay.querySelector('.chapter-card')
-    const remaining=()=>document.documentElement.scrollHeight-innerHeight-scrollY
-    let visited=false,lastWheel=-Infinity,travel=null,start=null
-    const ready=()=>!visited&&!current&&sections.inert&&remaining()<=2&&!q('dialog[open]')
-    const advance=()=>address(first.hash,first)
-    // Closing even a manually selected chapter should leave the cards
-    // available. Re-arm only after the reader scrolls back up the page.
-    document.addEventListener('reviewchange',()=>{
-      if(current?.classList.contains('campaign-sheet'))visited=true
-    })
-    addEventListener('scroll',()=>{
-      if(visited&&!current&&remaining()>80)visited=false
-    },{passive:true})
-    addEventListener('wheel',e=>{
-      if(e.timeStamp-lastWheel>150)travel=ready()?0:null
-      lastWheel=e.timeStamp
-      if(travel===null)return
-      if(e.defaultPrevented||e.ctrlKey||e.shiftKey||e.metaKey||e.altKey||
-        e.deltaY<=Math.abs(e.deltaX)||!ready()){travel=null;return}
-      travel+=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1)
-      if(travel>=36)advance()
-    },{passive:true})
-    addEventListener('touchstart',e=>{
-      start=e.touches.length===1&&ready()?e.touches[0]:null
-    },{passive:true})
-    addEventListener('touchend',e=>{
-      const from=start
-      start=null
-      if(!from||e.defaultPrevented||!ready())return
-      const to=e.changedTouches[0]
-      if(from.clientY-to.clientY>Math.max(48,Math.abs(to.clientX-from.clientX)))advance()
-    },{passive:true})
-    document.addEventListener('keydown',e=>{
-      if(!['PageDown','ArrowDown',' '].includes(e.key)||e.repeat||e.defaultPrevented||
-        e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||e.target.isContentEditable||
-        e.target.closest('button,input,select,textarea')||!ready())return
-      e.preventDefault()
-      advance()
-    })
-  }
   for(const panel of [menu,...dialogs]){
     panel.addEventListener('cancel',e=>{e.preventDefault();hide()})
     panel.addEventListener('click',e=>{if(e.target===panel||e.target.closest('[data-close]'))hide()})
@@ -714,8 +702,8 @@
           lastWheelAt=performance.now()
           lastDelta=e.deltaY
         }
-        if(mobileSheet.matches&&e.cancelable&&!e.ctrlKey&&
-          (e.target===panel||scroller.scrollHeight<=scroller.clientHeight))e.preventDefault()
+        if(e.cancelable&&!e.ctrlKey&&(closing||
+          (mobileSheet.matches&&(e.target===panel||scroller.scrollHeight<=scroller.clientHeight))))e.preventDefault()
       },{passive:false})
       let touch
       panel.addEventListener('touchstart',e=>{

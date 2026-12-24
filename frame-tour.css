@@ -256,34 +256,22 @@ html .frame-ten.frame-tour #exploded.assembly .bench{
   --clear:calc(var(--bottom) + 50px)
 }
 html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
+#exploded .assembly-pin{display:contents}
 @media(max-width:860px),(pointer:coarse){
-  /* Avoid registering a full-width sticky header with Safari at any
-     point in the tour. Cancel the page's motion between the two ends
-     using the same distance as the assembly, independent of browser bars. */
-  @supports (view-timeline-name:--assembly) and (animation-range:contain 0px contain 1px){
-    html .frame-ten.frame-tour #exploded.assembly.guided[data-overview]{
-      view-timeline-name:--assembly;
-      view-timeline-inset:0
-    }
-    html .frame-ten.frame-tour #exploded.assembly.guided[data-overview] .bench{
-      position:relative;
-      animation:hold-assembly linear both;
-      animation-timeline:--assembly;
-      animation-range:contain 0px contain var(--assembly-travel)
-    }
-    @keyframes hold-assembly{
-      from{transform:translateY(0)}
-      to{transform:translateY(var(--assembly-travel))}
-    }
+  /* Pin a small transparent box in the middle of the screen. The stage
+     stays full size without making its top edge a sticky Safari header.
+     The two insets and the pin together occupy exactly one stage. */
+  html .frame-ten.frame-tour #exploded.assembly.guided[data-overview]{
+    padding-block:40svh
   }
-  @supports not ((view-timeline-name:--assembly) and (animation-range:contain 0px contain 1px)){
-    html .frame-ten.frame-tour #exploded.assembly.guided.before-assembly .bench{
-      position:relative
-    }
-    html .frame-ten.frame-tour #exploded.assembly.guided.past-assembly .bench{
-      position:absolute;inset:auto 0 0
-    }
+  #exploded.guided .assembly-pin{
+    display:block;position:sticky;top:40svh;width:50%;height:20svh;z-index:2
   }
+  html .frame-ten.frame-tour #exploded.assembly.guided .assembly-pin .bench{
+    position:relative;top:-40svh;width:200%
+  }
+  #exploded.guided.before-assembly .assembly-pin{position:relative;top:0}
+  #exploded.guided.past-assembly .assembly-pin{position:absolute;top:auto;bottom:40svh}
 }
 .frame-tour #exploded .model-head{
   position:absolute;top:5.6%;left:var(--pad);z-index:1;display:flex;align-items:center
