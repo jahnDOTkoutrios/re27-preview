@@ -122,7 +122,21 @@
   font-size:var(--copy);line-height:1.25;margin:0 0 10px;text-wrap:balance;
 }
 .frame-tour .chapter-sheet .chapter-sheet-copy{font-size:var(--controls);margin-bottom:22px}
-.frame-tour .chapter-sheet .reel .splice{bottom:12px;z-index:3}
+/* Let the dialog scroll the control with the close key. The film still
+   clips its shots and releases the control when it leaves the card. */
+.frame-tour .campaign-sheet{--close-inset:18px;--close-size:44px;--slider-size:34px}
+.frame-tour .campaign-sheet .panel-bar{padding-block:var(--close-inset);pointer-events:none}
+.frame-tour .campaign-sheet .panel-bar .dismiss{height:var(--close-size)}
+.frame-tour .campaign-sheet .reel{overflow:clip}
+.frame-tour .campaign-sheet .reel .splice{
+  position:sticky;inset:auto;z-index:3;display:flex;width:fit-content;margin-inline:auto;translate:none;
+  height:var(--slider-size);top:calc(var(--close-inset) + (var(--close-size) - var(--slider-size)) / 2)
+}
+@media(max-height:470px) and (orientation:landscape){
+  .frame-tour .campaign-sheet{--close-inset:6px}
+}
 @media(max-width:680px){
+  .frame-tour .campaign-sheet .panel-bar{padding-block:0;pointer-events:auto}
+  .frame-tour .campaign-sheet .reel .splice{top:calc(var(--close-size) + 5px)}
   .frame-tour .chapter-sheet .study .plate-art{height:min(54vw,28svh)}
 }

@@ -127,17 +127,23 @@
   .frame-six #order .order-options .terms{margin:6px 0 24px}
   .frame-six #order .order-toggle{min-height:52px}
   .frame-six #order .order-note:last-child{margin-bottom:20px}
+  /* Safari can carry the background of a sticky element into the toolbar.
+     Pin a black surface and keep the light pill in normal flow inside it. */
+  .frame-six #order .order-action{
+    order:-2;position:sticky;top:calc(var(--visible-height) - var(--action-gap) - var(--action-height));
+    z-index:2;flex:none;height:var(--action-height);background:#000;
+    margin:0 calc(-1 * var(--order-pad)) calc(-1 * var(--action-height));
+    padding-inline:var(--order-pad);box-shadow:0 -8px 12px #000
+  }
+  .frame-six #order .order-action:after{
+    content:"";position:absolute;top:calc(100% - 1px);left:0;right:0;
+    height:calc(var(--action-gap) + var(--sheet-bleed) + 1px);background:#000;pointer-events:none
+  }
   .frame-six #order .order-options .reserve{
-    /* Share the handle's top anchor. A bottom-sticky footer can cause
-       Safari to stop painting the sheet beneath the browser controls. */
-    order:-2;position:sticky;top:0;z-index:2;
-    translate:0 calc(var(--visible-height) - var(--action-gap) - var(--action-height));
-    height:var(--action-height);margin:0 0 calc(-1 * var(--action-height));font-size:16px;
+    height:100%;margin:0;font-size:16px;vertical-align:top;
     -webkit-backdrop-filter:none;backdrop-filter:none
   }
-  .frame-six #order .order-options .reserve:is(:disabled,[aria-disabled=true]){
-    opacity:1;filter:brightness(.5);pointer-events:auto
-  }
+  .frame-six #order .order-options .reserve:is(:disabled,[aria-disabled=true]){pointer-events:auto}
   #order .order-options .order-intro{font-size:17px}
   #order .order-field{min-height:46px;font-size:16px}
 }
@@ -173,12 +179,4 @@
   #order .order-field *,#order [role=combobox]:after,#order .order-copy,#order .order-toggle svg,
   .frame-tour.frame-six nav.dock a.reserve,.frame-six #order .versions a.reserve,
   .frame-tour.frame-six nav.dock a.reserve:after,.frame-six #order .versions a.reserve:after{transition:none}
-}
-
-@media(max-width:680px){
-  .frame-six #order .versions .order-options .reserve{
-    /* Match the card width behind the pill so letters cannot peek out
-       around its rounded corners while scrolling. */
-    box-shadow:var(--opal-rim),-20px 0 0 6px #000,20px 0 0 6px #000,0 0 14px 9px #000
-  }
 }
