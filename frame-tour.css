@@ -820,10 +820,46 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   .frame-six #assembly .caption-copy{padding-bottom:64px;margin-bottom:-64px}
 }
 /* The first 18svh starts the opening. Each explanation then runs for
-   42svh as the bulb continues to separate. No stops or idle interval. */
+   42svh as the bulb continues to separate. After reassembly starts,
+   the light reaches full power at 137svh and the message runs from
+   141svh until the stage releases at 214svh. */
 html .frame-ten.frame-tour #exploded.assembly.guided[data-overview]{
-  --rejoin:270svh;--assembly-travel:calc(var(--rejoin) + 156svh);
+  --rejoin:270svh;--assembly-travel:calc(var(--rejoin) + 214svh);
   height:calc(100svh + var(--assembly-travel))
+}
+.frame-six .light-message{
+  position:absolute;inset:0 0 var(--model-reserve,var(--bottom));z-index:1;
+  display:grid;grid-template-columns:repeat(2,clamp(24%,50% - 27svh,32%));justify-content:space-between;
+  align-items:center;margin:0;pointer-events:none;visibility:hidden;
+  font-size:min(2.8vw,54px);line-height:1.08;letter-spacing:0;
+  transition:visibility 0s .28s
+}
+.light-message span{
+  opacity:0;transform:translateX(1.1em);
+  transition:opacity .24s ease,transform .28s var(--ease)
+}
+.light-message span:first-child{text-align:right;transform:translateX(-1.1em)}
+.guided.show-message .light-message{visibility:visible;transition-delay:0s}
+.guided.show-message .light-message span{
+  opacity:1;transform:none;
+  transition:opacity .5s ease .12s,transform .78s var(--rail-ease) .12s
+}
+.guided.show-message .light-message span+span{transition-delay:.22s}
+.frame-six #exploded.guided.show-message .model-head h3{opacity:0}
+@media(min-width:861px){
+  .frame-six #exploded.guided .model-head h3{transition:opacity .26s ease}
+}
+@media(max-width:860px){
+  .frame-six .light-message{
+    inset:max(28px,env(safe-area-inset-top) + 12px) var(--pad) auto;
+    display:block;text-align:center;font-size:clamp(23px,min(7.5vw,4.2svh),36px)
+  }
+  .light-message span,.light-message span:first-child{
+    display:block;text-align:center;transform:translateY(-.55em)
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .frame-six .light-message{display:none}
 }
 /* Share a first baseline, including when the description wraps. The
    incoming delay also keeps skipped captions quiet during a fast swipe. */

@@ -9,42 +9,6 @@
   line-height:1.05;letter-spacing:0;text-align:center;text-wrap:balance;
 }
 .frame-compact-campaign .campaign-claim h2 span{display:block}
-/* Give the lit bulb 58svh more after the normal reassembly. Keep the
-   message inside the stage so both leave with the same native scroll. */
-html .frame-compact-campaign.frame-tour #exploded.assembly.guided[data-overview]{
-  --assembly-travel:calc(var(--rejoin) + 214svh)
-}
-.frame-compact-campaign .light-message{
-  position:absolute;inset:0 0 var(--model-reserve,var(--bottom));z-index:1;
-  display:grid;grid-template-columns:repeat(2,clamp(24%,50% - 27svh,32%));justify-content:space-between;
-  align-items:center;margin:0;pointer-events:none;visibility:hidden;
-  font-size:min(2.8vw,54px);line-height:1.08;letter-spacing:0;
-  transition:visibility 0s .28s
-}
-.light-message span{
-  opacity:0;transform:translateX(1.1em);
-  transition:opacity .24s ease,transform .28s var(--ease)
-}
-.light-message span:first-child{text-align:right;transform:translateX(-1.1em)}
-.guided.show-message .light-message{visibility:visible;transition-delay:0s}
-.guided.show-message .light-message span{
-  opacity:1;transform:none;
-  transition:opacity .5s ease .12s,transform .78s var(--rail-ease) .12s
-}
-.guided.show-message .light-message span+span{transition-delay:.22s}
-@media(max-width:860px){
-  .frame-compact-campaign #exploded.guided.show-message .model-head h3{opacity:0}
-  .frame-compact-campaign .light-message{
-    inset:max(28px,env(safe-area-inset-top) + 12px) var(--pad) auto;
-    display:block;text-align:center;font-size:clamp(23px,min(7.5vw,4.2svh),36px)
-  }
-  .light-message span,.light-message span:first-child{
-    display:block;text-align:center;transform:translateY(-.55em)
-  }
-}
-@media(prefers-reduced-motion:reduce){
-  .frame-compact-campaign .light-message{display:none}
-}
 /* Desktop uses the campaign claim. Mobile keeps the shared pinned title. */
 @media(min-width:861px){
   .frame-compact-campaign #exploded .model-head h3{display:none}
