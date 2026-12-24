@@ -435,6 +435,9 @@
     visible=top<innerHeight&&(bottom>0||(!optional&&relight&&guided&&bench.getBoundingClientRect().bottom>0))
     document.body.classList.toggle('in-tour',top<innerHeight*.48&&bottom>innerHeight*.55)
     if(optional){
+      // On the way back up, drop the sticky layer as soon as the stage
+      // clears the top edge. Leave a short runway for fast downward swipes.
+      root.classList.toggle('before-assembly',guided&&top>innerHeight*.15)
       root.classList.toggle('past-assembly',guided&&bottom<=0)
       const here=visible&&top<innerHeight*.18&&bottom>innerHeight*.64
       readOverview(here,unit,spread,closing)

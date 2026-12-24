@@ -257,8 +257,11 @@ html .frame-ten.frame-tour #exploded.assembly .bench{
 }
 html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 @media(max-width:860px),(pointer:coarse){
-  /* Retire the full-width sticky layer once its bottom has gone by.
-     It stays at the same document coordinates on the way back. */
+  /* Keep Safari's top edge free on both sides of the assembly.
+     Each resting position matches the unpinned stage exactly. */
+  html .frame-ten.frame-tour #exploded.assembly.guided.before-assembly .bench{
+    position:relative
+  }
   html .frame-ten.frame-tour #exploded.assembly.guided.past-assembly .bench{
     position:absolute;inset:auto 0 0
   }
