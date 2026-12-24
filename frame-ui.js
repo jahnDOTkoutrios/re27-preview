@@ -502,7 +502,7 @@
     previousPage=null
   }
   // Keep one marker anchored to the selected title. Measure its painted
-  // position before moving it so a second selection can redirect the hop.
+  // position before moving it so a second selection can redirect the glide.
   const studioDot=studio&&document.createElement('span')
   if(studioDot){
     studioDot.className='studio-dot'
@@ -515,15 +515,15 @@
     link.append(studioDot)
     if(!from)return
     const to=studioDot.getBoundingClientRect()
-    const dx=from.left-to.left,dy=from.top-to.top
-    const distance=Math.hypot(dx,dy)
-    const lift=Math.min(7,distance*.08)
-    const frames=Array.from({length:17},(_,i)=>{
-      const t=i/16,remaining=1-t*t*(3-2*t)
-      const y=dy*remaining-4*lift*t*(1-t)
-      return {transform:'translate('+dx*remaining+'px,'+y+'px)'}
+    // If the navigation wraps, fade in at the new row instead of crossing labels.
+    if(Math.abs(from.top-to.top)>1){
+      studioDot.animate([{opacity:0},{opacity:1}],{duration:150})
+      return
+    }
+    const dx=from.left-to.left
+    studioDot.animate([{transform:'translateX('+dx+'px)'},{transform:'translateX(0)'}],{
+      duration:Math.min(360,220+Math.abs(dx)*.42),easing:'cubic-bezier(.333,0,.667,1)'
     })
-    studioDot.animate(frames,{duration:Math.min(360,220+distance*.42)})
   }
   function switchPage(hash){
     clearPrevious()
