@@ -435,6 +435,7 @@
     visible=top<innerHeight&&(bottom>0||(!optional&&relight&&guided&&bench.getBoundingClientRect().bottom>0))
     document.body.classList.toggle('in-tour',top<innerHeight*.48&&bottom>innerHeight*.55)
     if(optional){
+      root.classList.toggle('past-assembly',guided&&bottom<=0)
       const here=visible&&top<innerHeight*.18&&bottom>innerHeight*.64
       readOverview(here,unit,spread,closing)
       return

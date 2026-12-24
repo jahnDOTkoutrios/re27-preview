@@ -73,6 +73,15 @@
       middleClose=menu.querySelector('.dismiss')
       if(middleClose)menu.querySelector('a[href="#collaborations"]').after(middleClose)
     }
+    if(middleClose){
+      // Use native scrolling throughout the reverse animation. Wheel also
+      // catches attempts to scroll past either end of the page.
+      const fold=()=>{if(current===menu)hide()}
+      addEventListener('scroll',fold,{passive:true})
+      menu.addEventListener('wheel',e=>{
+        if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&Math.abs(e.deltaY)>Math.abs(e.deltaX))fold()
+      },{passive:true})
+    }
     // Keep the top layer until the exit finishes, including in browsers
     // that can't transition overlay. A second tap reverses the transition.
     if(nativePicker)sections.popover='manual'
@@ -163,11 +172,16 @@
   }
   let pending=false, current=null, last=-1, source=null, origin='', closing=null
   history.scrollRestoration='auto'
+  const timedTitle=split&&document.body.classList.contains('frame-six')
   function position(){
     pending=false
     const height=cover.offsetHeight
     const y=Math.min(1,Math.max(0,-cover.getBoundingClientRect().top/height))
-    title.style.setProperty('--leave',reduce.matches?0:Math.min(1,y*2.65))
+    if(timedTitle){
+      // Keep the last state between thresholds so a small reversal
+      // doesn't interrupt a complete entrance or exit.
+      if(y>=.16||y<=.10)title.classList.toggle('departed',y>=.16)
+    }else title.style.setProperty('--leave',reduce.matches?0:Math.min(1,y*2.65))
     const index=Math.max(0,targets.findLastIndex(([,el])=>el.getBoundingClientRect().top<=innerHeight*.4))
     if(index!==last){
       targets.forEach(([a],i)=>i===index?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current'))

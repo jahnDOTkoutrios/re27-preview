@@ -63,6 +63,10 @@ html{scrollbar-gutter:stable}
     animation:wordmark-outward 1.04s .08s cubic-bezier(.21,.66,.24,1) backwards
   }
   :is(.frame-six,.frame-seven) .cover h1 span+span{--inset-x:calc(-1 * var(--word-travel));animation-delay:.08s}
+  .frame-six .cover h1{transition:opacity .5s ease-out}
+  .frame-six .cover h1 span{transition:translate .64s var(--rail-ease)}
+  .frame-six .cover h1.departed{--leave:1;transition:opacity .32s ease-in-out}
+  .frame-six .cover h1.departed span{transition:translate .4s cubic-bezier(.32,0,.42,1)}
   @keyframes wordmark-outward{
     from{opacity:0;transform:translateX(var(--inset-x))}
     to{opacity:1;transform:none}
@@ -216,6 +220,10 @@ html{scrollbar-gutter:stable}
 /* Keep the original glass key and its moving strokes visible. The modal
    owns the close hit area so Tab, Escape and pointer input all agree. */
 .frame-tour #menu[data-rail=wave][open]{clip-path:none}
+/* The horizontal menu floats over the document. Pass scrolling straight
+   through its transparent surface, including during the closing animation. */
+html:has(>body.frame-six>#menu[data-rail=wave][open]){overflow:visible}
+.frame-six #menu[data-rail=wave][open]{overflow:clip;overscroll-behavior:auto}
 .frame-tour #menu[data-rail=wave] .menu-inner{
   margin-left:calc(var(--anchor) - 10px);align-items:end
 }
@@ -354,6 +362,7 @@ html{scrollbar-gutter:stable}
     font-size:var(--controls);text-align:center;letter-spacing:0;width:auto;position:relative;mix-blend-mode:difference
   }
   /* VI keeps the same glass and white type throughout the handoff. */
+  .frame-six .dock .tour-index{gap:calc(.27em + 1px)}
   .frame-six .dock .tour-index button:before{content:none}
   .frame-six .dock .tour-index button span:first-child{mix-blend-mode:normal}
   .frame-six .tour-label{
@@ -442,7 +451,7 @@ html{scrollbar-gutter:stable}
 /* Fill the gaps with transparent tap areas without enlarging the glass. */
 @media(pointer:coarse),(max-width:860px){
   .frame-six .dock.show-parts .tour-index button:after{
-    content:"";position:absolute;inset:-6px -.135em;border-radius:0;
+    content:"";position:absolute;inset:-6px calc(-.135em - .5px);border-radius:0;
     pointer-events:auto;background:none;box-shadow:none;animation:none
   }
 }

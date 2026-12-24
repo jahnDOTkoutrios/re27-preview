@@ -256,6 +256,13 @@ html .frame-ten.frame-tour #exploded.assembly .bench{
   --clear:calc(var(--bottom) + 50px)
 }
 html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
+@media(max-width:860px),(pointer:coarse){
+  /* Retire the full-width sticky layer once its bottom has gone by.
+     It stays at the same document coordinates on the way back. */
+  html .frame-ten.frame-tour #exploded.assembly.guided.past-assembly .bench{
+    position:absolute;inset:auto 0 0
+  }
+}
 .frame-tour #exploded .model-head{
   position:absolute;top:5.6%;left:var(--pad);z-index:1;display:flex;align-items:center
 }
@@ -371,18 +378,25 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 }
 .frame-six .tour-index [aria-current=step] .part-progress{opacity:1}
 @media(prefers-reduced-motion:no-preference){
-  /* A short arc is already visible at the start. Finish the previous
-     stroke on forward travel only. Zoom always shows a complete circle. */
+  /* An inactive ring rests fully retracted. Manual selection draws from
+     the current arc, while scrolling follows the fractional pose directly. */
   .frame-six .tour-index .part-progress{
-    transform:scale(.88) rotate(-20deg);transform-origin:center;
-    transition:opacity .16s ease-out,transform .26s var(--ease)
+    stroke-dashoffset:100;
+    transition:stroke-dashoffset .32s cubic-bezier(.45,0,.35,1),opacity .14s .18s
   }
-  .frame-six .tour-index [aria-current=step] .part-progress{transform:none}
-  .frame-six .tour-index:not(.zoomed) .part-progress{
-    stroke-dashoffset:calc(93 - .93 * var(--part-fill,0))
+  .frame-six .tour-index.zoomed [aria-pressed=true] .part-progress{
+    stroke-dashoffset:0;
+    transition:stroke-dashoffset .46s cubic-bezier(.25,.65,.24,1),opacity .14s
+  }
+  .frame-six .tour-index:not(.zoomed) [aria-current=step] .part-progress{
+    stroke-dashoffset:calc(93 - .93 * var(--part-fill,0));
+    transition:opacity .16s ease-out
+  }
+  .frame-six .tour-index:not(.zoomed) .departing .part-progress{
+    transition:opacity .16s,stroke-dashoffset .22s ease-out
   }
   .frame-six .tour-index.advancing .departing .part-progress{
-    stroke-dashoffset:0;transform:scale(1.09);
+    stroke-dashoffset:0;transform:scale(1.09);transform-origin:center;
     transition:stroke-dashoffset .1s ease-out,transform .26s var(--ease),opacity .18s ease-out .04s
   }
 }
