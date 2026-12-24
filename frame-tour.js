@@ -448,15 +448,13 @@
       scrub(end*spread*(1.55-.55*spread))
     }
   }
-  // A flick into the lit pose lands just before the sticky edge. The
-  // bulb is stationary throughout this interval, so the snap is invisible.
+  // Catch momentum only inside the fully lit hold. Campaign starts its
+  // copy earlier, so allow a gentler approach while it is still entering.
   function lightLanding(){
-    const entranceMs=1000 // .22s delay + .78s transform on the second line
-    const wheelGap=message?160:90
-    let flight,touchStart,tail,messageAt,landing
+    let flight,touchStart,tail,messageAt
     const passive={passive:true}
     function reset(){
-      flight=touchStart=landing=null
+      flight=touchStart=null
       tail?.abort()
       tail=null
     }
@@ -466,56 +464,43 @@
     }
     document.addEventListener('touchstart',e=>{
       reset()
-      if(e.touches.length===1&&guided&&inspecting<0)touchStart={scroll:scrollY,finger:e.touches[0],at:performance.now()}
+      if(e.touches.length===1&&guided&&inspecting<0)touchStart={scroll:scrollY,finger:e.touches[0]}
     },passive)
     document.addEventListener('touchend',e=>{
       const end=e.changedTouches?.[0]
       if(touchStart&&!e.touches.length&&end&&!e.defaultPrevented){
-        const {scroll,finger,at}=touchStart
-        if(finger.clientY-end.clientY>Math.max(12,Math.abs(end.clientX-finger.clientX))){
-          begin(scroll,0)
-          // Safari can cross the entrance before lift, with no further
-          // scroll event. Also allow the first scroll to arrive after lift.
-          if(message&&scrollY>scroll){
-            flight.y=scroll
-            flight.startedAt=at
-            queue()
-          }
-        }
+        const {scroll,finger}=touchStart
+        // iOS can dispatch the release before its first scroll event.
+        if(finger.clientY-end.clientY>Math.max(12,Math.abs(end.clientX-finger.clientX)))begin(scroll,0)
       }
       touchStart=null
     },passive)
     document.addEventListener('wheel',e=>{
       if(tail)return
-      landing=null
       if(!guided||inspecting>=0||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||
           e.deltaY<=0||Math.abs(e.deltaX)>e.deltaY)return reset()
-      if(!flight?.delta||performance.now()-flight.wheelAt>=wheelGap)begin(scrollY,e.deltaY)
+      if(!flight?.delta||performance.now()-flight.wheelAt>100)begin(scrollY,e.deltaY)
       flight.wheelAt=performance.now()
       flight.delta=e.deltaY
     },passive)
     for(const type of ['pointerdown','keydown','touchcancel','reviewchange'])document.addEventListener(type,reset,passive)
     for(const type of ['pagehide','hashchange','popstate'])addEventListener(type,reset,passive)
 
-    // Block the original wheel stream only. A pause, renewed push after
-    // deceleration, reversal or fresh touch immediately returns control.
+    // Only absorb decreasing ticks from this trackpad flick. A reversal,
+    // renewed push, or a new gesture releases the page immediately.
     function coast(delta,at){
       const stream=tail=new AbortController()
-      let timer,slowing=false
-      const until=landing?.until??Infinity
-      function expire(){
-        clearTimeout(timer)
-        timer=setTimeout(reset,Math.min(wheelGap,until-performance.now()))
-      }
-      stream.signal.addEventListener('abort',()=>clearTimeout(timer))
+      // Continuous small wheel steps can look like a decaying trackpad
+      // gesture. Never swallow a sustained scroll through the message.
+      const until=message?at+360:Infinity
+      let timer
+      const release=()=>{clearTimeout(timer);stream.abort();if(tail===stream)tail=null}
+      function expire(){clearTimeout(timer);timer=setTimeout(release,90)}
       addEventListener('wheel',e=>{
         const now=performance.now()
-        const renewed=(!message||slowing)&&e.deltaY>delta*1.35+2
-        if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||now-at>=wheelGap||now>=until||
-           e.deltaY<=0||Math.abs(e.deltaX)>e.deltaY||renewed||
-           !message&&(!e.cancelable||e.deltaMode||e.deltaY===delta&&delta>=40))return reset()
-        if(e.cancelable)e.preventDefault()
-        if(e.deltaY<delta)slowing=true
+        if(!e.cancelable||e.ctrlKey||e.metaKey||e.shiftKey||e.deltaMode||now-at>=90||now>=until||
+           e.deltaY<=0||Math.abs(e.deltaX)>e.deltaY||e.deltaY>delta*1.35+2||e.deltaY===delta&&delta>=40)return release()
+        e.preventDefault()
         delta=e.deltaY
         at=now
         expire()
@@ -523,39 +508,34 @@
       expire()
     }
     return ({top,bottom,turn,closingSvh})=>{
-      const now=performance.now()
       if(message){
-        if(closingSvh>=messageStart)messageAt??=now
+        if(closingSvh>=messageStart)messageAt??=performance.now()
         else messageAt=undefined
       }
-      if(!flight&&!landing)return false
-      if(!guided||photo.hidden||inspecting>=0||document.body.classList.contains('section-trip')||
-         document.querySelector('dialog[open]'))return reset()
-      const h=bench.offsetHeight,finish=scrollY+bottom-h
-      if(landing){
-        // Native touch inertia and non-cancelable wheel events can keep
-        // delivering scrolls even after scrollTo. Discard only that tail.
-        if(now>=landing.until||scrollY<landing.y-1||Math.abs(finish-landing.finish)>1)return reset()
-        if(scrollY<=landing.y+1)return false
-        scrollTo({top:landing.y,behavior:'instant'})
-        return true
-      }
-      const dy=scrollY-flight.y,elapsed=now-(flight.startedAt??flight.at)
-      if(dy<0||(flight.delta ? now-flight.wheelAt>=wheelGap : now-flight.at>150))return reset()
+      if(!flight)return false
+      const h=bench.offsetHeight,now=performance.now(),dy=scrollY-flight.y
+      const elapsed=now-flight.at
+      if(!guided||photo.hidden||inspecting>=0||dy<0||elapsed>150||
+         flight.delta&&now-flight.wheelAt>100)return reset()
       if(dy<=0)return false
-      flight.y=scrollY;flight.at=now;flight.startedAt=undefined
-      if(message ? closingSvh<messageStart : bottom>h*1.1)return false
+      flight.y=scrollY;flight.at=now
+      // Anchor the catch and landing to the text entrance so extending
+      // the final hold leaves the original flick response intact.
+      if(message ? closingSvh<messageStart+41 : bottom>h*1.1)return false
       const {start,delta,wheelAt}=flight
-      const messageY=scrollY+top+turn+h*messageStart/100
-      if(message&&(start>=messageY||now-messageAt>=entranceMs))return reset()
-      const speed=message ? .00052 : .0015
-      if(!message&&finish-start<h*.55||dy<h*speed*Math.max(8,elapsed))return reset()
       flight=null
-      // Consume the remaining sticky distance on landing. Once the text
-      // settles, the next few pixels move the bulb out with the page.
-      const stop=message ? Math.floor(finish)-2 : finish-h*.04
-      if(message)landing={y:stop,finish,until:messageAt+entranceMs}
-      scrollTo({top:!message&&Math.abs(stop-scrollY)<1?stop+2:stop,behavior:'instant'})
+      const finish=scrollY+bottom-h
+      // The second line finishes moving after 1s. A deliberate slow
+      // read or a fresh gesture from within the message always goes through.
+      const messageY=scrollY+top+turn+h*messageStart/100
+      if(message&&(start>=messageY||messageAt===undefined||now-messageAt>=1000))return false
+      const speed=message ? .00052 : .0015
+      if(finish-start<h*.55||dy<h*speed*Math.max(8,elapsed)||
+         document.body.classList.contains('section-trip')||document.querySelector('dialog[open]'))return false
+      // Leave room for residual momentum within the pinned pose. Moving
+      // within this interval stops native inertia without a visible rewind.
+      const stop=message ? messageY+h*.55 : finish-h*.04
+      scrollTo({top:Math.abs(stop-scrollY)<1?stop+2:stop,behavior:'instant'})
       if(delta)coast(delta,wheelAt)
       return true
     }
