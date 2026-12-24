@@ -212,7 +212,8 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-return]{
 .frame-tour #exploded.guided #light-on{top:calc(100% - 100svh)}
 /* The light is a second Cycles exposure in the same camera. Its soft
    spill sits behind the lens and recedes with the light on reverse scroll. */
-.frame-tour #exploded .render .illuminated{opacity:var(--power,0)}
+/* The light can load before or after the motion canvas. */
+.frame-tour #exploded .render .illuminated{z-index:1;opacity:var(--power,0)}
 .frame-tour .assembly-motion{
   position:absolute;inset:0 25%;width:50%;height:100%;pointer-events:none
 }

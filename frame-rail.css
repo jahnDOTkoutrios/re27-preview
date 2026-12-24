@@ -583,6 +583,8 @@ html:has(>body.frame-six>#menu[data-rail=wave][open]){overflow:visible}
 .frame-tour .panel:is(.detail,.purchase)[open] :is(h2,.notes-body>div,.versions){animation:none}
 .frame-tour .panel:is(.detail,.purchase).leaving .panel-inner{pointer-events:none}
 .frame-tour .panel.detail .reel:after{content:none}
+/* Clip the moving image and poster at one edge, even on fractional rows. */
+.frame-tour .panel.detail .reel .shot:not([data-fit=contain]){height:calc(100% + 2px)}
 .frame-tour .panel.purchase .edition-pictures{isolation:isolate}
 
 .frame-tour #menu[data-rail=wave][open] .dismiss{

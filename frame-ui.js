@@ -322,9 +322,11 @@
       return pose
     })
     let last,latest=0
-    for(const [i,{el,fold,delay,duration}] of steps.entries()){
+    for(const [i,{el,fold,delay,duration,autoOpacity}] of steps.entries()){
       for(const motion of el.getAnimations())if(motion.id==='reveal')motion.cancel()
-      const open=fold.clipPath?{...rest,clipPath:round}:rest
+      // An omitted final opacity interpolates to the live CSS value, including
+      // a disabled Checkout or a selection made during the entrance.
+      const open=autoOpacity?{transform:'none'}:fold.clipPath?{...rest,clipPath:round}:rest
       const motion=el.animate(opening?[fold,open]:[starts[i],fold],{
         id:'reveal',duration,delay,fill:opening?'backwards':'both',
         easing:opening?surfaceEase:returnEase
@@ -433,7 +435,8 @@
     }],opening)
     const steps=[{el,fold:{opacity:0,transform:'translateY(24px) scale(.93)'},
       delay:opening?0:40,duration:opening?520:290}]
-    const entries=el.querySelectorAll(el.id==='order'&&el.querySelector('.order-options')
+    const checkout=el.id==='order'&&el.querySelector('.order-options .reserve')
+    const entries=el.querySelectorAll(checkout
       ? 'h2,.order-options > :not([hidden])'
       : 'h2,.notes-body li,.choice,.versions p,.versions .reserve,.panel-bar nav a,.page-body:not([hidden])>*')
     const film=el.querySelector('.reel .shot,.edition-pictures')
@@ -441,7 +444,7 @@
     steps.push({el:el.querySelector('.dismiss'),fold:{opacity:0,transform:'scale(.75) rotate(-35deg)'},
       delay:opening?154:0,duration:opening?365:158})
     entries.forEach((item,i)=>steps.push({
-      el:item,fold:{opacity:0,transform:'translateY('+(opening?18:9)+'px)'},
+      el:item,autoOpacity:item===checkout,fold:{opacity:0,transform:'translateY('+(opening?18:9)+'px)'},
       delay:opening?92+i*(el===studio?30:49):(entries.length-1-i)*20,duration:opening?410:154
     }))
     // Compact landscape phones use the centred studio panel.

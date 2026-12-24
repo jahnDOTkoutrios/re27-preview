@@ -55,9 +55,12 @@
   let value=0, position=0, moving=0, drag=null, warm=false, failed=false
   let playing=false, controlled=false, reviewing=false, direction=1, pending=0
   const clamp=n=>Math.round(Math.max(0,Math.min(end,n)))
+  // Keep the same surface through the last closing frame. At speed, swapping
+  // the canvas for a separate seat-000 image can leave a gap before light-up.
+  const motionPose=()=>continuous&&!reduce.matches&&position<end&&(position>0||closing(0))
   function arrived(i,image){
     if(bitmap.hidden||i===end&&position===end&&detailImage)return
-    if(continuous&&position>0&&position<end&&(i===sample(position)||i===value)){
+    if(motionPose()&&(i===sample(position)||i===value)){
       if(drawPose(position))return
     }
     if(i===value&&source(i)===image){
@@ -457,7 +460,7 @@
       if(img!==retryImage){
         retryImage=img
         img.decode?.().then(()=>{
-          if(retryImage===img&&position>0&&position<end&&sample(position)===pose&&!bitmap.hidden)drawPose(position)
+          if(retryImage===img&&motionPose()&&sample(position)===pose&&!bitmap.hidden&&source(frame)===img)drawPose(position)
         },()=>{})
       }
       return !canvas.hidden
@@ -549,7 +552,7 @@
     if(continuous){
       // The tour already draws once per animation frame. Sample it directly
       // rather than starting a second clock every time a pose is crossed.
-      if(reduce.matches||bitmap.hidden||!position||position===end||!drawPose(position))still()
+      if(bitmap.hidden||!motionPose()||!drawPose(position))still()
       return
     }
     // Switch directly at the high-resolution detail and at the five
