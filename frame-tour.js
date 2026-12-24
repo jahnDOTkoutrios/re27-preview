@@ -247,7 +247,8 @@
       const distance=(center-focus)*z
       const falloff=smooth(Math.abs(distance)/.5)
       const lift=strength*(.046-.15*falloff)
-      const drift=distance*strength*falloff*height*.078
+      // The VI camera scales the entire stage, including this local offset.
+      const drift=distance*strength*falloff*height*.078/(optional?z:1)
       layer.style.transform='translateY('+drift+'px) scale('+(1+lift)+')'
       layer.style.opacity=1-.32*falloff*strength
     }
@@ -257,6 +258,13 @@
   function paint(){
     // Size the graphic itself to preserve the SVG's one-pixel non-scaling lines.
     const z=Math.min(maxZoom,pose.z)
+    if(optional){
+      // The raster tour can zoom without laying out and resizing seven
+      // textured layers on every frame. Keep their native proportions.
+      const y=height*pose.y*z/pose.z
+      model.style.transform=z===1&&!y?'':'translateY('+y+'px) scale('+z+')'
+      return depth(z)
+    }
     model.style.height=z*height+'px'
     model.style.top='calc(50% + '+(height*pose.y*z/pose.z)+'px)'
     if(relight)return depth(z)
@@ -299,8 +307,10 @@
     const spread=optional&&inspecting>=0&&!photo.hidden?Number(slider.value):end
     function step(now){
       const t=clamp((now-start)/(optional?440:snap?300:530))
-      if(spread<end)scrub(mix(spread,end,smooth(t*2)))
-      const f=snap?smooth(t):1-Math.pow(1-t,4)
+      // Separate first so the camera follows a recognisable part. Ease
+      // into the zoom without the abrupt first step of a quartic ease-out.
+      if(spread<end&&+slider.value<end)scrub(mix(spread,end,1-(1-clamp(t*1.65))**2))
+      const f=optional?1-(1-t)**3*(1+1.55*t):snap?smooth(t):1-Math.pow(1-t,4)
       pose=f===1?target:{z:mix(origin.z,target.z,f),y:mix(origin.y,target.y,f)}
       shift(f===1?targetLead:mix(from,targetLead,f))
       paint()
@@ -484,6 +494,7 @@
     }
     width=viewport.clientWidth
     height=Math.min(viewport.clientHeight,width*1.84)
+    if(optional)model.style.height=height+'px'
     maxZoom=Math.max(1,width/(height*.19))
     paint()
     queue()

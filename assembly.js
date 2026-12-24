@@ -139,6 +139,7 @@
     if(warm||failed)return
     warm=true
     if(continuous&&!reduce.matches){
+      if(matchMedia('(any-hover:hover) and (any-pointer:fine)').matches)requestContours()
       bitmap.fetchPriority='high'
       bitmap.loading='eager'
       for(const i of [0,end,16])load(i)
@@ -169,7 +170,30 @@
     for(const el of ends)el.classList.toggle('reached',+el.dataset.frame===value)
     if(ruler)ruler.style.setProperty('--progress',100*value/end+'%')
   }
-  // Only hit testing and hover lighting need the Blender camera projection.
+  // The first five poses share the seated lamp's outline. A pointer can
+  // still drag to separate it, but there is no individual part to light.
+  const separated=()=>sample(position)>=5
+  // The projected bounds provide generous touch targets. For a mouse,
+  // prefer the visible surface wherever two components overlap.
+  let contours,loadingContours,paths,pathsAt
+  function requestContours(){
+    if(!continuous||loadingContours||typeof Path2D==='undefined')return
+    loadingContours=true
+    fetch(base+'visibility.json'+suffix,{priority:'low'})
+      .then(response=>response.ok?response.json():null)
+      .then(data=>{
+        contours=data
+        if(previewed&&position<end)paintLight()
+      }).catch(()=>{}) // Keep selection available if the optional masks fail.
+  }
+  function visiblePaths(){
+    if(!contours||!canvas||canvas.hidden||painted!==sample(position))return
+    if(pathsAt!==painted){
+      pathsAt=painted
+      paths=contours[painted*2]?.map(path=>new Path2D(path))
+    }
+    return paths
+  }
   const guides=[]
   function projection(i){
     const index=i*2
@@ -183,8 +207,6 @@
     const y=(z,travel,radius)=>1280*(.5-((z+travel*spread-center)*c-radius*s)/field)
     return guides[index]={field,y}
   }
-  // The pointer and the lighting mask share the camera bounds. While the
-  // bulb is closing, only the visible portion of each board can respond.
   function partBounds(py){
     const {field,y}=projection(sample(position))
     const rim=y(.3,155.636,30),ledge=y(.3,0,30)
@@ -201,11 +223,19 @@
     ].map(([a,b,r])=>[a,b,1280*r/field])
   }
   function partAt(event){
-    if(!parts.length||bitmap.hidden)return
+    if(!parts.length||bitmap.hidden||!separated())return
     const box=model.getBoundingClientRect()
     const scale=1280/box.height
     const x=Math.abs(event.clientX-box.left-box.width/2)*scale
     const py=(event.clientY-box.top)*scale
+    if(event.pointerType==='mouse'){
+      const masks=visiblePaths()
+      if(masks){
+        const px=320+(event.clientX-box.left-box.width/2)*scale
+        const exact=masks.findIndex(path=>ctx.isPointInPath(path,px,py,'evenodd'))
+        if(exact>=0)return parts[exact]
+      }
+    }
     const pad=Math.min(24,scale*(event.pointerType==='touch'?10:4))
     const bounds=partBounds(py)
     const hit=([a,b,r])=>b>a&&py>=a-pad&&py<=b+pad&&x<=r+pad
@@ -242,12 +272,14 @@
       if(!band.level)continue
       ctx.globalAlpha=band.level
       ctx.fillStyle=band.gradient
-      ctx.fillRect(band.x,band.y,640-2*band.x,band.height)
+      ctx.fill(band.path,'evenodd')
     }
     shades=shades.filter(b=>b.level||b.to)
     if(changing)shading=requestAnimationFrame(shade)
   }
   function tint(i){
+    const path=i>=0&&visiblePaths()?.[i]
+    if(i>=0&&!path)return
     const now=performance.now()
     if(!shades.length){
       if(i<0)return
@@ -262,12 +294,11 @@
       copy.drawImage(canvas,0,0)
     }
     if(i>=0&&!shades.some(b=>b.i===i)){
-      const [y,end,r]=partBounds(0)[i]
+      const [y,end]=partBounds(0)[i]
       if(end>y){
         const gradient=ctx.createLinearGradient(0,y,0,end)
         for(const stop of [0,.11,.89,1])gradient.addColorStop(stop,stop===0||stop===1?'#fff0':'#fff')
-        const x=i===2||i===4?Math.max(0,320-r):0
-        shades.push({i,x,y,height:end-y,gradient,level:0})
+        shades.push({i,path,gradient,level:0})
       }
     }
     for(const b of shades){
@@ -294,19 +325,20 @@
   }
   function paintLight(resume=false){
     const i=parts.indexOf(previewed)
-    const open=position===end
-    if(handoff||canvas&&!canvas.hidden&&painted!==sample(position))return
-    if(!open&&canvas&&!canvas.hidden){
-      litPose=position
-      tint(i)
+    if(i<0||!separated()||handoff)return
+    if(position!==end){
+      if(canvas&&!canvas.hidden&&painted===sample(position)){
+        litPose=position
+        tint(i)
+      }
       return
     }
-    if(open&&exposure&&!exposure.complete)return
-    const lit=open&&!!exposure?.naturalWidth
+    if(exposure&&!exposure.complete)return
+    const lit=!!exposure?.naturalWidth
     const src=lit?exposure:bitmap
     if(!src.complete||!src.naturalWidth)return
     const band=i===0?0:i+1 // omit the loose screws
-    const plane=open&&model.classList.contains('depth')&&model.querySelectorAll('.depth-band')[band]
+    const plane=model.classList.contains('depth')&&model.querySelectorAll('.depth-band')[band]
     const parent=plane||model
     let light=lights.get(i)
     if(!light){
@@ -318,16 +350,11 @@
       light.classList.toggle('on',true)
       return
     }
-    // Static and data-saving views can also show intermediate poses.
-    const [a,b,r]=partBounds(0)[i]
-    const top=open?seams[band]/8192:Math.max(0,a/1280)
-    const bottom=open?seams[band+1]/8192:Math.min(1,b/1280)
-    if(bottom<=top)return
-    const inset=!open&&(i===2||i===4)?50-100*r/1280:0
+    const top=seams[band]/8192,bottom=seams[band+1]/8192
     light.style.backgroundImage='url("'+src.src+'")'
     light.style.backgroundSize=plane?'100% '+100/(bottom-top)+'%':'contain'
     light.style.backgroundPosition=plane?'50% '+top/(1-bottom+top)*100+'%':'center'
-    light.style.clipPath=plane?'none':'inset('+top*100+'% '+inset+'% '+(1-bottom)*100+'%)'
+    light.style.clipPath=plane?'none':'inset('+top*100+'% 0% '+(1-bottom)*100+'%)'
     light.classList.toggle('relit',lit)
     light.classList.toggle('optic',i===0)
     if(light.parentElement!==parent)parent.append(light)
@@ -336,6 +363,7 @@
     light.classList.toggle('on',true)
   }
   function preview(part,instant=false){
+    if(part&&!separated())return
     if(instant&&litPose!==undefined){
       resetShading()
       for(const light of lights.values())light.hidden=true
@@ -349,6 +377,7 @@
     previewed=part
     if(!part){if(shades.length)tint(-1);return}
     part.classList.toggle('previewing',true)
+    if(position!==end)requestContours()
     requestLight()
     paintLight(true)
   }
@@ -508,7 +537,10 @@
     blendFrame=requestAnimationFrame(step)
   }
   function render(n){
-    if((previewed||litPose!==undefined)&&n!==position)preview(undefined,true)
+    if((previewed||litPose!==undefined)&&n!==position){
+      preview(undefined,true)
+      model.style.cursor=''
+    }
     value=clamp(n)
     position=continuous&&!reduce.matches?Math.max(0,Math.min(end,n)):value
     sync()
