@@ -232,6 +232,17 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-return]{
 .frame-tour .render.depth .object{opacity:0}
 .frame-tour .depth-band{display:none;position:absolute;left:37.5%;width:25%;background-repeat:no-repeat;pointer-events:none}
 .frame-tour .render.depth .depth-band{display:block}
+.frame-tour .render.depth>.assembly-light{display:none}
+/* Keep the zoomed texture on the same layer on both sides of hover. */
+.frame-six .render.depth .depth-band{filter:brightness(1)}
+.frame-six .render.depth .depth-band.lit{filter:brightness(var(--hover-gain,1))}
+@media(any-hover:hover) and (any-pointer:fine){
+  .frame-six .render.depth .depth-band{will-change:filter}
+}
+@media(prefers-reduced-motion:no-preference){
+  .frame-six .render.depth .depth-band{transition:filter .28s ease-in-out .045s}
+  .frame-six .render.depth .depth-band.lit{transition:filter .32s cubic-bezier(.33,0,.2,1)}
+}
 @media(prefers-reduced-motion:no-preference){
   .frame-tour #exploded .render.seated .illuminated,
   .frame-tour #exploded .render.seated.wired:before{transition:opacity .34s var(--ease),scale .45s var(--ease)}

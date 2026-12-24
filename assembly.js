@@ -316,7 +316,7 @@
   // Only the fully separated still has a second Cycles exposure.
   const seams=[0,1740,2370,3088,3690,5360,6818,8192]
   const lights=new Map()
-  let previewed,litPose,exposure
+  let previewed,litPose,litPlane,exposure
   function requestLight(){
     if(exposure||!continuous)return
     exposure=new Image()
@@ -336,31 +336,39 @@
       }
       return
     }
+    const band=i===0?0:i+1 // omit the loose screws
+    // At inspection scale a second render shifts antialiased edges. Keep
+    // the same texture, projection and alpha throughout the highlight.
+    if(model.classList.contains('depth')){
+      litPlane=model.querySelectorAll('.depth-band')[band]
+      if(litPlane){
+        litPlane.classList.toggle('lit',true)
+        litPose=position
+      }
+      return
+    }
     if(exposure&&!exposure.complete)return
     const lit=!!exposure?.naturalWidth
     const src=lit?exposure:bitmap
     if(!src.complete||!src.naturalWidth)return
-    const band=i===0?0:i+1 // omit the loose screws
-    const plane=model.classList.contains('depth')&&model.querySelectorAll('.depth-band')[band]
-    const parent=plane||model
     let light=lights.get(i)
     if(!light){
       light=document.createElement('span')
       light.className='assembly-light'
       light.setAttribute('aria-hidden','true')
       lights.set(i,light)
-    }else if(resume&&!light.hidden&&light.parentElement===parent){
+    }else if(resume&&!light.hidden&&light.parentElement===model){
       light.classList.toggle('on',true)
       return
     }
     const top=seams[band]/8192,bottom=seams[band+1]/8192
     light.style.backgroundImage='url("'+src.src+'")'
-    light.style.backgroundSize=plane?'100% '+100/(bottom-top)+'%':'contain'
-    light.style.backgroundPosition=plane?'50% '+top/(1-bottom+top)*100+'%':'center'
-    light.style.clipPath=plane?'none':'inset('+top*100+'% 0% '+(1-bottom)*100+'%)'
+    light.style.backgroundSize='contain'
+    light.style.backgroundPosition='center'
+    light.style.clipPath='inset('+top*100+'% 0% '+(1-bottom)*100+'%)'
     light.classList.toggle('relit',lit)
     light.classList.toggle('optic',i===0)
-    if(light.parentElement!==parent)parent.append(light)
+    if(light.parentElement!==model)model.append(light)
     litPose=position
     light.hidden=false
     light.classList.toggle('on',true)
@@ -373,6 +381,10 @@
       litPose=undefined
     }
     if(previewed===part)return
+    if(litPlane){
+      litPlane.classList.toggle('lit',false)
+      litPlane=undefined
+    }
     if(previewed){
       previewed.classList.toggle('previewing',false)
       lights.get(parts.indexOf(previewed))?.classList.toggle('on',false)
@@ -381,7 +393,7 @@
     if(!part){if(shades.length)tint(-1);return}
     part.classList.toggle('previewing',true)
     if(position!==end)requestContours()
-    requestLight()
+    if(!model.classList.contains('depth'))requestLight()
     paintLight(true)
   }
   if(parts.length){

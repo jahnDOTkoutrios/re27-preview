@@ -229,7 +229,11 @@
       for(const [i,center] of axes.entries()){
         const top=seams[i]/8192, size=(seams[i+1]-seams[i])/8192
         const layer=planes[i]?.layer||document.createElement('span')
-        layer.className='depth-band'
+        // Preserve an active highlight when the high-resolution strip arrives.
+        if(!planes[i]){
+          layer.className='depth-band'
+          if(optional&&i!==1)layer.style.setProperty('--hover-gain',i===2?1.09:i===0?1.32:1.42)
+        }
         layer.setAttribute('aria-hidden','true')
         layer.style.top=top*100+'%'
         layer.style.height=size*100+'%'
