@@ -19,6 +19,7 @@
   // On VI the text follows the opening motion. Only a chosen letter
   // takes the camera off the wide shot.
   let inspecting=-1, pressed=-1
+  const message=optional&&find('.light-message')
   const rejoin=relight&&find('#reassemble')
   const duration=relight?1.38:1
   const end=Number(slider.max)
@@ -344,7 +345,7 @@
   }
   function measure(){
     const {top,bottom,height}=root.getBoundingClientRect()
-    const travel=height-bench.offsetHeight
+    const stageHeight=bench.offsetHeight,travel=height-stageHeight
     if(!guided||travel<=0)return {top,bottom,t:0}
     // The reassembly link marks the end of inspection. Stretch only the
     // distance between stops, using the same centres for clicks and scroll.
@@ -354,7 +355,8 @@
       // At a fractional section offset, a click may land half a pixel short.
       const distance=Math.abs(-top-turn)<1?turn:Math.max(0,-top)
       return {top,bottom,unit,turn,spread:clamp(distance/turn),
-        closing:clamp((distance-turn)/(travel-turn))}
+        // The extra Campaign hold must not stretch the assembly or the light rise.
+        closingSvh:100*(distance-turn)/stageHeight,closing:clamp((distance-turn)/(travel-turn))}
     }
     const start=stopsAt[0]*unit
     const step=turn?(turn-start)/stopsAt.length:spacing*unit
@@ -412,7 +414,8 @@
     addEventListener('pagehide',finish,{signal:owner.signal})
     owner.signal.addEventListener('abort',()=>clearTimeout(tail))
   }
-  function readOverview(here,unit,spread,closing){
+  function readOverview(here,{unit,spread,closing,closingSvh}){
+    if(message)root.classList.toggle('show-message',guided&&!photo.hidden&&closingSvh>=141)
     const still=!unit||photo.hidden
     const handoff=still||spread>=.995&&closing<.01
     const show=here&&(still||spread>=.06&&closing<.002||inspecting>=0&&handoff)
@@ -438,10 +441,8 @@
       stops[active].style.setProperty('--part-fill',Math.round((slot-active)*1000)/10)
     }
     if(closing>0){
-      // Preserve the 105svh closing stroke. Let the contact seat for 2svh,
-      // raise the light over 30svh and hold it for the final 19svh.
-      const travel=closing*156
-      scrub(end*(1-clamp(travel/105)),true,smooth((travel-107)/30))
+      // Seat the contact for 2svh, then raise the light over 30svh.
+      scrub(end*(1-clamp(closingSvh/105)),true,smooth((closingSvh-107)/30))
     }else{
       scrub(end*spread*(1.55-.55*spread))
     }
@@ -529,7 +530,7 @@
     scheduled=0
     let stage=measure()
     if(land&&land(stage.bottom))stage=measure()
-    const {top,bottom,t,unit,spread,closing}=stage
+    const {top,bottom,t,unit,closing}=stage
     // During the eased handoff the bench travels beyond the end of the tour.
     visible=top<innerHeight&&(bottom>0||(!optional&&relight&&guided&&bench.getBoundingClientRect().bottom>0))
     document.body.classList.toggle('in-tour',top<innerHeight*.48&&bottom>innerHeight*.55)
@@ -540,7 +541,7 @@
       root.classList.toggle('past-assembly',guided&&closing===1)
       root.classList.toggle('assembly-pinned',guided&&top<=0&&closing<1)
       const here=visible&&top<innerHeight*.18&&bottom>innerHeight*.64
-      readOverview(here,unit,spread,closing)
+      readOverview(here,stage)
       return
     }
     // Return the main navigation as the final component stops being inspected.

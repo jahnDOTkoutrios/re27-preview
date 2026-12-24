@@ -9,6 +9,42 @@
   line-height:1.05;letter-spacing:0;text-align:center;text-wrap:balance;
 }
 .frame-compact-campaign .campaign-claim h2 span{display:block}
+/* Give the lit bulb 44svh more after the normal reassembly. Keep the
+   message inside the stage so both leave with the same native scroll. */
+html .frame-compact-campaign.frame-tour #exploded.assembly.guided[data-overview]{
+  --assembly-travel:calc(var(--rejoin) + 200svh)
+}
+.frame-compact-campaign .light-message{
+  position:absolute;inset:0 0 var(--model-reserve,var(--bottom));z-index:1;
+  display:grid;grid-template-columns:repeat(2,clamp(24%,50% - 27svh,32%));justify-content:space-between;
+  align-items:center;margin:0;pointer-events:none;visibility:hidden;
+  font-size:min(2.8vw,54px);line-height:1.08;letter-spacing:0;
+  transition:visibility 0s .28s
+}
+.light-message span{
+  opacity:0;transform:translateX(1.1em);
+  transition:opacity .24s ease,transform .28s var(--ease)
+}
+.light-message span:first-child{text-align:right;transform:translateX(-1.1em)}
+.guided.show-message .light-message{visibility:visible;transition-delay:0s}
+.guided.show-message .light-message span{
+  opacity:1;transform:none;
+  transition:opacity .5s ease .12s,transform .78s var(--rail-ease) .12s
+}
+.guided.show-message .light-message span+span{transition-delay:.22s}
+@media(max-width:860px){
+  .frame-compact-campaign #exploded.guided.show-message .model-head h3{opacity:0}
+  .frame-compact-campaign .light-message{
+    inset:max(28px,env(safe-area-inset-top) + 12px) var(--pad) auto;
+    display:block;text-align:center;font-size:clamp(23px,min(7.5vw,4.2svh),36px)
+  }
+  .light-message span,.light-message span:first-child{
+    display:block;text-align:center;transform:translateY(-.55em)
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .frame-compact-campaign .light-message{display:none}
+}
 /* Desktop uses the campaign claim. Mobile keeps the shared pinned title. */
 @media(min-width:861px){
   .frame-compact-campaign #exploded .model-head h3{display:none}
@@ -125,32 +161,6 @@
   .frame-compact-chapters .module-foot .learn{margin-top:8px}
 }
 
-/* Technical sheets: the former separate drawing section lives inside
-   the corresponding glass pill. It uses the original vector geometry. */
-.frame-tour .chapter-sheet .study{
-  display:block;min-width:0;margin:0;padding:0;align-self:center;
-}
-.frame-tour .chapter-sheet .study .plate-art{
-  height:clamp(200px,33svh,360px);min-height:0;grid-area:auto;
-}
-.frame-tour .chapter-sheet .plate-key{margin:16px auto 0}
-.frame-tour .chapter-sheet .plate-key span{font-size:var(--controls)}
-.frame-tour .chapter-sheet .plate-key p{font-size:var(--copy)}
-/* Keep the film flush with the card on elastic trackpads and iOS.
-   The grab bar still moves the whole sheet for swipe dismissal. */
-.frame-compact-campaign .campaign-sheet{overscroll-behavior-y:none}
-.frame-compact-campaign .campaign-sheet.leaving{overflow-y:hidden}
-.frame-tour .chapter-sheet.campaign-sheet .chapter-extras{
-  grid-column:1/-1;grid-row:auto;padding-top:clamp(24px,4vw,56px);
-}
-.frame-tour .chapter-sheet.campaign-sheet .chapter-extras .study{
-  width:min(100%,420px);margin:0 auto;
-}
-.frame-tour .chapter-sheet .chapter-sheet-lead{
-  font-size:var(--copy);line-height:1.25;margin:0 0 10px;text-wrap:balance;
-}
-.frame-tour .chapter-sheet .chapter-sheet-copy{font-size:var(--controls);margin-bottom:22px}
-.frame-tour .chapter-sheet .reel .splice{bottom:12px;z-index:3}
 .frame-ten.frame-tour .drawing-sheet .panel-inner{
   display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);
   grid-template-rows:auto 1fr auto 1fr;gap:0 clamp(22px,4vw,58px);
@@ -172,5 +182,4 @@
   .frame-ten.frame-tour .drawing-sheet h2{grid-column:1;grid-row:2;margin:0}
   .frame-ten.frame-tour .drawing-sheet .notes-body>.study{grid-column:1;grid-row:3}
   .frame-ten.frame-tour .drawing-sheet .notes-body>div{grid-column:1;grid-row:4}
-  .frame-tour .chapter-sheet .study .plate-art{height:min(54vw,28svh)}
 }

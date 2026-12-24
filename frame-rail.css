@@ -810,17 +810,23 @@ html:has(>body.frame-six>#menu[data-rail=wave][open]){overflow:visible}
     --sheet-top:max(12dvh,env(safe-area-inset-top) + 24px);
     position:absolute;inset:calc(var(--sheet-y,0px) + var(--sheet-top)) 0 auto;
     height:calc(100dvh - var(--sheet-top) + var(--sheet-bleed));
-    max-height:none;scroll-padding-bottom:var(--sheet-bleed)
+    max-height:none;scroll-padding-bottom:var(--sheet-bleed);overscroll-behavior-y:none
   }
+  .frame-six dialog.panel#order{border:0}
   .frame-six dialog.panel::backdrop{
-    position:absolute;inset:var(--sheet-y,0px) 0 auto;
-    height:calc(100dvh + var(--sheet-bleed,0px))
+    /* The document can paint above scrollY behind Safari's status bar.
+       Extend the blur by the inset plus room for its sampling radius. */
+    --veil-top:max(112px,env(safe-area-inset-top) + 48px);
+    position:absolute;inset:calc(var(--sheet-y,0px) - var(--veil-top)) 0 auto;
+    height:calc(100dvh + var(--veil-top) + var(--sheet-bleed,96px))
   }
   html:has(>body.frame-six>.panel[open])::after{content:none}
   .frame-six dialog.panel.detail{
     padding-bottom:calc(var(--sheet-bleed) + max(14px,env(safe-area-inset-bottom)))
   }
-  .frame-six #studio .panel-inner{padding-bottom:calc(var(--sheet-bleed) + env(safe-area-inset-bottom))}
+  .frame-six #studio .panel-inner{padding-bottom:calc(var(--sheet-bleed) + max(14px,env(safe-area-inset-bottom)))}
+  /* Use the complete installation photo in the single-column sheet. */
+  .frame-six #studio #about img{aspect-ratio:4/5}
   /* The handle is the close control. Preserve its button semantics and
      a generous target for both taps and downward drags. */
   .frame-six .panel .panel-bar{min-height:44px}

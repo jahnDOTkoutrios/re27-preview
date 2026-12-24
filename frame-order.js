@@ -2,12 +2,12 @@
   const sheet=document.querySelector('#order')
   const inner=sheet.querySelector('.panel-inner')
   const action=sheet.querySelector('.reserve')
+  const mobile=matchMedia('(max-width:680px)')
   // The mobile scrollport continues under the pinned action. Use only
   // the unobscured area to place popups and reveal expanded notes.
   function usableBounds(){
-    const {top,bottom}=inner.getBoundingClientRect()
-    if(!matchMedia('(max-width:680px)').matches)return {top,bottom}
-    return {top,bottom:action.getBoundingClientRect().top-12}
+    if(!mobile.matches)return inner.getBoundingClientRect()
+    return {top:sheet.getBoundingClientRect().top,bottom:action.getBoundingClientRect().top-12}
   }
   let closePicker
   const dismissPicker=()=>closePicker?.()
@@ -126,7 +126,8 @@
       const from=copy.offsetHeight
       const top=copy.getBoundingClientRect().top
       const bounds=usableBounds()
-      const start=inner.scrollTop
+      const scroller=mobile.matches?sheet:inner
+      const start=scroller.scrollTop
       button.setAttribute('aria-expanded',String(opening))
       copy.inert=!opening
       copy.style.height=''
@@ -136,7 +137,7 @@
       const lift=Math.max(0,Math.min(top-bounds.top-button.offsetHeight-54,top+to-bounds.bottom+tail))
       follow=opening?button:null
       if(matchMedia('(prefers-reduced-motion: reduce)').matches){
-        if(opening&&lift)inner.scrollTop=start+lift
+        if(opening&&lift)scroller.scrollTop=start+lift
         return
       }
       const begin=performance.now()
@@ -144,7 +145,7 @@
         const t=Math.min(1,Math.max(0,(now-begin)/(opening?360:280)))
         const amount=1-(1-t)**3
         copy.style.height=t===1?'':(from+(to-from)*amount)+'px'
-        if(follow===button&&lift)inner.scrollTop=start+lift*amount
+        if(follow===button&&lift)scroller.scrollTop=start+lift*amount
         if(t<1)frame=requestAnimationFrame(step)
       }
       step(begin)

@@ -96,3 +96,33 @@
   .frame-six .chapter .reel,.frame-six .drawing-gallery .drawing-stage,
   .frame-six #exploded .viewport,.frame-six #exploded .bench .viewport .render{touch-action:pan-y}
 }
+
+/* Film, Flower and Campaign share the full chapter cards. Chapters
+   keeps just the drawings and facts below its full-screen films. */
+.frame-tour .chapter-sheet .study{
+  display:block;min-width:0;margin:0;padding:0;align-self:center;
+}
+.frame-tour .chapter-sheet .study .plate-art{
+  height:clamp(200px,33svh,360px);min-height:0;grid-area:auto;
+}
+.frame-tour .chapter-sheet .plate-key{margin:16px auto 0}
+.frame-tour .chapter-sheet .plate-key span{font-size:var(--controls)}
+.frame-tour .chapter-sheet .plate-key p{font-size:var(--copy)}
+/* Keep the film flush with the card on elastic trackpads and iOS.
+   The grab bar still moves the whole sheet for swipe dismissal. */
+.frame-six .campaign-sheet{overscroll-behavior-y:none}
+.frame-six .campaign-sheet.leaving{overflow-y:hidden}
+.frame-tour .chapter-sheet.campaign-sheet .chapter-extras{
+  grid-column:1/-1;grid-row:auto;padding-top:clamp(24px,4vw,56px);
+}
+.frame-tour .chapter-sheet.campaign-sheet .chapter-extras .study{
+  width:min(100%,420px);margin:0 auto;
+}
+.frame-tour .chapter-sheet .chapter-sheet-lead{
+  font-size:var(--copy);line-height:1.25;margin:0 0 10px;text-wrap:balance;
+}
+.frame-tour .chapter-sheet .chapter-sheet-copy{font-size:var(--controls);margin-bottom:22px}
+.frame-tour .chapter-sheet .reel .splice{bottom:12px;z-index:3}
+@media(max-width:680px){
+  .frame-tour .chapter-sheet .study .plate-art{height:min(54vw,28svh)}
+}

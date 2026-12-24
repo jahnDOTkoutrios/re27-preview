@@ -709,14 +709,13 @@
     if(hasHandle){
       // Safari can clip the hero when root scrolling is toggled. Keep
       // outside gestures off the document without resizing its viewport.
-      const scroller=panel.id==='order'?panel.querySelector('.panel-inner'):panel
       panel.addEventListener('wheel',e=>{
         if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.deltaMode){
           lastWheelAt=performance.now()
           lastDelta=e.deltaY
         }
         if(e.cancelable&&!e.ctrlKey&&(closing||
-          (mobileSheet.matches&&(e.target===panel||scroller.scrollHeight<=scroller.clientHeight))))e.preventDefault()
+          (mobileSheet.matches&&(e.target===panel||panel.scrollHeight<=panel.clientHeight))))e.preventDefault()
       },{passive:false})
       let touch
       panel.addEventListener('touchstart',e=>{
@@ -727,9 +726,9 @@
         const next=e.touches[0],dy=touch.clientY-next.clientY,dx=touch.clientX-next.clientX
         touch=next
         if(Math.abs(dy)<=Math.abs(dx))return
-        const bottom=scroller.scrollHeight-scroller.clientHeight
-        if(e.target===panel||closing||bottom<=0||(dy<0&&scroller.scrollTop<=0)||
-           (dy>0&&scroller.scrollTop>=bottom-1))e.preventDefault()
+        const bottom=panel.scrollHeight-panel.clientHeight
+        if(e.target===panel||closing||bottom<=0||(dy<0&&panel.scrollTop<=0)||
+           (dy>0&&panel.scrollTop>=bottom-1))e.preventDefault()
       },{passive:false})
     }
     let pull=null
