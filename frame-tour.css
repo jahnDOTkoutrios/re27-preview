@@ -827,6 +827,10 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-overview]{
   --rejoin:270svh;--assembly-travel:calc(var(--rejoin) + 221svh);
   height:calc(100svh + var(--assembly-travel))
 }
+/* In the open study the camera returns to the full view after F. */
+html .frame-ten.frame-tour #exploded.assembly.guided[data-start-open]{
+  --rejoin:calc(270svh + 24svh)
+}
 .frame-six .light-message{
   position:absolute;inset:0 0 var(--model-reserve,var(--bottom));z-index:1;
   display:grid;grid-template-columns:repeat(2,clamp(24%,50% - 27svh,32%));justify-content:space-between;

@@ -18,8 +18,8 @@
   const optional=!!root.dataset?.overview
   const startOpen=!!root.dataset?.startOpen
   const captionLead=18/270
-  // On VI the text follows the opening motion. Only a chosen letter
-  // takes the camera off the wide shot.
+  // Manual inspection owns the next dismissal gesture. The open Campaign
+  // study follows the scroll instead, even after tapping a letter.
   let inspecting=-1, pressed=-1
   const message=optional&&find('.light-message')
   const messageStart=141
@@ -274,6 +274,7 @@
       // 440 ms to clear the top edge. Follow the actual pose on reversal too.
       const magnified=z>1||!!y
       root.classList.toggle('magnified',magnified)
+      if(startOpen)root.classList.toggle('inspecting',magnified||inspecting>=0)
       model.style.transform=magnified?'translateY('+y+'px) scale('+z+')':''
       return depth(z)
     }
@@ -357,7 +358,9 @@
     if(optional){
       // At a fractional section offset, a click may land half a pixel short.
       const distance=Math.abs(-top-turn)<1?turn:Math.max(0,-top)
-      return {top,bottom,unit,turn,opening:clamp(distance/turn),
+      // The open study reserves the last 24svh for pulling back from F.
+      const tourEnd=startOpen?turn-.24*stageHeight:turn
+      return {top,bottom,unit,turn,tourEnd,opening:clamp(distance/tourEnd),
         // The extra Campaign hold must not stretch the assembly or the light rise.
         closingSvh:100*(distance-turn)/stageHeight,closing:clamp((distance-turn)/(travel-turn))}
     }
@@ -377,7 +380,6 @@
     inspecting=-1
     if(!photo.hidden)scrub(end)
     move(overview,true)
-    if(startOpen)queue()
   }
   // A gesture returns a manual close-up to the wide pose. Ordinary
   // scrolling through captions never installs these input handlers.
@@ -432,13 +434,26 @@
       move(overview)
     }
     if(!visible||still){
+      if(startOpen&&(moving||target!==overview))move(overview)
       if(visible&&!photo.hidden)scrub(end)
       select(-1)
       return
     }
     // The caption timeline advances even when the parts start separated.
     const slot=(opening-captionLead)/(1-captionLead)*cards.length
-    select(slot<0||opening===1?-1:Math.floor(slot))
+    const part=slot<0||opening===1?-1:Math.floor(slot)
+    if(startOpen){
+      const view=cameras[part]||overview
+      // Retarget the existing camera only at letter boundaries. Ticks
+      // inside a caption update the rim without restarting the easing.
+      // A fast flick can skip the pullback. Show the whole bulb by
+      // the time the contact seats, even if the camera is still moving.
+      if(closingSvh>=105&&(moving||target!==overview))move(overview)
+      else if(view!==target){
+        if(part>=0)model.dispatchEvent(new Event('assemblyinspect'))
+        move(view,true)
+      }
+    }else select(part)
     // Use the same fractional position as the caption, even in reverse.
     // Only the active key repaints. Manual zoom has no scroll progress.
     if(active>=0&&!index.inert){
@@ -626,7 +641,7 @@
   model.addEventListener('assemblydrag',takeOver)
   stops.forEach((button,i)=>{
     function visit(reset){
-      const {top,unit,first,step,turn,t}=measure()
+      const {top,unit,first,step,turn,tourEnd,t}=measure()
       if(optional){
         if(reset){
           dismissal?.abort()
@@ -634,12 +649,15 @@
           return
         }
         const still=!unit||photo.hidden
-        // In the open study, resume the caption tour from the chosen part.
-        // The regular tour still goes straight to reassembly after a zoom.
+        // Jump within the same tour without installing a scroll-to-dismiss
+        // listener. The next swipe can carry on straight to the next part.
         if(startOpen&&!still){
           const center=mix(captionLead,1,(i+.5)/cards.length)
-          scrollTo({top:scrollY+top+turn*center,behavior:'instant'})
-        }else if(inspecting<0){
+          scrollTo({top:scrollY+top+tourEnd*center,behavior:'instant'})
+          queue()
+          return
+        }
+        if(inspecting<0){
           if(unit)scrollTo({top:scrollY+top+turn,behavior:'instant'})
           else if(Math.abs(top)>100)bench.scrollIntoView({behavior:'instant',block:'start'})
         }
