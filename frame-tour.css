@@ -257,13 +257,32 @@ html .frame-ten.frame-tour #exploded.assembly .bench{
 }
 html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 @media(max-width:860px),(pointer:coarse){
-  /* Keep Safari's top edge free on both sides of the assembly.
-     Each resting position matches the unpinned stage exactly. */
-  html .frame-ten.frame-tour #exploded.assembly.guided.before-assembly .bench{
-    position:relative
+  /* Avoid registering a full-width sticky header with Safari at any
+     point in the tour. Cancel the page's motion between the two ends
+     using the same distance as the assembly, independent of browser bars. */
+  @supports (view-timeline-name:--assembly) and (animation-range:contain 0px contain 1px){
+    html .frame-ten.frame-tour #exploded.assembly.guided[data-overview]{
+      view-timeline-name:--assembly;
+      view-timeline-inset:0
+    }
+    html .frame-ten.frame-tour #exploded.assembly.guided[data-overview] .bench{
+      position:relative;
+      animation:hold-assembly linear both;
+      animation-timeline:--assembly;
+      animation-range:contain 0px contain var(--assembly-travel)
+    }
+    @keyframes hold-assembly{
+      from{transform:translateY(0)}
+      to{transform:translateY(var(--assembly-travel))}
+    }
   }
-  html .frame-ten.frame-tour #exploded.assembly.guided.past-assembly .bench{
-    position:absolute;inset:auto 0 0
+  @supports not ((view-timeline-name:--assembly) and (animation-range:contain 0px contain 1px)){
+    html .frame-ten.frame-tour #exploded.assembly.guided.before-assembly .bench{
+      position:relative
+    }
+    html .frame-ten.frame-tour #exploded.assembly.guided.past-assembly .bench{
+      position:absolute;inset:auto 0 0
+    }
   }
 }
 .frame-tour #exploded .model-head{
@@ -792,7 +811,8 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 /* The first 18svh starts the opening. Each explanation then runs for
    42svh as the bulb continues to separate. No stops or idle interval. */
 html .frame-ten.frame-tour #exploded.assembly.guided[data-overview]{
-  --rejoin:270svh;height:calc(100svh + var(--rejoin) + 156svh)
+  --rejoin:270svh;--assembly-travel:calc(var(--rejoin) + 156svh);
+  height:calc(100svh + var(--assembly-travel))
 }
 /* Share a first baseline, including when the description wraps. The
    incoming delay also keeps skipped captions quiet during a fast swipe. */
