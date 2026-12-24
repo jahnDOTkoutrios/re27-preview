@@ -2,7 +2,7 @@
    panel motion. The two page compositions remain isolated from VI. */
 .frame-compact-campaign .campaign-claim{
   display:grid;place-items:center;
-  padding:clamp(76px,11svh,138px) var(--pad) clamp(58px,8svh,100px);
+  padding:clamp(86px,11svh + 10px,148px) var(--pad) clamp(58px,8svh,100px);
 }
 .frame-compact-campaign .campaign-claim h2{
   margin:0;max-width:100%;font-size:clamp(30px,3.4vw,58px);
@@ -41,7 +41,7 @@
   .chapter-card:hover img{filter:brightness(1.12)}
 }
 @media(max-width:680px){
-  .frame-compact-campaign .campaign-claim{padding-block:60px 42px}
+  .frame-compact-campaign .campaign-claim{padding-block:70px 42px}
   .frame-compact-campaign .campaign-claim h2{font-size:clamp(19px,5.7vw,31px)}
   .frame-compact-campaign #finale[data-directory] nav{grid-template-columns:minmax(0,1fr);gap:14px}
   .frame-compact-campaign #finale .chapter-card{display:grid;grid-template-columns:40% minmax(0,1fr);gap:16px;align-items:center}

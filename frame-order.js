@@ -1,6 +1,14 @@
 ;(() => {
   const sheet=document.querySelector('#order')
   const inner=sheet.querySelector('.panel-inner')
+  const action=sheet.querySelector('.reserve')
+  // The mobile scrollport continues under the pinned action. Use only
+  // the unobscured area to place popups and reveal expanded notes.
+  function usableBounds(){
+    const {top,bottom}=inner.getBoundingClientRect()
+    if(!matchMedia('(max-width:680px)').matches)return {top,bottom}
+    return {top,bottom:action.getBoundingClientRect().top-12}
+  }
   let closePicker
   const dismissPicker=()=>closePicker?.()
   sheet.addEventListener('close',()=>{dismissPicker();inner.scrollTop=0})
@@ -30,7 +38,7 @@
       // Safari can leave focus on the dialog after a pointer click.
       button.focus({preventScroll:true})
       closePicker=close
-      const bounds=inner.getBoundingClientRect(),rect=button.getBoundingClientRect()
+      const bounds=usableBounds(),rect=button.getBoundingClientRect()
       const above=rect.top-bounds.top,below=bounds.bottom-rect.bottom
       field.classList.toggle('above',below<list.offsetHeight+14&&above>below)
       list.inert=false
@@ -117,7 +125,7 @@
       const opening=copy.inert
       const from=copy.offsetHeight
       const top=copy.getBoundingClientRect().top
-      const bounds=inner.getBoundingClientRect()
+      const bounds=usableBounds()
       const start=inner.scrollTop
       button.setAttribute('aria-expanded',String(opening))
       copy.inert=!opening
@@ -142,7 +150,6 @@
       step(begin)
     })
   }
-  const action=sheet.querySelector('.reserve')
   const review=sheet.querySelector('#order-review')
   const photos=[...sheet.querySelectorAll('.edition-pictures img')]
   const options=edition.items

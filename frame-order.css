@@ -104,12 +104,19 @@
     --action-bottom:calc(var(--sheet-bleed) + max(16px,env(safe-area-inset-bottom)))
   }
   .frame-six #order .panel-inner{
-    height:calc(100% - var(--action-height) - var(--action-bottom) - 12px);
-    grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;padding-bottom:8px
+    /* Scroll behind Checkout. Only the last row needs clearance. */
+    grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;
+    padding-bottom:calc(var(--action-height) + var(--action-bottom) + 20px);
+    scroll-padding-block:44px calc(var(--action-height) + var(--action-bottom) + 12px)
   }
   .frame-six #order .order-options .reserve{
     position:absolute;inset:auto var(--order-pad) var(--action-bottom);
-    height:var(--action-height);width:auto;margin:0;font-size:16px
+    height:var(--action-height);width:auto;margin:0;z-index:3;font-size:16px
+  }
+  /* Keep the inactive button legible and shield covered links from taps. */
+  .frame-six #order .order-options::before{
+    content:"";position:absolute;z-index:2;inset:auto 0 var(--action-bottom);
+    height:var(--action-height);background:#000;box-shadow:0 0 14px 9px #000
   }
   .frame-six #order .versions>.order-options{grid-area:3/1}
   .frame-six #order .edition-pictures{grid-area:1/1;height:clamp(210px,74vw,460px)}

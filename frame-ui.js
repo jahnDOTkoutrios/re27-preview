@@ -172,12 +172,20 @@
   }
   let pending=false, current=null, last=-1, source=null, origin='', closing=null
   history.scrollRestoration='auto'
-  const timedTitle=split&&document.body.classList.contains('frame-six')
+  const frameSix=split&&document.body.classList.contains('frame-six')
+  // Pin the mobile dialog to the current document position before focus
+  // moves. Only page scroll/resize updates this, never a scroll in the card.
+  function anchorSheet(){
+    if(frameSix&&current&&current!==menu&&mobileSheet.matches){
+      current.style.setProperty('--sheet-y',Math.max(0,scrollY)+'px')
+    }
+  }
   function position(){
     pending=false
+    anchorSheet()
     const height=cover.offsetHeight
     const y=Math.min(1,Math.max(0,-cover.getBoundingClientRect().top/height))
-    if(timedTitle){
+    if(frameSix){
       // Keep the last state between thresholds so a small reversal
       // doesn't interrupt a complete entrance or exit.
       if(y>=.16||y<=.10)title.classList.toggle('departed',y>=.16)
@@ -542,8 +550,8 @@
   })
   // Keep a card's scroll independent of the page through dialog focus
   // restoration and the return history traversal. A new gesture wins.
-  let directoryPosition
-  function holdDirectory(){
+  let sheetPosition
+  function holdPage(){
     const top=scrollY
     const owner=new AbortController()
     const options={signal:owner.signal,passive:true}
@@ -552,11 +560,11 @@
     }
     function release(){
       owner.abort()
-      directoryPosition=null
+      sheetPosition=null
     }
     addEventListener('scroll',restore,options)
     addEventListener('pagehide',release,options)
-    directoryPosition={release,settle(){
+    sheetPosition={release,restore,settle(){
       restore()
       // The wheel capture handler already filters trailing trackpad ticks.
       for(const type of ['wheel','pointerdown','touchstart','keydown']){
@@ -578,10 +586,9 @@
       source=trigger||dock.querySelector('button')
       origin=panels.has(location.hash)?'':location.hash
     }
-    if(!current)directoryPosition?.release()
-    if(replay?.dataset?.directory&&el.classList.contains('campaign-sheet')&&trigger&&!directoryPosition){
-      holdDirectory()
-    }
+    if(!current)sheetPosition?.release()
+    const directoryCard=replay?.dataset?.directory&&el.classList.contains('campaign-sheet')&&trigger
+    if(!sheetPosition&&(directoryCard||frameSix&&mobileSheet.matches&&el!==menu))holdPage()
     if(current)closeCurrent()
     current=el
     const rect=trigger?.getBoundingClientRect()
@@ -590,7 +597,10 @@
     if(el===menu&&!split)menu.style.setProperty('--mouth',dock.offsetWidth/2+'px')
     if(el===studio&&compactMenu.matches&&!reduce.matches&&document.body.classList.contains('frame-six')&&
       trigger===dock.querySelector('.menu-key'))el.classList.add('from-dock')
+    anchorSheet()
     el.showModal()
+    // Autofocus can pan the document to expose the extended bottom edge.
+    sheetPosition?.restore()
     if(el===menu&&split&&menu.dataset.rail!=='index')anchorMenu()
     if(el.id==='order')fitEdition()
     el.scrollTop=0
@@ -644,8 +654,8 @@
     closeCurrent()
     current=null
     if(restore&&source?.isConnected)source.focus({preventScroll:true})
-    if(restore)directoryPosition?.settle()
-    else directoryPosition?.release()
+    if(restore)sheetPosition?.settle()
+    else sheetPosition?.release()
     source=null
     notify(false)
     queue()
