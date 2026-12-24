@@ -24,6 +24,15 @@
     bitmap.addEventListener('load',ready)
   }
   const filename=i=>(Number.isInteger(i)?'':'half-')+String(Math.floor(i)).padStart(3,'0')+'.webp'+suffix
+  // Opt-in Campaign comparison. Match the first image and the interaction
+  // state before the tour measures the stage, even on a cold visit.
+  const startOpen=root.dataset?.overview&&document.body.classList.contains('frame-compact-campaign')&&
+    new URLSearchParams(location.search).get('assembly')==='open'
+  if(startOpen){
+    root.dataset.startOpen='true'
+    if(poster)poster.hidden=true
+    bitmap.src=base+filename(end)
+  }
   const sample=n=>Math.round(n*2)/2
   const closing=i=>relight&&!!slider.dataset.returning&&i<5
   const source=(i,priority)=>closing(i)&&seated.has(i)?seated.get(i):load(i,priority)
@@ -80,7 +89,7 @@
     const step=continuous&&!reduce.matches ? .5 : 1
     for(let i=step;i<5;i+=step)requestSeat(i,'auto')
   }
-  let value=0, position=0, moving=0, drag=null, warm=false, failed=false
+  let value=startOpen?end:0, position=value, moving=0, drag=null, warm=false, failed=false
   let playing=false, controlled=false, reviewing=false, direction=1, pending=0
   const clamp=n=>Math.round(Math.max(0,Math.min(end,n)))
   // Keep the same surface through the last closing frame. At speed, swapping
@@ -169,7 +178,8 @@
   function preload(){
     if(warm||failed)return
     warm=true
-    prepareEndpoints()
+    if(startOpen)prepareReturn()
+    else prepareEndpoints()
     if(continuous&&!reduce.matches){
       if(matchMedia('(any-hover:hover) and (any-pointer:fine)').matches)requestContours()
       bitmap.fetchPriority='high'
@@ -538,7 +548,7 @@
   }
   // Legacy tours without the overview still use the original crossfade.
   const blendable=relight&&!navigator.connection?.saveData&&CSS.supports('mix-blend-mode','plus-lighter')
-  let between,shown=0,blendFrame=0
+  let between,shown=value,blendFrame=0
   function showStill(){
     if(shades.length)resetShading(false)
     handoff=null

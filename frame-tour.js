@@ -16,6 +16,7 @@
   const stopsAt=centers.map((_,i)=>.325+i*spacing)
   const relight=!!root.dataset?.return
   const optional=!!root.dataset?.overview
+  const startOpen=!!root.dataset?.startOpen
   // On VI the text follows the opening motion. Only a chosen letter
   // takes the camera off the wide shot.
   let inspecting=-1, pressed=-1
@@ -355,7 +356,7 @@
     if(optional){
       // At a fractional section offset, a click may land half a pixel short.
       const distance=Math.abs(-top-turn)<1?turn:Math.max(0,-top)
-      return {top,bottom,unit,turn,spread:clamp(distance/turn),
+      return {top,bottom,unit,turn,spread:startOpen?1:clamp(distance/turn),
         // The extra Campaign hold must not stretch the assembly or the light rise.
         closingSvh:100*(distance-turn)/stageHeight,closing:clamp((distance-turn)/(travel-turn))}
     }
