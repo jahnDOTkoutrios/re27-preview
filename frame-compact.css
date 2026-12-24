@@ -9,10 +9,6 @@
   line-height:1.05;letter-spacing:0;text-align:center;text-wrap:balance;
 }
 .frame-compact-campaign .campaign-claim h2 span{display:block}
-/* Desktop uses the campaign claim. Mobile keeps the shared pinned title. */
-@media(min-width:861px){
-  .frame-compact-campaign #exploded .model-head h3{display:none}
-}
 @media(prefers-reduced-motion:no-preference){
   .frame-compact-campaign .campaign-claim h2.entered{
     animation:heading-rise .85s var(--ease) backwards

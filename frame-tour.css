@@ -851,7 +851,7 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-start-open]{
 .guided.show-message .light-message span+span{transition-delay:.22s}
 .frame-six #exploded.guided.show-message .model-head h3{opacity:0}
 @media(min-width:861px){
-  .frame-six #exploded.guided .model-head h3{transition:opacity .26s ease}
+  .frame-six #exploded .model-head h3{display:none}
 }
 @media(max-width:860px){
   .frame-six .light-message{
