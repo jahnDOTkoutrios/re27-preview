@@ -764,16 +764,11 @@
       },{passive:false})
       panel.addEventListener('touchend',endTouch)
       panel.addEventListener('touchcancel',endTouch)
-      // A tab or the X can start a pull. Only activate it for an actual tap.
+      // A tab or the handle can start a pull. Only activate it for a tap.
       bar.addEventListener('click',e=>{
-        if(!phone()||!e.detail)return
-        if(dragged){
-          e.preventDefault()
-          e.stopPropagation()
-        }else if(e.target===bar){
-          const rect=bar.getBoundingClientRect()
-          if(e.clientY-rect.top<44&&Math.abs(e.clientX-rect.left-rect.width/2)<44)hide()
-        }
+        if(!phone()||!e.detail||!dragged)return
+        e.preventDefault()
+        e.stopPropagation()
       },true)
     }
     bar.onpointerdown=e=>{

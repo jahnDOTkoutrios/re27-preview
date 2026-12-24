@@ -105,14 +105,14 @@
     --action-gap:max(16px,env(safe-area-inset-bottom));
     --action-clearance:calc(var(--sheet-bleed) + var(--action-gap) + var(--action-height));
     overflow-y:auto;overflow-anchor:none;
-    scroll-padding-block:56px calc(var(--action-clearance) + 12px)
+    scroll-padding-block:44px calc(var(--action-clearance) + 12px)
   }
   .frame-six #order .panel-inner{
     display:flex;flex-direction:column;min-height:100%;height:auto;overflow:visible;
     padding:0 var(--order-pad) var(--action-clearance)
   }
   .frame-six #order .panel-bar{
-    order:-2;align-self:stretch;height:56px;margin:0 calc(-1 * var(--order-pad)) -56px
+    order:-2;align-self:stretch;height:44px;margin:0 calc(-1 * var(--order-pad)) -44px
   }
   .frame-six #order .edition-pictures{
     /* Show more of the portrait on taller phones, keeping both fields
