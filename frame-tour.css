@@ -498,7 +498,8 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   width:clamp(min(90%,780px),80vw,1200px);margin-inline:auto;gap:16px;
   padding-block:clamp(32px,4vw,76px) clamp(28px,4vw,72px)
 }
-.frame-tour.frame-six #versions img{aspect-ratio:4/5;border-radius:clamp(15px,1.25vw,26px)}
+.frame-tour.frame-six #versions picture{display:block;overflow:hidden;border-radius:clamp(15px,1.25vw,26px)}
+.frame-tour.frame-six #versions img{aspect-ratio:4/5}
 .frame-tour.frame-six #versions span{
   display:flex;align-items:center;justify-content:flex-start;
   margin-top:10px;gap:8px;line-height:1.15
@@ -522,22 +523,22 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   .frame-tour.frame-six #versions span::after{transition:background-color .24s,box-shadow .24s}
   .frame-tour #versions .entered{animation:edition-in .85s var(--ease) backwards}
   @keyframes edition-in{from{opacity:0;transform:translateY(12px);clip-path:inset(0 0 7%)}to{clip-path:inset(-6px)}}
-  /* In VI the hit areas stay put. The photographs lift
-     into view first, followed by their names and plus controls together. */
+  /* The rounded frame stays fixed. Only the photograph settles inside it. */
   .frame-tour.frame-six #versions a.entered{animation:none}
-  .frame-tour.frame-six #versions .entered>img{
-    animation:edition-photo .76s var(--ease) var(--edition-delay,0s) backwards
+  .frame-tour.frame-six #versions .entered>picture{
+    animation:edition-fade .56s ease-out var(--edition-delay,0s) backwards
+  }
+  .frame-tour.frame-six #versions .entered picture img{
+    animation:edition-photo .84s var(--ease) var(--edition-delay,0s) backwards
   }
   .frame-tour.frame-six #versions .entered>span{
-    animation:heading-rise .54s var(--ease) calc(var(--edition-delay,0s) + .13s) backwards
+    animation:edition-fade .42s ease-out calc(var(--edition-delay,0s) + .1s) backwards
   }
-  .frame-tour.frame-six #versions a.entered:focus-visible>*{
+  .frame-tour.frame-six #versions a.entered:focus-visible :is(picture,img,span){
     animation-duration:0s;animation-delay:0s
   }
-  @keyframes edition-photo{
-    from{opacity:0;translate:0 26px;clip-path:inset(0 0 18% round 0 0 15px 15px)}
-    to{opacity:1;translate:0 0;clip-path:inset(0 round 0 0 15px 15px)}
-  }
+  @keyframes edition-fade{from{opacity:0}to{opacity:1}}
+  @keyframes edition-photo{from{transform:scale(1.035)}to{transform:none}}
   @media(min-width:701px){
     .frame-tour #versions a:nth-child(2){animation-delay:.085s}
     .frame-tour #versions a:nth-child(3){animation-delay:.17s}

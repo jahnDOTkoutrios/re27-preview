@@ -414,6 +414,19 @@
     }
     ahead=next
   }
+  // A complete WebP can draw nothing without throwing. Rasterise away from
+  // the live surface and check a narrow strip crossing the lamp in every
+  // pose (also checked by verify-assembly). Never read back the display.
+  let draft,buffer
+  function stagePose(img){
+    buffer.clearRect(0,0,draft.width,draft.height)
+    buffer.drawImage(img,(draft.width-img.naturalWidth)/2,0)
+    const pixels=buffer.getImageData(320,595,1,170).data
+    for(let i=0;i<pixels.length;i+=4){
+      if(pixels[i+3]>200&&Math.max(pixels[i],pixels[i+1],pixels[i+2])>12)return true
+    }
+    return false
+  }
   function drawPose(n){
     handoff=null
     const pose=sample(n)
@@ -438,33 +451,40 @@
       canvas.className='assembly-motion'
       canvas.setAttribute('aria-hidden','true')
       ctx=canvas.getContext('2d')
-      if(!ctx)return false
+      draft=document.createElement('canvas')
+      draft.width=canvas.width
+      draft.height=canvas.height
+      buffer=draft.getContext('2d',{willReadFrequently:true})
+      if(!ctx||!buffer)return false
+      draft.addEventListener('contextrestored',()=>{if(!bitmap.hidden)render(position)})
       canvas.addEventListener('contextlost',()=>{showStill();still()})
       canvas.addEventListener('contextrestored',()=>{if(!bitmap.hidden)render(position)})
       model.append(canvas)
     }
-    if(!ctx||ctx.isContextLost?.())return false
+    if(!ctx||!buffer||ctx.isContextLost?.())return false
+    if(img!==retryImage)retryImage=null
     if(!canvas.hidden&&paintedImage===img)return true
-    if(shades.length)resetShading(false)
-    // Each Cycles pose has the same vertical gate. The new renders trim
-    // transparent side margins, so centre them at native pixel scale.
-    // Replace the entire transparent gate in one draw. Clearing it first
-    // can expose black if the decoder drops a frame under memory pressure.
-    ctx.globalCompositeOperation='copy'
-    ctx.globalAlpha=1
+    let valid=false
     try{
-      ctx.drawImage(img,(canvas.width-img.naturalWidth)/2,0)
+      valid=stagePose(img)
     }catch(error){
       if(error.name!=='InvalidStateError')throw error
-      // Keep the last pose until the requested pixels become drawable.
+    }
+    if(!valid){
+      // Hold the visible pose (including the opening still) and retry
+      // only while this is still the most recent request.
       if(img!==retryImage){
         retryImage=img
         img.decode?.().then(()=>{
           if(retryImage===img&&motionPose()&&sample(position)===pose&&!bitmap.hidden&&source(frame)===img)drawPose(position)
         },()=>{})
       }
-      return !canvas.hidden
+      return true
     }
+    if(shades.length)resetShading(false)
+    ctx.globalCompositeOperation='copy'
+    ctx.globalAlpha=1
+    ctx.drawImage(draft,0,0)
     retryImage=null
     paintedImage=img
     painted=frame
