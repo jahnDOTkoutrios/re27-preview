@@ -9,10 +9,10 @@
   line-height:1.05;letter-spacing:0;text-align:center;text-wrap:balance;
 }
 .frame-compact-campaign .campaign-claim h2 span{display:block}
-/* Give the lit bulb 44svh more after the normal reassembly. Keep the
+/* Give the lit bulb 58svh more after the normal reassembly. Keep the
    message inside the stage so both leave with the same native scroll. */
 html .frame-compact-campaign.frame-tour #exploded.assembly.guided[data-overview]{
-  --assembly-travel:calc(var(--rejoin) + 200svh)
+  --assembly-travel:calc(var(--rejoin) + 214svh)
 }
 .frame-compact-campaign .light-message{
   position:absolute;inset:0 0 var(--model-reserve,var(--bottom));z-index:1;
@@ -70,8 +70,11 @@ html .frame-compact-campaign.frame-tour #exploded.assembly.guided[data-overview]
   display:block;width:100%;aspect-ratio:16/10;object-fit:cover;
   border-radius:clamp(14px,1.4vw,24px);transition:filter .25s var(--ease);
 }
-.frame-compact-campaign #finale .chapter-card>div{padding:12px 0 0}
+.frame-compact-campaign #finale .chapter-card>div{padding:10px 0 0}
 .chapter-card h3{font-size:var(--copy);margin:0}
+@media(min-width:681px){
+  .chapter-card h3{display:flex;align-items:center;gap:8px;line-height:1.15}
+}
 @media(hover:hover){
   .chapter-card:hover{opacity:1}
   .chapter-card:hover img{filter:brightness(1.12)}
@@ -82,6 +85,7 @@ html .frame-compact-campaign.frame-tour #exploded.assembly.guided[data-overview]
   .frame-compact-campaign #finale[data-directory] nav{grid-template-columns:minmax(0,1fr);gap:14px}
   .frame-compact-campaign #finale .chapter-card{display:grid;grid-template-columns:40% minmax(0,1fr);gap:16px;align-items:center}
   .frame-compact-campaign #finale .chapter-card>div{padding:0;min-width:0}
+  .frame-compact-campaign .chapter-card h3::after{content:none}
   .chapter-card img{aspect-ratio:4/3;border-radius:15px}
 }
 

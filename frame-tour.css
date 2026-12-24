@@ -520,6 +520,7 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   margin-top:10px;gap:8px;line-height:1.15
 }
 /* A visual cue on the link, keeping a single hit area and accessible name. */
+.frame-compact-campaign .chapter-card h3::after,
 .frame-tour.frame-six #versions span::after{
   content:"";flex:none;width:36px;height:36px;border-radius:50%;
   background:var(--plus),var(--smoke);box-shadow:var(--lip)
@@ -531,10 +532,12 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 @media(hover:hover){
   .frame-tour.frame-six #versions a:hover{opacity:1}
   .frame-tour.frame-six #versions a:hover img{filter:brightness(1.05)}
+  .frame-compact-campaign .chapter-card:hover h3::after,
   .frame-tour.frame-six #versions a:hover span::after{background-color:#fff2;box-shadow:var(--lip),0 0 14px #fff2}
 }
 @media(prefers-reduced-motion:no-preference){
   .frame-tour.frame-six #versions img{transition:filter .24s var(--ease)}
+  .frame-compact-campaign .chapter-card h3::after,
   .frame-tour.frame-six #versions span::after{transition:background-color .24s,box-shadow .24s}
   /* Only vertical entry of the entire rail starts a reveal. A sideways
      swipe can move any card fully offscreen without resetting its opacity. */

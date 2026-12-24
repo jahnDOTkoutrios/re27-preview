@@ -519,22 +519,24 @@
          flight.delta&&now-flight.wheelAt>100)return reset()
       if(dy<=0)return false
       flight.y=scrollY;flight.at=now
-      if(bottom>h*(message?1.18:1.1))return false
+      // Keep the catch at the same point in the animation. The extra
+      // Campaign travel belongs after the text has appeared.
+      if(bottom>h*(message?1.32:1.1))return false
       const {start,delta,wheelAt}=flight
       flight=null
       const finish=scrollY+bottom-h
-      // The second line takes 720ms to become opaque. A deliberate slow
+      // The second line finishes moving after 1s. A deliberate slow
       // read or a fresh gesture from within the message always goes through.
       if(message){
         const messageY=scrollY+top+turn+h*messageStart/100
-        if(start>=messageY||messageAt===undefined||now-messageAt>=720)return false
+        if(start>=messageY||messageAt===undefined||now-messageAt>=1000)return false
       }
-      const speed=message ? .0006 : .0015
+      const speed=message ? .00052 : .0015
       if(finish-start<h*.55||dy<h*speed*Math.max(8,elapsed)||
          document.body.classList.contains('section-trip')||document.querySelector('dialog[open]'))return false
-      // Leave a few pixels of pinned travel for the next gesture. Moving
+      // Leave room for residual momentum within the pinned pose. Moving
       // within this interval stops native inertia without a visible rewind.
-      const stop=finish-h*(message ? .09 : .04)
+      const stop=finish-h*(message ? .18 : .04)
       scrollTo({top:Math.abs(stop-scrollY)<1?stop+2:stop,behavior:'instant'})
       if(delta)coast(delta,wheelAt)
       return true
