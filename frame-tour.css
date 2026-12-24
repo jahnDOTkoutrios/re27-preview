@@ -854,12 +854,12 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-start-open]{
   opacity:1;transform:none;
   transition:opacity .5s ease .12s,transform .78s var(--rail-ease) .12s
 }
-.guided.show-message .light-message span+span{transition-delay:.22s}
 .frame-six #exploded.guided.show-message .model-head h3{opacity:0}
 @media(min-width:861px){
   .frame-six #exploded .model-head h3{display:none}
 }
 @media(max-width:860px){
+  .guided.show-message .light-message span+span{transition-delay:.22s}
   .frame-six .light-message{
     inset:max(28px,env(safe-area-inset-top) + 12px) var(--pad) auto;
     display:block;text-align:center;font-size:clamp(23px,min(7.5vw,4.2svh),36px)
