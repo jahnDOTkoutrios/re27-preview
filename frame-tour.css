@@ -827,7 +827,7 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-overview]{
   --rejoin:270svh;--assembly-travel:calc(var(--rejoin) + 221svh);
   height:calc(100svh + var(--assembly-travel))
 }
-/* In the open study the camera returns to the full view after F. */
+/* In the guided tour the camera returns to the full view after F. */
 html .frame-ten.frame-tour #exploded.assembly.guided[data-start-open]{
   --rejoin:calc(270svh + 24svh)
 }

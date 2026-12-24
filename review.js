@@ -6,6 +6,25 @@
     media.href = media.dataset.revLocal
     media.hidden = false
   }
+  // Compare both assembly sequences on the same sketch and release.
+  const tour = document.querySelector('#exploded[data-overview]')
+  if (tour) {
+    const current = drawer.querySelector('a[aria-current="page"]')
+    const archive = drawer.querySelector('[aria-label="Archived sketches"]')
+    const previous = document.createElement('a')
+    const url = new URL(current.href)
+    url.searchParams.set('assembly', 'classic')
+    url.hash = 'exploded'
+    previous.href = url.href
+    previous.textContent = 'Previous assembly'
+    archive.prepend(previous)
+    if (!tour.dataset.startOpen) {
+      current.removeAttribute('aria-current')
+      current.hash = 'exploded'
+      previous.setAttribute('aria-current', 'page')
+      archive.closest('details').open = true
+    }
+  }
   function notify(open) {
     document.dispatchEvent(new CustomEvent('reviewchange', {detail:{open}}))
   }

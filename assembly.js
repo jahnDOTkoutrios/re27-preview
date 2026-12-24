@@ -24,10 +24,9 @@
     bitmap.addEventListener('load',ready)
   }
   const filename=i=>(Number.isInteger(i)?'':'half-')+String(Math.floor(i)).padStart(3,'0')+'.webp'+suffix
-  // Opt-in Campaign comparison. Match the first image and the interaction
-  // state before the tour measures the stage, even on a cold visit.
-  const startOpen=root.dataset?.overview&&document.body.classList.contains('frame-compact-campaign')&&
-    new URLSearchParams(location.search).get('assembly')==='open'
+  // VI starts separated. The archive link restores the original opening
+  // before the tour measures the stage, including on a cold visit.
+  const startOpen=root.dataset?.overview&&new URLSearchParams(location.search).get('assembly')!=='classic'
   if(startOpen){
     root.dataset.startOpen='true'
     if(poster)poster.hidden=true
@@ -131,7 +130,7 @@
     const mobile=window.innerWidth<=860
     const available=height-(mobile&&!root.classList.contains('inspecting')?108:0)
     const pixels=available*(window.devicePixelRatio||1)*3.2
-    // The wide pose uses the small strip. Only a manual zoom on VI needs more.
+    // The wide pose uses the small strip. Request more detail on the first close-up.
     const closeup=!root.dataset?.overview||inspect
     const size=closeup&&pixels>(mobile?5120:4096)&&!(navigator.deviceMemory<=4)?8192:4096
     if(size<=requested)return

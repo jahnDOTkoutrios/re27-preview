@@ -18,8 +18,8 @@
   const optional=!!root.dataset?.overview
   const startOpen=!!root.dataset?.startOpen
   const captionLead=18/270
-  // Manual inspection owns the next dismissal gesture. The open Campaign
-  // study follows the scroll instead, even after tapping a letter.
+  // Manual inspection owns the next dismissal gesture. The guided VI
+  // tour follows the scroll instead, even after tapping a letter.
   let inspecting=-1, pressed=-1
   const message=optional&&find('.light-message')
   const messageStart=141
@@ -358,7 +358,7 @@
     if(optional){
       // At a fractional section offset, a click may land half a pixel short.
       const distance=Math.abs(-top-turn)<1?turn:Math.max(0,-top)
-      // The open study reserves the last 24svh for pulling back from F.
+      // Guided zoom reserves the last 24svh for pulling back from F.
       const tourEnd=startOpen?turn-.24*stageHeight:turn
       return {top,bottom,unit,turn,tourEnd,opening:clamp(distance/tourEnd),
         // The extra Campaign hold must not stretch the assembly or the light rise.
