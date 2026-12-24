@@ -20,6 +20,7 @@
   // takes the camera off the wide shot.
   let inspecting=-1, pressed=-1
   const message=optional&&find('.light-message')
+  const messageStart=141
   const rejoin=relight&&find('#reassemble')
   const duration=relight?1.38:1
   const end=Number(slider.max)
@@ -415,7 +416,7 @@
     owner.signal.addEventListener('abort',()=>clearTimeout(tail))
   }
   function readOverview(here,{unit,spread,closing,closingSvh}){
-    if(message)root.classList.toggle('show-message',guided&&!photo.hidden&&closingSvh>=141)
+    if(message)root.classList.toggle('show-message',guided&&!photo.hidden&&closingSvh>=messageStart)
     const still=!unit||photo.hidden
     const handoff=still||spread>=.995&&closing<.01
     const show=here&&(still||spread>=.06&&closing<.002||inspecting>=0&&handoff)
@@ -447,10 +448,10 @@
       scrub(end*spread*(1.55-.55*spread))
     }
   }
-  // The last 19svh are visually identical. Catch a fast downward coast
-  // inside that hold, without snapping slow scrolls or pulling a finger.
+  // Catch momentum only inside the fully lit hold. Campaign starts its
+  // copy earlier, so allow a gentler approach while it is still entering.
   function lightLanding(){
-    let flight,touchStart,tail
+    let flight,touchStart,tail,messageAt
     const passive={passive:true}
     function reset(){
       flight=touchStart=null
@@ -489,12 +490,15 @@
     // renewed push, or a new gesture releases the page immediately.
     function coast(delta,at){
       const stream=tail=new AbortController()
+      // Continuous small wheel steps can look like a decaying trackpad
+      // gesture. Never swallow a sustained scroll through the message.
+      const until=message?at+360:Infinity
       let timer
       const release=()=>{clearTimeout(timer);stream.abort();if(tail===stream)tail=null}
       function expire(){clearTimeout(timer);timer=setTimeout(release,90)}
       addEventListener('wheel',e=>{
         const now=performance.now()
-        if(!e.cancelable||e.ctrlKey||e.metaKey||e.shiftKey||e.deltaMode||now-at>=90||
+        if(!e.cancelable||e.ctrlKey||e.metaKey||e.shiftKey||e.deltaMode||now-at>=90||now>=until||
            e.deltaY<=0||Math.abs(e.deltaX)>e.deltaY||e.deltaY>delta*1.35+2||e.deltaY===delta&&delta>=40)return release()
         e.preventDefault()
         delta=e.deltaY
@@ -503,7 +507,11 @@
       },{passive:false,signal:stream.signal})
       expire()
     }
-    return bottom=>{
+    return ({top,bottom,turn,closingSvh})=>{
+      if(message){
+        if(closingSvh>=messageStart)messageAt??=performance.now()
+        else messageAt=undefined
+      }
       if(!flight)return false
       const h=bench.offsetHeight,now=performance.now(),dy=scrollY-flight.y
       const elapsed=now-flight.at
@@ -511,15 +519,22 @@
          flight.delta&&now-flight.wheelAt>100)return reset()
       if(dy<=0)return false
       flight.y=scrollY;flight.at=now
-      if(bottom>h*1.1)return false
+      if(bottom>h*(message?1.18:1.1))return false
       const {start,delta,wheelAt}=flight
       flight=null
       const finish=scrollY+bottom-h
-      if(finish-start<h*.55||dy<h*.0015*Math.max(8,elapsed)||
+      // The second line takes 720ms to become opaque. A deliberate slow
+      // read or a fresh gesture from within the message always goes through.
+      if(message){
+        const messageY=scrollY+top+turn+h*messageStart/100
+        if(start>=messageY||messageAt===undefined||now-messageAt>=720)return false
+      }
+      const speed=message ? .0006 : .0015
+      if(finish-start<h*.55||dy<h*speed*Math.max(8,elapsed)||
          document.body.classList.contains('section-trip')||document.querySelector('dialog[open]'))return false
       // Leave a few pixels of pinned travel for the next gesture. Moving
       // within this interval stops native inertia without a visible rewind.
-      const stop=finish-h*.04
+      const stop=finish-h*(message ? .09 : .04)
       scrollTo({top:Math.abs(stop-scrollY)<1?stop+2:stop,behavior:'instant'})
       if(delta)coast(delta,wheelAt)
       return true
@@ -529,7 +544,7 @@
   function read(){
     scheduled=0
     let stage=measure()
-    if(land&&land(stage.bottom))stage=measure()
+    if(land&&land(stage))stage=measure()
     const {top,bottom,t,unit,closing}=stage
     // During the eased handoff the bench travels beyond the end of the tour.
     visible=top<innerHeight&&(bottom>0||(!optional&&relight&&guided&&bench.getBoundingClientRect().bottom>0))
