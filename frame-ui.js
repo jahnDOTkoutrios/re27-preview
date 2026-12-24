@@ -36,7 +36,24 @@
   const sections=split&&q('#sections')
   if(!split&&names.length)targets.push([q('#menu a.reserve'),q('#preorder')])
   // Study links use the same navigation and destinations as the main page.
-  const layout=split&&new URLSearchParams(location.search).get('menu')
+  const options=split&&new URLSearchParams(location.search)
+  const layout=options&&options.get('menu')
+  let footerTop
+  if(options&&options.get('footer')==='studio'&&q('#studio-footer')){
+    const bar=q('#studio-footer').content.firstElementChild
+    footerTop=bar.querySelector('.studio-home')
+    q('#finale').append(bar)
+    // Keep the comparison active when switching between current versions.
+    for(const link of all('#rev-drawer [aria-label="Current versions"] a')){
+      const url=new URL(link.href)
+      url.searchParams.set('footer','studio')
+      link.href=url.href
+    }
+    const reveal=new IntersectionObserver(entries=>{
+      bar.classList.toggle('visible',entries.at(-1).intersectionRatio>=.6)
+    },{root:document,threshold:.6})
+    reveal.observe(bar)
+  }
   // Opt-in study only. Keep keyboard order and the close target aligned
   // with the mirrored icon, even when the section title changes width.
   const menuRight=layout==='right'&&dock.querySelector('.nav-pair')
@@ -839,7 +856,7 @@
     }
     const a=e.target.closest('a[href^="#"]')
     if(!a)return
-    const sectionLink=split&&sections.contains(a)
+    const sectionLink=split&&(sections.contains(a)||a===footerTop)
     if(sectionLink)dismissSections()
     if(panels.has(a.hash)){
       e.preventDefault()

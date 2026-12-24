@@ -1007,3 +1007,47 @@ html:has(>body.frame-six>#menu[data-rail=wave][open]){overflow:visible}
     --wait:calc(235ms + (2.5 - abs(var(--order) - 2.5))*28ms)
   }
 }
+
+/* Opt-in studio footer. The final film stays full bleed and the dock
+   occupies the open space between the two groups on wide screens. */
+#finale .studio-footer{
+  position:absolute;z-index:4;inset:auto var(--pad) var(--bottom);
+  display:flex;align-items:center;gap:clamp(22px,2.6vw,54px);
+  font-size:clamp(14px,1.04vw,17px);line-height:1.16;color:white
+}
+#finale .studio-footer a{min-height:26px;white-space:nowrap}
+#finale .studio-footer .studio-home{font-size:clamp(34px,3.1vw,56px);line-height:1;min-height:44px}
+#finale .studio-footer address{font:inherit;line-height:26px;color:#fffb}
+#finale .studio-footer address a{color:white}
+#finale .studio-footer [role=navigation]{
+  display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,1fr);
+  column-gap:clamp(28px,4vw,86px);margin-left:auto;font:inherit
+}
+#finale:not([data-directory]):has(.studio-footer) .sign-off{--closing-inset:0px}
+#finale:not([data-directory]) .studio-footer::before{
+  content:"";position:absolute;inset:-8svh calc(-1 * var(--pad)) calc(-1 * var(--bottom));
+  z-index:-1;background:linear-gradient(transparent,#000a);pointer-events:none
+}
+@media(hover:hover){
+  #finale .studio-footer a:hover{opacity:.62}
+}
+@media(prefers-reduced-motion:no-preference){
+  #finale .studio-footer{transition:opacity .48s ease}
+  #finale .studio-footer:not(.visible,:focus-within){opacity:0;pointer-events:none}
+}
+@media(max-width:960px),(pointer:coarse){
+  #finale .studio-footer{
+    bottom:calc(var(--bottom) + var(--key) + 14px);gap:12px;font-size:clamp(13px,3.65vw,16px)
+  }
+  #finale .studio-footer address{display:none}
+  #finale .studio-footer .studio-home{font-size:clamp(29px,8.4vw,42px)}
+  #finale .studio-footer [role=navigation]{column-gap:clamp(16px,6vw,54px)}
+  #finale .studio-footer a{min-height:42px}
+  #finale:not([data-directory]) .studio-footer::before{
+    bottom:calc(-1 * (var(--bottom) + var(--key) + 14px));
+    background:linear-gradient(transparent,#000b 40%,#000c)
+  }
+  .frame-six footer#finale[data-directory]:has(.studio-footer){
+    padding-bottom:calc(var(--bottom) + var(--key) + 144px)
+  }
+}
