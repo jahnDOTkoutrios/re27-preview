@@ -266,7 +266,11 @@
       // The raster tour can zoom without laying out and resizing seven
       // textured layers on every frame. Keep their native proportions.
       const y=height*pose.y*z/pose.z
-      model.style.transform=z===1&&!y?'':'translateY('+y+'px) scale('+z+')'
+      // The caption releases immediately, but the camera takes another
+      // 440 ms to clear the top edge. Follow the actual pose on reversal too.
+      const magnified=z>1||!!y
+      root.classList.toggle('magnified',magnified)
+      model.style.transform=magnified?'translateY('+y+'px) scale('+z+')':''
       return depth(z)
     }
     model.style.height=z*height+'px'

@@ -28,29 +28,57 @@
   const closing=i=>relight&&!!slider.dataset.returning&&i<5
   const source=(i,priority)=>closing(i)&&seated.has(i)?seated.get(i):load(i,priority)
   const seated=new Map()
-  let preparing=false
+  const darkPoster=root.querySelector('.seat-000-poster')
+  const lightPoster=root.querySelector('.illuminated')
+  if(lightPoster)model.classList.add('wired')
+  function seat(i,image){
+    seated.set(i,image)
+    if(closing(i))arrived(i,image)
+  }
+  if(darkPoster){
+    if(darkPoster.complete&&darkPoster.naturalWidth)seated.set(0,darkPoster)
+    else darkPoster.addEventListener('load',()=>{
+      if(!seated.has(0))seat(0,darkPoster)
+    },{once:true})
+  }
+  function requestSeat(i,priority){
+    const image=new Image()
+    image.decoding=continuous?'sync':'async'
+    image.fetchPriority=priority
+    image.onload=()=>seat(i,image)
+    image.src=base+'seat-'+filename(i)
+  }
+  // The opening frame is already bright. Never depend on it to show
+  // the off-to-on change. Upgrade both posters ahead of the sequence.
+  let endpoints=false,preparing=false
+  function prepareEndpoints(){
+    if(!relight||endpoints||navigator.connection?.saveData)return
+    endpoints=true
+    requestSeat(0,'high')
+    const on=new Image()
+    on.decoding='async'
+    on.fetchPriority='high'
+    on.onload=async()=>{
+      if(lightPoster){
+        try{await on.decode()}catch{return}
+        // Keep the same element and its running opacity transition.
+        lightPoster.src=on.src
+      }else{
+        on.alt=''
+        on.draggable=false
+        on.className='illuminated'
+        model.append(on)
+        model.classList.add('wired')
+      }
+    }
+    on.src=base+'illuminated.webp'+suffix
+  }
   function prepareReturn(){
     if(!relight||preparing||navigator.connection?.saveData)return
     preparing=true
-    for(let i=0;i<5;i+=(continuous&&!reduce.matches ? .5 : 1)){
-      const image=new Image()
-      image.decoding=continuous?'sync':'async'
-      image.onload=()=>{
-        seated.set(i,image)
-        if(closing(i))arrived(i,image)
-      }
-      image.src=base+'seat-'+filename(i)
-    }
-    const on=new Image()
-    on.alt=''
-    on.draggable=false
-    on.className='illuminated'
-    on.decoding='async'
-    on.onload=()=>{
-      model.append(on)
-      model.classList.add('wired')
-    }
-    on.src=base+'illuminated.webp'+suffix
+    prepareEndpoints()
+    const step=continuous&&!reduce.matches ? .5 : 1
+    for(let i=step;i<5;i+=step)requestSeat(i,'auto')
   }
   let value=0, position=0, moving=0, drag=null, warm=false, failed=false
   let playing=false, controlled=false, reviewing=false, direction=1, pending=0
@@ -141,6 +169,7 @@
   function preload(){
     if(warm||failed)return
     warm=true
+    prepareEndpoints()
     if(continuous&&!reduce.matches){
       if(matchMedia('(any-hover:hover) and (any-pointer:fine)').matches)requestContours()
       bitmap.fetchPriority='high'
@@ -432,7 +461,8 @@
   let draft,buffer
   function stagePose(img){
     buffer.clearRect(0,0,draft.width,draft.height)
-    buffer.drawImage(img,(draft.width-img.naturalWidth)/2,0)
+    if(img===darkPoster)buffer.drawImage(img,(draft.width-draft.height)/2,0,draft.height,draft.height)
+    else buffer.drawImage(img,(draft.width-img.naturalWidth)/2,0)
     const pixels=buffer.getImageData(320,595,1,170).data
     for(let i=0;i<pixels.length;i+=4){
       if(pixels[i+3]>200&&Math.max(pixels[i],pixels[i+1],pixels[i+2])>12)return true

@@ -458,9 +458,11 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   .frame-tour #exploded[data-return].inspecting .viewport{
     overflow:visible;clip-path:inset(0 0 calc(-1 * var(--model-reserve) - var(--bleed,0px)) 0)
   }
-  .frame-tour #exploded[data-return].inspecting .model:before{
-    content:"";position:absolute;inset:0 0 auto;height:20px;z-index:1;
-    pointer-events:none;background:linear-gradient(#000,transparent)
+  .frame-tour #exploded[data-return].inspecting .model:before,
+  .frame-tour #exploded[data-overview].magnified .model:before{
+    /* Cover the clip boundary even when it falls between physical pixels. */
+    content:"";position:absolute;inset:-2px 0 auto;height:22px;z-index:1;
+    pointer-events:none;background:linear-gradient(#000 4px,transparent)
   }
 }
 @media(max-height:567px){
@@ -532,20 +534,23 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 @media(prefers-reduced-motion:no-preference){
   .frame-tour.frame-six #versions img{transition:filter .24s var(--ease)}
   .frame-tour.frame-six #versions span::after{transition:background-color .24s,box-shadow .24s}
-  .frame-tour #versions .entered{animation:edition-in .85s var(--ease) backwards}
+  /* Only vertical entry of the entire rail starts a reveal. A sideways
+     swipe can move any card fully offscreen without resetting its opacity. */
+  .frame-tour #versions.entered{animation:none}
+  .frame-tour #versions.entered a{animation:edition-in .85s var(--ease) backwards}
   @keyframes edition-in{from{opacity:0;transform:translateY(12px);clip-path:inset(0 0 7%)}to{clip-path:inset(-6px)}}
   /* The rounded frame stays fixed. Only the photograph settles inside it. */
-  .frame-tour.frame-six #versions a.entered{animation:none}
-  .frame-tour.frame-six #versions .entered>picture{
+  .frame-tour.frame-six #versions.entered a{animation:none}
+  .frame-tour.frame-six #versions.entered a>picture{
     animation:edition-fade .56s ease-out var(--edition-delay,0s) backwards
   }
-  .frame-tour.frame-six #versions .entered picture img{
+  .frame-tour.frame-six #versions.entered a picture img{
     animation:edition-photo .84s var(--ease) var(--edition-delay,0s) backwards
   }
-  .frame-tour.frame-six #versions .entered>span{
+  .frame-tour.frame-six #versions.entered a>span{
     animation:edition-fade .42s ease-out calc(var(--edition-delay,0s) + .1s) backwards
   }
-  .frame-tour.frame-six #versions a.entered:focus-visible :is(picture,img,span){
+  .frame-tour.frame-six #versions.entered a:focus-visible :is(picture,img,span){
     animation-duration:0s;animation-delay:0s
   }
   @keyframes edition-fade{from{opacity:0}to{opacity:1}}
@@ -846,7 +851,6 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-overview]{
   html .frame-ten.frame-tour #exploded.assembly[data-overview].guided.inspecting .bench{
     overflow-x:clip
   }
-  #exploded[data-overview]:not(.inspecting) .model::before{content:none}
   /* Keep the lower edge open through the whole return to overview.
      Switching to overflow:clip while the image is still shrinking can
      leave a row of zoomed pixels above the dock on Safari. */
