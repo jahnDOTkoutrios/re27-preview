@@ -298,6 +298,8 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   width:100%;overflow:clip;touch-action:pan-y pinch-zoom
 }
 .frame-tour #exploded[data-return] .viewport:has(.render.wired.seated){overflow:visible}
+/* The final lit pose belongs to page scrolling. Restore dragging on reversal. */
+.frame-six #exploded[data-overview] .render.seated{cursor:default;pointer-events:none}
 /* Keep the original vignette in Full Frame III only. */
 .frame-tour #exploded:not([data-return]) .viewport{
   --veil:linear-gradient(transparent var(--margin,0%),#000 var(--fade,1%) calc(100% - var(--fade,1%)),transparent calc(100% - var(--margin,0%)));
