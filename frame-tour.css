@@ -757,7 +757,8 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 @property --elapsed{syntax:'<percentage>';inherits:false;initial-value:0%}
 .drawing-gallery.playing [aria-pressed=true] i{background:linear-gradient(to right,#fff var(--elapsed),#fff5 var(--elapsed))}
 @media(hover:hover){
-  .drawing-pager [data-step]:hover{background:#ffffff14}
+  .drawing-pager [data-step] i{opacity:.74}
+  .drawing-pager [data-step]:hover,.drawing-pager [data-step]:hover i{opacity:1}
   .drawing-pager [data-slide]:not([aria-pressed=true]):hover i{background:#fff}
 }
 @media(max-width:700px){
@@ -778,6 +779,11 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
     animation:unveil .18s ease-out both
   }
   .drawing-pager button,.drawing-pager button i{transition:width .48s var(--ease),background-color .22s}
+  .drawing-pager [data-step] i{transition:translate .26s var(--ease),opacity .18s}
+  @media(hover:hover){
+    .drawing-pager [data-step="1"]:hover i{translate:1px}
+    .drawing-pager [data-step="-1"]:hover i{translate:-1px}
+  }
   .drawing-gallery[open] .drawing-pager{animation:reel-arrival .5s .09s var(--ease) backwards}
 }
 @media(prefers-reduced-motion:reduce){

@@ -79,6 +79,25 @@
     paused=true
     select(part+delta,delta)
   }
+  // Start under the fading backdrop so the finished sheet never flashes
+  // before the reveal. Keep scroll entrances and keyboard focus intact.
+  const sheet=document.querySelector('.frame-six #specifications')
+  let fromSheet=false
+  function revealSheet(delay){
+    const fade=(element,lag)=>element.animate([{opacity:0},{opacity:1}],
+      {delay:delay+lag,duration:360,easing:'ease-out',fill:'backwards'})
+    fade(sheet.querySelector('.sheet-title'),0)
+    sheet.querySelectorAll('.spec-figures [data-inspect]').forEach(button=>{
+      const lag=35*Math.abs(Number(button.dataset.inspect)-part)
+      fade(button,lag)
+      // All paths have unit length. Inherit the dash from the SVG so each
+      // component only needs one animation, even for the porous heatsink.
+      button.querySelector('.tracing.draw')?.animate(
+        {strokeDasharray:['1 1','1 1'],strokeDashoffset:[1,0]},
+        {delay:delay+lag,duration:510,easing:'cubic-bezier(.2,.64,.25,1)',fill:'backwards'})
+    })
+    sheet.querySelectorAll('.register > div,.sheet-notes > div').forEach((column,i)=>fade(column,95+i*45))
+  }
   function dismiss(){
     if(closing)return
     closing=true
@@ -98,26 +117,28 @@
     const opacity=getComputedStyle(dialog).opacity
     dialog.style.setProperty('--erase-delay',delay+'ms')
     dialog.classList.add('leaving')
+    if(fromSheet&&Number(opacity)>.95)revealSheet(delay+65)
     const fade=dialog.animate([{opacity},{opacity:0}],{delay,duration:220,easing:'ease-in-out',fill:'both'})
     fade.onfinish=()=>{
       dialog.close()
       fade.cancel()
     }
   }
-  function open(index){
+  function open(index,source){
+    fromSheet=sheet?.contains(source)
     paused=closing=false
     dialog.showModal()
     select(index)
     notify(true)
   }
   for(const button of document.querySelectorAll('.spec-figures [data-inspect]')){
-    button.onclick=()=>open(Number(button.dataset.inspect))
+    button.onclick=()=>open(Number(button.dataset.inspect),button)
   }
   // Read the visible caption at activation, even if the drawing advanced
   // while the pointer was resting on the study.
   for(const button of document.querySelectorAll('.open-plate')){
     const labels=[...button.closest('.study').querySelectorAll('.plate-key>div')]
-    button.onclick=()=>open(labels.findIndex(el=>el.getAttribute('aria-hidden')==='false'))
+    button.onclick=()=>open(labels.findIndex(el=>el.getAttribute('aria-hidden')==='false'),button)
   }
   for(const button of dialog.querySelectorAll('[data-step]'))button.onclick=()=>step(Number(button.dataset.step))
   tabs.forEach((tab,i)=>tab.onclick=()=>{
