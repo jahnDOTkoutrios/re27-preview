@@ -829,19 +829,33 @@
     // A touch belongs to the tour only if it began on the pinned lamp or
     // its keys. Native pans are handled by land() above.
     function start(e){
+      if(e.touches.length!==1||e.defaultPrevented)return reset()
+      const key=snapLit&&e.currentTarget===index&&!index.inert&&e.target?.closest?.('[data-focus]')
+      const coasting=key&&held&&performance.now()-held.at<=200
+      // WebKit can move the page between the last paint and touchdown.
+      if(coasting&&!keyJump&&paintedY!==scrollY)land(measure())
       reset()
-      if(e.touches.length!==1||e.defaultPrevented)return
       const here=position()
       if(!here)return
       const {clientX:x,clientY:y,identifier:id}=e.touches[0]
       swipe={...here,x,y,id,assembling,stepped:false}
+      // Keep a late scroll offset from becoming a new swipe under a pressed
+      // key. Still let drag() step and tap() select only on a short release.
+      // At rest on A, leave the native pan back to the introduction open.
+      if(key&&(coasting||here.part>0)){
+        if(e.cancelable)e.preventDefault()
+        e.stopPropagation()
+        swipe.onKey=true
+        hold(keyJump?.part,{down:true})
+      }
     }
     function drag(e){
       if(!swipe)return
       const point=e.touches[0]
       if(e.touches.length!==1||point.identifier!==swipe.id||e.defaultPrevented)return reset()
-      if(!e.cancelable){swipe=null;return}
-      if(swipe.stepped)return e.preventDefault()
+      // A captured key press bypasses the document's native pan tracker.
+      if(!e.cancelable&&!swipe.onKey){swipe=null;return}
+      if(swipe.stepped)return e.cancelable&&e.preventDefault()
       const dy=swipe.y-point.clientY
       const dx=Math.abs(point.clientX-swipe.x)
       // Initial contact can report zero motion or a few sideways pixels.
@@ -850,7 +864,7 @@
       const next=destination(swipe.part,Math.sign(dy),swipe.assembling)
       // Let Safari pan out of the first and last stops with full inertia.
       if(next<0||next>(snapLit?cards.length:cards.length-1))return reset()
-      e.preventDefault()
+      if(e.cancelable)e.preventDefault()
       if(Math.abs(dy)<28)return
       hold(next,{down:true})
       swipe.stepped=true
@@ -860,7 +874,7 @@
       el.addEventListener('wheel',wheel,{passive:false})
     }
     for(const el of [root,index]){
-      el.addEventListener('touchstart',start,{passive:true})
+      el.addEventListener('touchstart',start,{passive:el!==index||!snapLit})
       el.addEventListener('touchmove',drag,{passive:false})
       el.addEventListener('touchend',()=>{swipe=null},{passive:true})
       el.addEventListener('touchcancel',lift,{passive:true})
