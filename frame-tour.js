@@ -475,7 +475,7 @@
       // Accelerate to contact, keeping a little motion as the camera settles.
       // The light and copy keep their original timing in both directions.
       const t=clamp(closingSvh/105)
-      const joined=snapLit?t*(.2+.8*t):t
+      const joined=snapLit?t*(.15+.6*t+.25*t*t):t
       scrub(end*(1-joined),true,smooth((closingSvh-107)/30))
     }else{
       scrub(end*spread*(1.55-.55*spread))
