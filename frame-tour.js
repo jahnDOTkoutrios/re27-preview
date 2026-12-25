@@ -33,7 +33,9 @@
     readout.setAttribute('aria-hidden','true')
     readout.classList.add('part-readout')
     copy.classList.add('single-caption')
-    copy.append(readout)
+    // Keep the fixed caption outside the sticky pin and the zoom clip.
+    // WebKit can discard the pin's tiles on a large upward scrollTo.
+    root.append(readout)
   }
   const followsClaim=snapLit&&root.previousElementSibling?.classList.contains('campaign-claim')
   const partTravel=18+cards.length*(snapParts?60:42)
@@ -281,9 +283,15 @@
       return
     }
     if(!entering)return
-    const entry=phone.matches?.72:.88
-    const progress=(entry-(top-lift)/innerHeight)/(phone.matches?.58:.76)
     const skipIntro=!guided||top<=0||photo.hidden
+    // Flower can reach the entrance before its lazy image has loaded.
+    // Don't spend the stagger on display:none bands. The load handler
+    // queues the next read once the separated image is ready to paint.
+    if(!skipIntro&&!model.classList.contains('depth'))return
+    // Time each lower piece from its actual distance below the lens.
+    // A fixed fraction of the screen finishes too early on tall renders.
+    const entry=(phone.matches?.72:.88)*innerHeight
+    const progress=(entry-top+lift)/height
     const now=performance.now()
     while(revealed<planes.length&&(skipIntro||progress>=seams[revealed]/8192)){
       const {layer}=planes[revealed++]
@@ -331,7 +339,10 @@
     }
     model.classList.add('depth')
   }
-  if(relight)photo.addEventListener('load',()=>depth(Math.min(maxZoom,pose.z)))
+  if(relight)photo.addEventListener('load',()=>{
+    depth(Math.min(maxZoom,pose.z))
+    if(entering)queue()
+  })
   function paint(){
     // Size the graphic itself to preserve the SVG's one-pixel non-scaling lines.
     const z=Math.min(maxZoom,pose.z)

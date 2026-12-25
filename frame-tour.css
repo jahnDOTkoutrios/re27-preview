@@ -440,10 +440,8 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 .frame-tour #exploded[data-return] .tour-index,
 .frame-tour .dock .tour-index{display:none}
 @media(prefers-reduced-motion:no-preference){
-  /* Let the two pills settle together at full width. An early jump to
-     Inside or keyboard focus should make them immediately usable. */
-  .frame-six .dock{animation:dock-arrive .52s .22s cubic-bezier(.2,.72,.16,1) backwards}
-  @keyframes dock-arrive{from{opacity:0;transform:translateY(14px)}}
+  /* Finish the shared unfold immediately if someone reaches the keys
+     or focuses the menu before its mask has opened. */
   .frame-six .dock:is(.show-parts,:focus-within){animation-delay:0s;animation-duration:0s}
 }
 /* Only intermediate stops own both vertical directions. Keep the document
@@ -460,14 +458,17 @@ html:has(#exploded.part-steps){scrollbar-color:transparent transparent}
   clip-path:inset(50%);pointer-events:none
 }
 @media(max-width:860px){
+  .frame-tour #exploded[data-return]{
+    --tour-top:max(12px,env(safe-area-inset-top));--tour-head:32px;--tour-gap:14px
+  }
   html .frame-ten.frame-tour #exploded.assembly[data-return] .bench{
     display:grid;grid-template:"head" auto "copy" auto "model" minmax(0,1fr) / minmax(0,1fr);
-    align-items:stretch;gap:14px 0;
+    align-items:stretch;gap:var(--tour-gap) 0;
     --model-reserve:calc(var(--bottom) + var(--key,46px) + 12px);
-    padding:max(12px,env(safe-area-inset-top)) 0 var(--model-reserve)
+    padding:var(--tour-top) 0 var(--model-reserve)
   }
   .frame-tour #exploded[data-return] .model-head{
-    position:relative;inset:auto;height:auto;min-height:32px;grid-area:head;
+    position:relative;inset:auto;height:auto;min-height:var(--tour-head);grid-area:head;
     margin-inline:var(--pad)
   }
   /* Centre the exit on Inside without changing the header or camera height. */
@@ -957,9 +958,13 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-start-open]{
 @media(max-width:860px){
   /* The caption stays opaque across all six stops. Only fade it when
      leaving the parts. Keep the underlying grid height constant. */
-  .frame-six #exploded.guided :is(.model-head,.tour-copy){transform:translateZ(0)}
+  .frame-six #exploded.guided .model-head{transform:translateZ(0)}
   #exploded.guided .single-caption .tour-card:not(.part-readout){opacity:0;transition:none}
-  #exploded.guided .tour-card.part-readout{display:grid;opacity:0;transition:opacity .16s ease-in}
+  #exploded.guided .tour-card.part-readout{
+    display:grid;position:fixed;z-index:3;pointer-events:none;transform:translateZ(0);
+    inset:calc(var(--tour-top) + var(--tour-head) + var(--tour-gap)) var(--pad) auto;
+    opacity:0;transition:opacity .16s ease-in
+  }
   #exploded.guided.has-caption .tour-card.part-readout{opacity:1;transition:none}
   /* A clip-path alone still contributes the zoomed width to the page.
      Keep the vertical bleed beneath the dock without a horizontal gutter. */

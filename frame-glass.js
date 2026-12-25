@@ -5,6 +5,7 @@
   const joined=controls.some(el=>el.dataset?.glass==='pair')
   const graphite=document.body.classList.contains('frame-seven')
   const dock=document.querySelector('.frame-six .dock')
+  const entrance=dock?.getAnimations?.().find(a=>a.animationName==='unfold')
   const loupe=controls.find(el=>el.dataset?.glass==='loupe')
   const reels=[...document.querySelectorAll('main .reel')]
   if(!controls.length||!reels.length||!window.createGlassOptics?.prepare)return
@@ -182,8 +183,8 @@
     const density=Math.min(devicePixelRatio,2)
     let width=0,height=0
     for(const item of items){
-      item.w=Math.ceil(item.r.width*density)
-      item.h=Math.ceil(item.r.height*density)
+      item.w=Math.ceil(item.width*density)
+      item.h=Math.ceil(item.height*density)
       item.y=height
       width=Math.max(width,item.w)
       height+=item.h
@@ -245,21 +246,31 @@
     if(opaque.matches||document.hidden||(panel&&panel.dataset?.rail!=='wave'))return idle()
     const sources=films()
     if(!sources.length)return idle()
+    const opening=entrance?.playState==='running'
     const items=[]
     for(const el of controls){
       const r=el.getBoundingClientRect()
       if(!visible(r))continue
       const amount=Math.min(1,Math.max(...sources.map(({clip})=>overlap(r,clip)))/(r.width*r.height))
       if(amount<.001)continue
-      if(el.checkVisibility?.({opacityProperty:true})===false)continue
+      // Paint the two lenses during the invisible delay. Waiting for the
+      // first visible video frame can leave CSS glass up until animationend.
+      const unfolding=opening&&dock.contains(el)
+      if(el.checkVisibility?.({opacityProperty:!unfolding})===false)continue
       const style=getComputedStyle(el)
       if(style.visibility!=='visible'||Number(style.opacity)===0||el.closest('[inert]'))continue
       const corner=style.borderTopLeftRadius
       const radius=corner.endsWith('%')?Math.min(r.width,r.height)*parseFloat(corner)/100:
         parseFloat(corner)*r.width/(el.offsetWidth||r.width)
-      items.push({el,r,radius,amount})
+      // Sample the moving rectangle but keep the canvas at its final
+      // resolution so the rim and grain don't resize as the dock scales.
+      const width=unfolding?parseFloat(style.width):r.width
+      const height=unfolding?parseFloat(style.height):r.height
+      items.push({el,r,radius,amount,width,height})
     }
     if(!items.length)return idle()
+    // A paused film or poster won't deliver video frames during the lift.
+    if(opening&&entrance.currentTime>=entrance.effect.getTiming().delay)wake()
     for(const [el,face] of faces)if(!face.canvas.hidden&&!items.some(item=>item.el===el))hide(el,face)
     const area={
       left:Math.floor(Math.min(...items.map(({r})=>r.left)))-32,
@@ -321,7 +332,7 @@
   if(loupe)cuts.observe(loupe,{attributeFilter:['style']})
   for(const event of ['resize','scroll','pageshow'])on(window,event,wake,true)
   for(const event of ['load','playing','pause','seeked','reviewchange','ended','error'])on(document,event,invalidate,true)
-  for(const event of ['animationend','transitionend'])on(document,event,e=>{
+  for(const event of ['animationstart','animationend','transitionend'])on(document,event,e=>{
     if(e.target.matches?.('.dock,[data-glass]'))wake()
   })
   on(document,'visibilitychange',()=>document.hidden?idle():invalidate())
