@@ -22,6 +22,7 @@
   const snapParts=startOpen&&study!=='open'
   const snapLit=snapParts&&study!=='snap'
   const skip=snapLit&&find('.skip-parts')
+  const header=snapLit&&find('.model-head')
   const phone=matchMedia('(max-width:860px)')
   // Keep the original descriptions for aria-controls, live announcements
   // and the tallest grid row. On phones, paint into one stable set of
@@ -117,8 +118,12 @@
     const label=document.createElement('div')
     label.className='tour-label'
     label.setAttribute('aria-hidden','true')
+    // Fade the type at the edges of its own window, leaving the glass intact.
+    const track=document.createElement('div')
+    track.className='tour-names'
     const names=stops.map(key=>key.querySelector('span+span'))
-    label.append(...names)
+    track.append(...names)
+    label.append(track)
     index.append(label)
     const mobile=snapParts&&matchMedia('(max-width:860px), (pointer:coarse)')
     let shown=-1,hovered=-1,leave
@@ -132,8 +137,10 @@
     }
     function show(next){
       if(next===shown)return
-      names[shown]?.classList.toggle('current',false)
-      names[next]?.classList.toggle('current',true)
+      names.forEach((name,i)=>{
+        name.classList.toggle('departing',i===shown)
+        name.classList.toggle('current',i===next)
+      })
       if(next>=0)label.classList.toggle('glide',shown>=0)
       label.classList.toggle('visible',next>=0)
       shown=next
@@ -1018,6 +1025,12 @@
     // must not switch the whole tour between guided and unguided layouts.
     guided=!reduce.matches&&!save&&bench.offsetHeight>=590
     root.classList.toggle('guided',guided)
+    // Keep the original title and tap target beside the fixed caption,
+    // outside the sticky camera clip. Toolbar resizes must not reattach them.
+    if(header){
+      const parent=guided&&phone.matches?root:bench
+      if(header.parentElement!==parent)parent.prepend(header)
+    }
     if(!guided){
       if(moving){
         cancelAnimationFrame(moving)

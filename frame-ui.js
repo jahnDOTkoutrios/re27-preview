@@ -171,10 +171,12 @@
     track.style.setProperty('--name-width',current.offsetWidth+'px')
     if(index===previous)return
     for(const el of names){
-      for(const motion of el.getAnimations())motion.cancel()
+      // VI shares the component label roll, including interrupted reversals.
+      if(frameSix)el.classList.toggle('departing',el===old)
+      else for(const motion of el.getAnimations())motion.cancel()
       el.classList.toggle('current',el===current)
     }
-    if(!old||reduce.matches)return
+    if(frameSix||!old||reduce.matches)return
     const dir=index>previous?1:-1
     const ease='cubic-bezier(.2,.78,.17,1)'
     old.animate([{opacity:1,translate:'0 0'},{opacity:0,translate:'0 '+(-dir*85)+'%'}],

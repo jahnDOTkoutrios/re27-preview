@@ -462,7 +462,7 @@ html:has(#exploded.part-steps){scrollbar-color:transparent transparent}
     --tour-top:max(12px,env(safe-area-inset-top));--tour-head:32px;--tour-gap:14px
   }
   html .frame-ten.frame-tour #exploded.assembly[data-return] .bench{
-    display:grid;grid-template:"head" auto "copy" auto "model" minmax(0,1fr) / minmax(0,1fr);
+    display:grid;grid-template:"head" minmax(var(--tour-head),auto) "copy" auto "model" minmax(0,1fr) / minmax(0,1fr);
     align-items:stretch;gap:var(--tour-gap) 0;
     --model-reserve:calc(var(--bottom) + var(--key,46px) + 12px);
     padding:var(--tour-top) 0 var(--model-reserve)
@@ -958,7 +958,13 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-start-open]{
 @media(max-width:860px){
   /* The caption stays opaque across all six stops. Only fade it when
      leaving the parts. Keep the underlying grid height constant. */
-  .frame-six #exploded.guided .model-head{transform:translateZ(0)}
+  /* Keep the header row reserved in the camera grid. The same button
+     stays fixed across reverse jumps and only it intercepts touches. */
+  .frame-six #exploded.guided > .model-head{
+    position:fixed;inset:var(--tour-top) 0 auto;z-index:3;
+    transform:translateZ(0);pointer-events:none
+  }
+  .frame-six #exploded.guided > .model-head .skip-parts:enabled{pointer-events:auto}
   #exploded.guided .single-caption .tour-card:not(.part-readout){opacity:0;transition:none}
   #exploded.guided .tour-card.part-readout{
     display:grid;position:fixed;z-index:3;pointer-events:none;transform:translateZ(0);

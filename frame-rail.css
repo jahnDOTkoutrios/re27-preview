@@ -97,6 +97,25 @@ html{scrollbar-gutter:stable}
   transition:background-color .23s,scale .3s var(--ease)
 }
 .frame-tour .dock .chapter-label:active{scale:.96}
+/* Give both rolls room to dissolve beyond the cap height and baseline.
+   Keep the original 1.36em line centred and fully opaque at rest. */
+.frame-six :is(.section-name,.tour-names){
+  --roll-mask:linear-gradient(transparent,#000 .44em,#000 calc(100% - .44em),transparent);
+  height:1.84em;line-height:1.36;
+  -webkit-mask-image:var(--roll-mask);mask-image:var(--roll-mask)
+}
+.frame-six :is(.section-name,.tour-names) span{top:.24em}
+@media(prefers-reduced-motion:no-preference){
+  /* Earlier names wait above, later ones below. Only the two visible
+     names travel, so a fast A to C to B never catches B mid-flight. */
+  .frame-six :is(.section-name,.tour-names) span{transform:translateY(-85%)}
+  .frame-six :is(.section-name,.tour-names) .current~span{transform:translateY(85%)}
+  .frame-six :is(.section-name,.tour-names) span.current{transform:translateY(0)}
+  .frame-six :is(.section-name,.tour-names):has(> .departing) > :is(.current,.departing){
+    --roll:.36s cubic-bezier(.2,.78,.17,1);
+    transition:transform var(--roll),opacity var(--roll)
+  }
+}
 /* VI keeps two independent targets on one lens. Only the lens retracts
    to the close key, leaving the surrounding layout in place. */
 .frame-tour nav.dock .nav-pair{isolation:isolate;padding:0}
@@ -369,8 +388,9 @@ html:has(>body.frame-six>#menu[data-rail=wave][open]){overflow:visible}
     -webkit-backdrop-filter:var(--diffusion);backdrop-filter:var(--diffusion);
     overflow:hidden;opacity:0
   }
-  .frame-six .tour-label span{
-    position:absolute;top:0;left:50%;translate:-50% 0;padding:9px 14px;
+  .frame-six .tour-names{position:absolute;inset:0;margin-block:auto;overflow:hidden}
+  .frame-six .tour-names span{
+    position:absolute;left:50%;translate:-50% 0;padding-inline:14px;
     width:max-content;white-space:nowrap;opacity:0
   }
   .frame-six .tour-label.visible,.frame-six .tour-label span.current{opacity:1}
@@ -379,8 +399,6 @@ html:has(>body.frame-six>#menu[data-rail=wave][open]){overflow:visible}
     .frame-six .tour-label.glide{
       transition:transform .35s var(--rail-ease),width .32s var(--rail-ease),opacity .16s ease-out
     }
-    .frame-six .tour-label span{transition:opacity .1s ease-out}
-    .frame-six .tour-label span.current{transition:opacity .16s ease-out .075s}
   }
   .frame-tour .dock .tour-index button span+span{
     position:absolute;bottom:calc(100% + 12px);left:50%;translate:-50% 5px;
