@@ -73,7 +73,11 @@
     menu.style.setProperty('--anchor',(menuRight?key.right-key.height:key.left)+'px')
     if(middleClose&&menu.open)menu.style.setProperty('--leading',middleClose.offsetLeft+'px')
   }
-  const nativePicker=sections&&typeof sections.hidePopover==='function'
+  const frameSix=split&&document.body.classList.contains('frame-six')
+  // Keep the phone picker alongside the dock. Moving it to the browser's
+  // top layer can clip the film behind Safari's floating toolbar.
+  const inlinePicker=frameSix&&(mobileSheet.matches||globalThis.CSS?.supports('-webkit-touch-callout','none'))
+  const nativePicker=sections&&!inlinePicker&&typeof sections.hidePopover==='function'
   let pickerExit
   function dismissSections(){
     if(sections.inert)return
@@ -107,7 +111,12 @@
     // Keep the top layer until the exit finishes, including in browsers
     // that can't transition overlay. A second tap reverses the transition.
     if(nativePicker)sections.popover='manual'
-    else sections.hidden=true
+    else{
+      sections.hidden=true
+      sections.removeAttribute('popover')
+      chapter.removeAttribute('popovertarget')
+      chapter.setAttribute('aria-controls','sections')
+    }
     sections.inert=true
     chapter.setAttribute('aria-expanded','false')
     // The title can finish changing width after either control was pressed.
@@ -196,7 +205,6 @@
   }
   let pending=false, current=null, last=-1, source=null, origin='', closing=null
   history.scrollRestoration='auto'
-  const frameSix=split&&document.body.classList.contains('frame-six')
   // Pin the mobile dialog to the current document position before focus
   // moves. Only page scroll/resize updates this, never a scroll in the card.
   function anchorSheet(){
@@ -642,8 +650,19 @@
     if(el===studio&&compactMenu.matches&&!reduce.matches&&document.body.classList.contains('frame-six')&&
       trigger===dock.querySelector('.menu-key'))el.classList.add('from-dock')
     anchorSheet()
+    // The sheet extends under the toolbar. Focus its visible handle during
+    // showModal so Safari never needs to pan to reveal the bottom edge.
+    const handle=frameSix&&el!==menu&&mobileSheet.matches&&el.querySelector('.dismiss')
+    if(handle){
+      el.autofocus=false
+      handle.autofocus=true
+    }
     el.showModal()
-    // Autofocus can pan the document to expose the extended bottom edge.
+    if(handle){
+      handle.autofocus=false
+      el.autofocus=true
+    }
+    // Keep the fallback for browsers that still scroll during focus.
     sheetPosition?.restore()
     if(el===menu&&split&&menu.dataset.rail!=='index')anchorMenu()
     if(el.id==='order')fitEdition()

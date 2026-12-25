@@ -506,7 +506,9 @@ html:has(#exploded.part-steps){scrollbar-color:transparent transparent}
   /* Keep the stable stage height for the scroll math, but paint the
      neighbouring part all the way down when Safari collapses its bars. */
   html .frame-ten.frame-tour #exploded.assembly[data-return].guided.inspecting .bench{
-    --bleed:max(0px,100lvh - 100svh);
+    /* Safari's floating toolbar can cover more than the viewport delta,
+       even when both viewport units agree. Extend both clips together. */
+    --bleed:calc(100lvh - 100svh + max(96px,env(safe-area-inset-bottom)));
     overflow:visible;clip-path:inset(0 0 calc(-1 * var(--bleed)) 0)
   }
   .frame-tour #exploded[data-return].inspecting .viewport{
@@ -987,7 +989,7 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-start-open]{
      leave a row of zoomed pixels above the dock on Safari. */
   .frame-tour #exploded[data-overview] .viewport:not(:has(.render.wired.seated)){
     overflow:clip visible;
-    clip-path:inset(0 0 calc(-1 * var(--model-reserve) - max(0px,100lvh - 100svh)) 0)
+    clip-path:inset(0 0 calc(-1 * var(--model-reserve) - var(--bleed,max(0px,100lvh - 100svh))) 0)
   }
 }
 
