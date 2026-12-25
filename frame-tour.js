@@ -17,6 +17,7 @@
   const relight=!!root.dataset?.return
   const optional=!!root.dataset?.overview
   const startOpen=!!root.dataset?.startOpen
+  const snapParts=startOpen&&new URLSearchParams(location.search).get('assembly')==='snap'
   const captionLead=18/270
   // Manual inspection owns the next dismissal gesture. The guided VI
   // tour follows the scroll instead, even after tapping a letter.
@@ -97,6 +98,7 @@
     const names=stops.map(key=>key.querySelector('span+span'))
     label.append(...names)
     index.append(label)
+    const mobile=snapParts&&matchMedia('(max-width:860px), (pointer:coarse)')
     let shown=-1,hovered=-1,leave
     function fit(){
       if(shown<0||!index.offsetWidth)return
@@ -117,11 +119,13 @@
     }
     function update(){
       clearTimeout(leave)
+      if(mobile&&mobile.matches)return show(active)
       const preview=hovered>=0?hovered:stops.findIndex(key=>key.classList.contains('previewing'))
       // Keep the pill moving across the narrow gaps between letters.
       if(preview<0&&shown>=0&&!reduce.matches)leave=setTimeout(()=>show(-1),75)
       else show(preview)
     }
+    if(mobile)mobile.addEventListener('change',update)
     const changes=new MutationObserver(update)
     stops.forEach((key,i)=>{
       // Zooming clears the model highlight even if the mouse stays on the key.
@@ -129,7 +133,7 @@
         if(e.pointerType==='mouse'){hovered=i;update()}
       })
       key.addEventListener('pointerleave',()=>{if(hovered===i){hovered=-1;update()}})
-      changes.observe(key,{attributeFilter:['class']})
+      changes.observe(key,{attributeFilter:mobile?['class','aria-current']:['class']})
     })
     const sizes=new ResizeObserver(fit)
     for(const el of [index,...names])sizes.observe(el)
@@ -420,6 +424,8 @@
     addEventListener('pagehide',finish,{signal:owner.signal})
     owner.signal.addEventListener('abort',()=>clearTimeout(tail))
   }
+  const partSlot=opening=>(opening-captionLead)/(1-captionLead)*cards.length
+  const partCenter=i=>mix(captionLead,1,(i+.5)/cards.length)
   function readOverview(here,{unit,opening,closing,closingSvh}){
     if(message)root.classList.toggle('show-message',guided&&!photo.hidden&&closingSvh>=messageStart)
     const still=!unit||photo.hidden
@@ -440,7 +446,7 @@
       return
     }
     // The caption timeline advances even when the parts start separated.
-    const slot=(opening-captionLead)/(1-captionLead)*cards.length
+    const slot=partSlot(opening)
     const part=slot<0||opening===1?-1:Math.floor(slot)
     if(startOpen){
       const view=cameras[part]||overview
@@ -466,6 +472,63 @@
       scrub(end*spread*(1.55-.55*spread))
     }
   }
+  // Let the browser handle the entire gesture and its inertia. Only settle
+  // user scrolls that finish on a component, never links or our own scrollTo.
+  function componentSnap(){
+    let origin,timer,touching=false,previous=scrollY
+    const passive={passive:true}
+    function reset(){
+      clearTimeout(timer)
+      origin=undefined
+      touching=false
+    }
+    function settle(){
+      const start=origin
+      reset()
+      if(!guided||photo.hidden||inspecting>=0||scrollY===start||
+         document.body.classList.contains('section-trip')||document.querySelector('dialog[open]'))return
+      const {top,unit,tourEnd,opening}=measure()
+      if(!unit||opening<captionLead||opening>=1)return
+      const base=scrollY+top
+      const part=Math.floor(partSlot(opening))
+      let destination=base+tourEnd*partCenter(part)
+      // A single wheel tick from rest should advance, not keep bouncing
+      // back to the same key. At either end release into the wide view.
+      const delta=scrollY-start
+      if(Math.abs(start-destination)<2&&Math.abs(delta)>=Math.min(36,bench.offsetHeight*.04)){
+        const next=part+Math.sign(delta)
+        if(next<0)destination=base+tourEnd*captionLead/2
+        else if(next>=cards.length)destination=base+tourEnd+bench.offsetHeight*.12
+        else destination=base+tourEnd*partCenter(next)
+      }
+      if(Math.abs(destination-scrollY)>1)scrollTo({top:destination,behavior:'smooth'})
+    }
+    function schedule(){
+      clearTimeout(timer)
+      if(origin!==undefined&&!touching)timer=setTimeout(settle,135)
+    }
+    addEventListener('wheel',e=>{
+      if(!guided||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||
+          !e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY))return
+      // A passive wheel listener can see the post-scroll position before
+      // the corresponding scroll event. Keep the preceding sample.
+      origin??=previous
+      schedule()
+    },passive)
+    addEventListener('touchstart',e=>{
+      reset()
+      if(guided&&e.touches.length===1){origin=scrollY;touching=true}
+    },passive)
+    addEventListener('touchend',e=>{
+      if(!touching||e.defaultPrevented||e.touches.length)return reset()
+      touching=false
+      schedule()
+    },passive)
+    for(const type of ['touchcancel','pointerdown','keydown','pagehide','hashchange','popstate'])
+      addEventListener(type,reset,passive)
+    return {reset,scrolled(){previous=scrollY;schedule()}}
+  }
+  const detent=snapParts?componentSnap():null
   // Catch momentum only inside the fully lit hold. Campaign starts its
   // copy earlier, so allow a gentler approach while it is still entering.
   function lightLanding(){
@@ -652,8 +715,8 @@
         // Jump within the same tour without installing a scroll-to-dismiss
         // listener. The next swipe can carry on straight to the next part.
         if(startOpen&&!still){
-          const center=mix(captionLead,1,(i+.5)/cards.length)
-          scrollTo({top:scrollY+top+tourEnd*center,behavior:'instant'})
+          detent?.reset()
+          scrollTo({top:scrollY+top+tourEnd*partCenter(i),behavior:'instant'})
           queue()
           return
         }
@@ -720,12 +783,13 @@
   if(typeof MutationObserver!=='undefined')new MutationObserver(()=>{
     if(photo.hidden)move(overview)
   }).observe(photo,{attributes:true,attributeFilter:['hidden']})
-  addEventListener('scroll',queue,{passive:true})
+  addEventListener('scroll',()=>{queue();detent?.scrolled()},{passive:true})
   addEventListener('resize',resize)
   addEventListener('pageshow',resize)
   // Dialog focus restoration and Safari's chrome can change the visible
   // bench without a scroll event. Reconcile the dock when returning.
   if(dock)document.addEventListener('reviewchange',e=>{
+    detent?.reset()
     if(!e.detail.open)queue()
     else if(optional&&inspecting>=0){dismissal?.abort();zoomOut()}
   })

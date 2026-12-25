@@ -38,17 +38,21 @@
   // Study links use the same navigation and destinations as the main page.
   const options=split&&new URLSearchParams(location.search)
   const layout=options&&options.get('menu')
+  function keepStudy(key,value){
+    for(const link of all('#rev-drawer [aria-label="Current versions"] a')){
+      const url=new URL(link.href)
+      url.searchParams.set(key,value)
+      link.href=url.href
+    }
+  }
+  if(options&&options.get('assembly')==='snap')keepStudy('assembly','snap')
   let footerTop
   if(options&&options.get('footer')==='studio'&&q('#studio-footer')){
     const bar=q('#studio-footer').content.firstElementChild
     footerTop=bar.querySelector('.studio-home')
     q('#finale').append(bar)
     // Keep the comparison active when switching between current versions.
-    for(const link of all('#rev-drawer [aria-label="Current versions"] a')){
-      const url=new URL(link.href)
-      url.searchParams.set('footer','studio')
-      link.href=url.href
-    }
+    keepStudy('footer','studio')
     const reveal=new IntersectionObserver(entries=>{
       bar.classList.toggle('visible',entries.at(-1).intersectionRatio>=.6)
     },{root:document,threshold:.6})
