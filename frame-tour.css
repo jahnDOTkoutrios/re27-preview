@@ -251,6 +251,13 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-return]{
   .frame-tour #exploded .render.seated .illuminated,
   .frame-tour #exploded .render.seated.wired:before{transition:opacity .34s var(--ease),scale .45s var(--ease)}
 }
+/* Keep the lit exposure on its own layer when the opacity transition ends.
+   Once the closing copy appears at full power, retire the dark frame.
+   Reverse scrolling restores it immediately underneath the fading light. */
+.frame-six #exploded .render.wired.seated .illuminated{will-change:opacity}
+.frame-six #exploded.show-message .render.wired.seated .assembly-motion{
+  visibility:hidden;transition:visibility 0s .34s
+}
 .frame-tour #exploded .render.wired:before{
   /* Offset the paint box without moving the emitter. The entire halo must
      reach transparency inside the box, including above the lens. */
