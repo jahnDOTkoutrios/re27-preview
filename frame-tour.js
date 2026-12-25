@@ -501,29 +501,44 @@
       const at=i=>scrollY+top+(i<0?0:i>=cards.length?turn:tourEnd*partCenter(i))
       return {part,at}
     }
-    // One gesture can send dozens of identical wheel events. Accumulate
-    // deliberate travel, then wait for a pause or a new push after the
-    // momentum has faded. A brief recoil must not unlock the same gesture.
+    // One flick can coast into the next push without a pause. Track the
+    // decline from the peak, then look for acceleration out of that trough.
+    // Equal ticks and a long fading tail stay part of the original gesture.
     function wheel(e){
       if(!e.cancelable||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||
           !e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY))return
       const here=position()
       if(!here)return
-      const now=performance.now(),dir=Math.sign(e.deltaY)
+      const now=e.timeStamp??performance.now(),dir=Math.sign(e.deltaY)
       const delta=Math.abs(e.deltaY)*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1)
-      const renewed=burst?.step&&delta>=10&&now-burst.strongAt>=120
-      if(!burst||now-burst.at>=120||renewed)burst={step:0,dir,amount:0}
+      const renewed=burst?.step===dir&&now-burst.steppedAt>=64&&
+        burst.fading>=2&&delta>=burst.low*2+2
+      if(!burst||now-burst.at>=90||renewed){
+        burst={step:0,dir,amount:0,peak:0,low:Infinity}
+      }
       const next=here.part+dir
       if(!burst.step&&(next< -1||next>cards.length))return
       e.preventDefault()
       burst.at=now
-      if(delta>6)burst.strongAt=now
       if(dir!==burst.dir){burst.dir=dir;burst.amount=0}
-      if(dir===burst.step)return
+      if(dir===burst.step){
+        if(delta>=burst.peak){
+          burst.peak=delta
+          burst.low=Infinity
+          burst.fading=0
+        }else if(delta<=burst.peak*.4){
+          burst.low=Math.min(burst.low,delta)
+          burst.fading++
+        }
+        return
+      }
       burst.amount+=delta
-      if(burst.amount<48)return
+      if(burst.amount<36)return
       burst.step=dir
-      burst.strongAt=now
+      burst.steppedAt=now
+      burst.peak=delta
+      burst.low=Infinity
+      burst.fading=0
       scrollTo({top:here.at(next),behavior:'instant'})
     }
     // Keep touch scrolling native. Only intervene if a long drag or
