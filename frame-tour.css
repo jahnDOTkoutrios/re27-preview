@@ -454,6 +454,31 @@ html:has(#exploded.part-steps){scrollbar-color:transparent transparent}
   html:has(#exploded.part-steps)::-webkit-scrollbar{display:none}
 }
 .frame-six #exploded .skip-parts{display:none}
+.frame-six #exploded.guided .skip-parts{
+  display:grid;place-items:center;position:relative;
+  width:44px;height:44px;padding:0;border:0;border-radius:50%;touch-action:none;
+  color:white;background:var(--smoke);box-shadow:var(--lip);
+  -webkit-backdrop-filter:var(--diffusion);backdrop-filter:var(--diffusion);
+  transition:background-color .26s,opacity .24s ease,scale .34s var(--rail-ease),visibility 0s
+}
+.frame-six #exploded.guided .skip-parts:before{
+  content:"";position:absolute;inset:-6px
+}
+.frame-six #exploded.guided .skip-parts:disabled{
+  opacity:0;scale:.86;visibility:hidden;pointer-events:none;
+  transition:opacity .15s ease,scale .18s ease,visibility 0s .18s
+}
+.frame-six #exploded.guided .skip-parts:active{scale:.93}
+.frame-six #exploded.guided .skip-parts:enabled{pointer-events:auto}
+@media(min-width:861px){
+  /* Align the exit with the fullscreen drawing controls. */
+  .frame-six #exploded.guided .model-head{
+    inset:max(16px,env(safe-area-inset-top)) var(--edge-in) auto auto;pointer-events:none
+  }
+}
+@media(min-width:861px) and (hover:hover){
+  .frame-six #exploded.guided .skip-parts:enabled:hover{opacity:1;background-color:#ffffff26}
+}
 .frame-tour #exploded[data-return] .tour-skip:not(:focus-visible){
   clip-path:inset(50%);pointer-events:none
 }
@@ -472,21 +497,7 @@ html:has(#exploded.part-steps){scrollbar-color:transparent transparent}
     margin-inline:var(--pad)
   }
   /* Centre the exit on Inside without changing the header or camera height. */
-  .frame-six #exploded.guided .skip-parts{
-    display:grid;place-items:center;position:absolute;right:0;top:50%;translate:0 -50%;
-    width:44px;height:44px;padding:0;border:0;border-radius:50%;touch-action:none;
-    color:white;background:var(--smoke);box-shadow:var(--lip);
-    -webkit-backdrop-filter:var(--diffusion);backdrop-filter:var(--diffusion);
-    transition:opacity .24s ease,scale .34s var(--rail-ease),visibility 0s
-  }
-  .frame-six #exploded.guided .skip-parts:before{
-    content:"";position:absolute;inset:-6px
-  }
-  .frame-six #exploded.guided .skip-parts:disabled{
-    opacity:0;scale:.86;visibility:hidden;pointer-events:none;
-    transition:opacity .15s ease,scale .18s ease,visibility 0s .18s
-  }
-  .frame-six #exploded.guided .skip-parts:active{scale:.93}
+  .frame-six #exploded.guided .skip-parts{position:absolute;right:0;top:50%;translate:0 -50%}
   .frame-six #exploded.guided .model-head h3{opacity:0;transition:opacity .26s ease}
   .frame-six #exploded.guided.assembly-pinned .model-head h3{opacity:1}
   .frame-tour #exploded[data-return] .tour-copy{
@@ -964,7 +975,6 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-start-open]{
     position:fixed;inset:var(--tour-top) 0 auto;z-index:3;
     transform:translateZ(0);pointer-events:none
   }
-  .frame-six #exploded.guided > .model-head .skip-parts:enabled{pointer-events:auto}
   #exploded.guided .single-caption .tour-card:not(.part-readout){opacity:0;transition:none}
   #exploded.guided .tour-card.part-readout{
     display:grid;position:fixed;z-index:3;pointer-events:none;transform:translateZ(0);

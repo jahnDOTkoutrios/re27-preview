@@ -1003,7 +1003,7 @@
         root.classList.toggle('part-steps',pinned||assembling)
         // Keep a native direction open at A and once the bulb is lit.
         root.classList.toggle('inner-step',assembling||pinned&&partSlot(stage.opening)>=1)
-        const hide=!phone.matches||!pinned||view.opening===1
+        const hide=!pinned||view.opening===1
         if(skip&&skip.disabled!==hide)skip.disabled=hide
       }
       readOverview(here,view,wide)
