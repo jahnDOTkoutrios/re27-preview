@@ -1000,39 +1000,30 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-start-open]{
 
 /* VI mobile captions sit above the letters. The archived top layout
    retains the original camera framing and header. */
-.part-bleed{display:none}
 @media(max-width:860px){
-  /* The original sticky layer covers the document copy during a snap. */
+  /* One camera paints both the visible stage and the areas under Safari's
+     bars. Keep native sticky positioning when scroll timelines are absent. */
   html .frame-ten.frame-tour.bottom-caption #exploded.assembly[data-overview].guided.inspecting .bench{
-    background:#000;overflow:clip;clip-path:none
+    overflow:clip visible;clip-path:inset(-160px 0)
   }
-  .bottom-caption #exploded.guided.part-steps .part-bleed:not([hidden]){
-    display:block;position:absolute;pointer-events:none;z-index:1;
-    left:0;right:0;top:calc(var(--bleed-y,0px) - 160px);height:calc(100svh + 320px);
-    overflow:clip
-  }
-  /* Match the section's movement on the scroll timeline. The top of
-     the section crosses the screen origin at 0%, its bottom at 100%. */
-  @supports (view-timeline-name:--parts) and (animation-range:exit-crossing){
+  @supports (view-timeline-name:--parts) and (animation-range:exit-crossing 0% exit-crossing 100svh){
     .bottom-caption #exploded.guided{
       view-timeline-name:--parts;
       view-timeline-inset:0
     }
-    .bottom-caption #exploded.guided .part-bleed{
+    /* Counter the document scroll exactly until the final hold ends.
+       The remaining viewport of the section then scrolls out normally. */
+    .bottom-caption #exploded.guided .assembly-pin{
+      position:absolute;top:40svh;bottom:auto;
       animation:follow-parts linear both;
       animation-timeline:--parts;
-      animation-range:exit-crossing 0% exit-crossing 100%
+      animation-range:exit-crossing 0% exit-crossing var(--assembly-travel)
     }
     @keyframes follow-parts{
       from{transform:translate3d(0,0,0)}
-      to{transform:translate3d(0,calc(100svh + var(--assembly-travel)),0)}
+      to{transform:translate3d(0,var(--assembly-travel),0)}
     }
   }
-  .part-bleed>div{
-    position:absolute;left:50%;top:calc(160px + var(--bleed-center));
-    width:var(--bleed-size);height:var(--bleed-size);translate:-50% -50%
-  }
-  .frame-tour .part-bleed .depth-band{display:block}
   .frame-six.bottom-caption #exploded[data-overview].inspecting .bench .model .viewport{
     overflow:clip visible;
     clip-path:none

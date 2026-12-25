@@ -28,8 +28,6 @@
   // and the tallest grid row. On phones, paint into one stable set of
   // text nodes instead of swapping layers during a reverse swipe.
   const bottomCaption=snapLit&&document.body.classList.contains('bottom-caption')
-  const extendEdges=bottomCaption&&new URLSearchParams(location.search).get('bleed')!=='off'
-  const manualEdges=extendEdges&&!CSS.supports('(view-timeline-name:--parts) and (animation-range:exit-crossing)')
   const copy=snapLit&&find('.tour-copy')
   const readout=copy&&cards[0].cloneNode(true)
   if(readout){
@@ -333,39 +331,11 @@
       depth(Math.min(maxZoom,pose.z))
     }
   }
-  // Safari clips sticky artwork at the toolbars. Extend only its pixels
-  // behind the opaque sticky bench. This copy cannot move the camera,
-  // receive gestures, or participate in the section's scroll geometry.
-  let bleed,strip
-  function extendBands(){
-    if(!bleed){
-      bleed=document.createElement('div')
-      bleed.className='part-bleed'
-      bleed.setAttribute('aria-hidden','true')
-      strip=document.createElement('div')
-      bleed.append(strip)
-      root.append(bleed)
-      for(const plane of planes){
-        plane.edge=plane.layer.cloneNode(false)
-        plane.edge.className='depth-band'
-        strip.append(plane.edge)
-      }
-    }
-    for(const {layer,edge} of planes){
-      edge.style.backgroundImage=layer.style.backgroundImage
-      edge.style.backgroundSize=layer.style.backgroundSize
-      edge.style.transform=layer.style.transform
-      edge.style.opacity=layer.style.opacity
-    }
-    strip.style.transform=model.style.transform
-    bleed.hidden=false
-  }
   function depth(z){
     const src=photo.currentSrc
     const detail=src&&/detail-(4096|8192)\.webp/.test(src)
     const enabled=!save&&!reduce.matches&&+slider.value===end&&!photo.hidden&&
       (detail&&(entering||z>1.005)||entering&&src&&/\/032\.webp/.test(src))
-    if(bleed&&(!enabled||!guided||!phone.matches||z<=1.005))bleed.hidden=true
     if(!enabled){
       if(exposure)model.classList.remove('depth')
       return
@@ -393,7 +363,6 @@
       layer.style.opacity=1-.32*falloff*strength
     }
     model.classList.add('depth')
-    if(extendEdges&&guided&&phone.matches&&z>1.005)extendBands()
   }
   if(relight)photo.addEventListener('load',()=>{
     depth(Math.min(maxZoom,pose.z))
@@ -1057,9 +1026,6 @@
         revealOverview(top,wide.lift||0)
         const pinned=guided&&!photo.hidden&&top<=0&&stage.opening<1
         assembling=guided&&!photo.hidden&&stage.opening===1&&view.closingSvh<messageStart
-        if(manualEdges&&phone.matches&&pinned){
-          root.style.setProperty('--bleed-y',-top+'px')
-        }
         root.classList.toggle('part-steps',pinned||assembling)
         // Keep a native direction open at A and once the bulb is lit.
         root.classList.toggle('inner-step',assembling||pinned&&partSlot(stage.opening)>=1)
@@ -1117,10 +1083,6 @@
     width=viewport.clientWidth
     height=Math.min(viewport.clientHeight,width*1.84)
     if(optional)model.style.height=height+'px'
-    if(extendEdges&&phone.matches){
-      root.style.setProperty('--bleed-size',height+'px')
-      root.style.setProperty('--bleed-center',viewport.parentElement.offsetTop+viewport.offsetTop+viewport.clientHeight/2+'px')
-    }
     maxZoom=Math.max(1,width/(height*.19))
     paint()
     queue()
