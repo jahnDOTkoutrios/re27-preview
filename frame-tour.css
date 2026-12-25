@@ -409,11 +409,12 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
     stroke-dashoffset:100;
     transition:stroke-dashoffset .32s cubic-bezier(.45,0,.35,1),opacity .14s .18s
   }
+  .frame-six .tour-index.snap-keys [aria-current=step] .part-progress,
   .frame-six .tour-index.zoomed [aria-pressed=true] .part-progress{
     stroke-dashoffset:0;
     transition:stroke-dashoffset .46s cubic-bezier(.25,.65,.24,1),opacity .14s
   }
-  .frame-six .tour-index:not(.zoomed) [aria-current=step] .part-progress{
+  .frame-six .tour-index:not(.zoomed,.snap-keys) [aria-current=step] .part-progress{
     stroke-dashoffset:calc(93 - .93 * var(--part-fill,0));
     transition:opacity .16s ease-out
   }
@@ -838,7 +839,18 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-overview]{
 }
 /* In the guided tour the camera returns to the full view after F. */
 html .frame-ten.frame-tour #exploded.assembly.guided[data-start-open]{
-  --rejoin:calc(270svh + 24svh)
+  --rejoin:calc(var(--part-travel,270svh) + 24svh)
+}
+/* Only the six camera positions should catch a swipe. Keep the rest of
+   the page free to scroll, including the reassembly and light sequence. */
+@media(prefers-reduced-motion:no-preference){
+  html:has(#exploded.snap-parts.guided):not(:has(.section-trip, #exploded .object[hidden])){
+    scroll-snap-type:y proximity
+  }
+  #exploded.snap-parts.guided .part-stop{
+    position:absolute;left:0;width:100%;height:1px;pointer-events:none;
+    scroll-snap-align:start;scroll-snap-stop:always
+  }
 }
 .frame-six .light-message{
   position:absolute;inset:0 0 var(--model-reserve,var(--bottom));z-index:1;

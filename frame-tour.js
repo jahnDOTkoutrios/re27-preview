@@ -18,7 +18,8 @@
   const optional=!!root.dataset?.overview
   const startOpen=!!root.dataset?.startOpen
   const snapParts=startOpen&&new URLSearchParams(location.search).get('assembly')==='snap'
-  const captionLead=18/270
+  const partTravel=18+cards.length*(snapParts?60:42)
+  const captionLead=18/partTravel
   // Manual inspection owns the next dismissal gesture. The guided VI
   // tour follows the scroll instead, even after tapping a letter.
   let inspecting=-1, pressed=-1
@@ -462,7 +463,7 @@
     }else select(part)
     // Use the same fractional position as the caption, even in reverse.
     // Only the active key repaints. Manual zoom has no scroll progress.
-    if(active>=0&&!index.inert){
+    if(!snapParts&&active>=0&&!index.inert){
       stops[active].style.setProperty('--part-fill',Math.round((slot-active)*1000)/10)
     }
     if(closing>0){
@@ -472,63 +473,90 @@
       scrub(end*spread*(1.55-.55*spread))
     }
   }
-  // Let the browser handle the entire gesture and its inertia. Only settle
-  // user scrolls that finish on a component, never links or our own scrollTo.
-  function componentSnap(){
-    let origin,timer,touching=false,previous=scrollY
-    const passive={passive:true}
+  // Native stops live on the scroll track, outside the sticky camera.
+  // Use the exact same centres as a tap, including the opening lead-in.
+  function componentStops(){
+    index.classList.toggle('snap-keys',true)
+    root.classList.toggle('snap-parts',true)
+    root.style.setProperty('--part-travel',partTravel+'svh')
+    cards.forEach((_,i)=>{
+      const stop=document.createElement('span')
+      stop.className='part-stop'
+      stop.setAttribute('aria-hidden','true')
+      stop.style.top=Math.round(partCenter(i)*partTravel)+'svh'
+      root.append(stop)
+    })
+    let wheelAt=-Infinity,amount=0,stepped=false,swipe=null,released=false,expiry
     function reset(){
-      clearTimeout(timer)
-      origin=undefined
-      touching=false
+      clearTimeout(expiry)
+      swipe=null
+      wheelAt=-Infinity
     }
-    function settle(){
-      const start=origin
-      reset()
-      if(!guided||photo.hidden||inspecting>=0||scrollY===start||
-         document.body.classList.contains('section-trip')||document.querySelector('dialog[open]'))return
-      const {top,unit,tourEnd,opening}=measure()
-      if(!unit||opening<captionLead||opening>=1)return
-      const base=scrollY+top
-      const part=Math.floor(partSlot(opening))
-      let destination=base+tourEnd*partCenter(part)
-      // A single wheel tick from rest should advance, not keep bouncing
-      // back to the same key. At either end release into the wide view.
-      const delta=scrollY-start
-      if(Math.abs(start-destination)<2&&Math.abs(delta)>=Math.min(36,bench.offsetHeight*.04)){
-        const next=part+Math.sign(delta)
-        if(next<0)destination=base+tourEnd*captionLead/2
-        else if(next>=cards.length)destination=base+tourEnd+bench.offsetHeight*.12
-        else destination=base+tourEnd*partCenter(next)
-      }
-      if(Math.abs(destination-scrollY)>1)scrollTo({top:destination,behavior:'smooth'})
+    function position(){
+      if(!guided||photo.hidden||inspecting>=0||document.body.classList.contains('section-trip')||
+         document.querySelector('dialog[open]'))return
+      const {unit,top,tourEnd,turn,opening}=measure()
+      if(!unit||top>1||-top>turn)return
+      const part=opening>=1?cards.length:Math.max(-1,Math.floor(partSlot(opening)))
+      const at=i=>scrollY+top+(i<0?0:i>=cards.length?turn:tourEnd*partCenter(i))
+      return {part,at}
     }
-    function schedule(){
-      clearTimeout(timer)
-      if(origin!==undefined&&!touching)timer=setTimeout(settle,135)
-    }
-    addEventListener('wheel',e=>{
-      if(!guided||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||
+    // Some trackpads deliver several screens as one wheel event. Take
+    // one step per burst and ignore its tail, but allow immediate reversal.
+    function wheel(e){
+      if(!e.cancelable||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||
           !e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY))return
-      // A passive wheel listener can see the post-scroll position before
-      // the corresponding scroll event. Keep the preceding sample.
-      origin??=previous
-      schedule()
-    },passive)
-    addEventListener('touchstart',e=>{
+      const now=performance.now(),dir=Math.sign(e.deltaY)
+      if(now-wheelAt>150||Math.sign(amount)!==dir){amount=0;stepped=false}
+      const here=position()
+      if(!here)return
+      const next=here.part+dir
+      if(!stepped&&(next< -1||next>cards.length))return
+      e.preventDefault()
+      wheelAt=now
+      amount+=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1)
+      if(stepped||Math.abs(amount)<24)return
+      stepped=true
+      scrollTo({top:here.at(next),behavior:'instant'})
+    }
+    // Keep touch scrolling native. Only intervene if a long drag or
+    // inertia has already passed the adjacent stop before the next paint.
+    function start(e){
       reset()
-      if(guided&&e.touches.length===1){origin=scrollY;touching=true}
-    },passive)
+      if(e.touches.length!==1)return
+      const here=position()
+      if(!here)return
+      const {part,at}=here
+      swipe={min:part>0?at(part-1):-Infinity,max:part<cards.length-1?at(part+1):Infinity}
+      released=false
+    }
+    function expire(){
+      clearTimeout(expiry)
+      expiry=setTimeout(reset,180)
+    }
+    function limit(){
+      if(!swipe)return
+      if(released)expire()
+      const {min,max}=swipe
+      if(scrollY<min-1||scrollY>max+1){
+        scrollTo({top:Math.max(min,Math.min(max,scrollY)),behavior:'instant'})
+      }
+    }
+    for(const el of [root,index]){
+      el.addEventListener('wheel',wheel,{passive:false})
+      el.addEventListener('touchstart',start,{passive:true})
+    }
     addEventListener('touchend',e=>{
-      if(!touching||e.defaultPrevented||e.touches.length)return reset()
-      touching=false
-      schedule()
-    },passive)
+      if(!swipe)return
+      if(e.defaultPrevented||e.touches.length)return reset()
+      released=true
+      expire()
+    },{passive:true})
     for(const type of ['touchcancel','pointerdown','keydown','pagehide','hashchange','popstate'])
-      addEventListener(type,reset,passive)
-    return {reset,scrolled(){previous=scrollY;schedule()}}
+      addEventListener(type,reset,{passive:true})
+    return {limit,reset}
   }
-  const detent=snapParts?componentSnap():null
+  const snapping=snapParts?componentStops():null
   // Catch momentum only inside the fully lit hold. Campaign starts its
   // copy earlier, so allow a gentler approach while it is still entering.
   function lightLanding(){
@@ -624,6 +652,7 @@
   const land=optional&&lightLanding()
   function read(){
     scheduled=0
+    snapping?.limit()
     let stage=measure()
     if(land&&land(stage))stage=measure()
     const {top,bottom,t,unit,closing}=stage
@@ -715,7 +744,7 @@
         // Jump within the same tour without installing a scroll-to-dismiss
         // listener. The next swipe can carry on straight to the next part.
         if(startOpen&&!still){
-          detent?.reset()
+          snapping?.reset()
           scrollTo({top:scrollY+top+tourEnd*partCenter(i),behavior:'instant'})
           queue()
           return
@@ -783,13 +812,13 @@
   if(typeof MutationObserver!=='undefined')new MutationObserver(()=>{
     if(photo.hidden)move(overview)
   }).observe(photo,{attributes:true,attributeFilter:['hidden']})
-  addEventListener('scroll',()=>{queue();detent?.scrolled()},{passive:true})
+  addEventListener('scroll',queue,{passive:true})
   addEventListener('resize',resize)
   addEventListener('pageshow',resize)
   // Dialog focus restoration and Safari's chrome can change the visible
   // bench without a scroll event. Reconcile the dock when returning.
   if(dock)document.addEventListener('reviewchange',e=>{
-    detent?.reset()
+    snapping?.reset()
     if(!e.detail.open)queue()
     else if(optional&&inspecting>=0){dismissal?.abort();zoomOut()}
   })
