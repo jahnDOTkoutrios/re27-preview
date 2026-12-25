@@ -183,8 +183,4 @@
   }
   .bottom-caption #exploded .part-readout :is(h4,p){grid-column:1}
   .bottom-caption #exploded .part-readout h4{color:#fffc;margin-bottom:8px}
-  .bottom-caption #exploded .part-readout::before{
-    content:"";position:absolute;inset:-60px 0 -45px;z-index:-1;
-    background:linear-gradient(transparent,#000c 60px,#000d calc(100% - 45px),transparent)
-  }
 }
