@@ -165,6 +165,12 @@
     grid-area:1/1/2/-1;order:-2;flex:none;height:44px;margin-bottom:-44px;
     background:linear-gradient(#000 6px,#000d 16px,transparent)
   }
+  /* Start below the reel, in the heading's 28px of top padding. The film
+     and fade never overlap, even as Safari composites the opening sheet. */
+  .frame-six .panel.campaign-sheet .panel-inner::before{
+    grid-row:2;height:28px;margin-bottom:-28px;
+    background:linear-gradient(#000 6px,#000d 12px,transparent)
+  }
   .frame-six .chapter-sheet .plate-art,
   .frame-six #order .edition-pictures,
   .frame-six #studio .page-body img{position:relative;z-index:2}
