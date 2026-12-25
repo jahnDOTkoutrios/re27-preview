@@ -95,7 +95,7 @@
   }
 
   let guided=false, manual=null, internal=false, active=-1, scheduled=0
-  let target=overview, pose=overview, moving=0
+  let target=overview, pose=overview, moving=0, stepping=false
   let lead=0, targetLead=0
   let width=0, height=0, focusLift=0, maxZoom=1, visible=false
 
@@ -415,7 +415,7 @@
     const snap=!animate&&relight&&active>=0&&active!==to.part&&to===cameras[to.part]
     // Start each guided step at rest. Give the camera a little longer to
     // settle between letters without slowing the pullback or free tour.
-    const stepping=snapParts&&to.part>=0&&active>=0
+    stepping=snapParts&&to.part>=0&&active>=0
     const pullback=snapLit&&active===cards.length-1&&to===overview
     target=to
     targetLead=offset
@@ -647,12 +647,21 @@
     }
     const available=()=>guided&&!photo.hidden&&inspecting<0&&
       !document.body.classList.contains('section-trip')&&!document.querySelector('dialog[open]')
+    // A second gesture can arrive before the first paint, or while the
+    // camera is still easing. Do not queue it for the next letter.
+    function lockedPart(){
+      if(!snapLit||!available())return
+      if(keyJump)return keyJump.part
+      if(held?.pending&&held.part!==active)return held.part
+      if(moving&&active>=0&&(stepping||held?.part===active))return active
+    }
     // WebKit can still deliver scroll offsets after a wheel or touch snap.
     // Retain the destination only for that gesture and its continuous tail.
     function hold(part,{down=false,wheel=false}={}){
       if(!snapLit)return
       finger=arrival=null
-      held={part,down,wheel,from:scrollY,at:performance.now()}
+      const pending=part<cards.length&&part!==active
+      held={part,down,wheel,pending,from:scrollY,at:performance.now()}
     }
     function lift(){
       swipe=finger=null
@@ -701,6 +710,11 @@
         arrival.peak=Math.max(arrival.peak,Math.abs(e.deltaY))
       },passive)
       document.addEventListener('touchstart',e=>{
+        const locked=lockedPart()
+        if(e.touches.length===1&&locked!==undefined&&!e.defaultPrevented){
+          hold(locked,{down:true})
+          return
+        }
         held=arrival=null
         finger=null
         if(e.touches.length!==1||e.defaultPrevented||!available())return
@@ -742,18 +756,17 @@
     function destination(part,dir,building){
       return building&&part===cards.length&&dir>0?part:part+dir
     }
-    // A late native offset can arrive after the usual 200ms, while the
-    // camera is still on its way to the selected letter. A new gesture
-    // releases this guard immediately, including a reversal.
+    // Native offsets can still arrive throughout the camera move.
     const mobileStudy=()=>bottomCaption&&phone.matches
     const holding=now=>held&&(held.down||now-held.at<=200||
-      (mobileStudy()&&!held.wheel&&moving&&held.part===active&&active>=0))
+      (moving&&held.part===active&&active>=0))
     function land(stage){
       paintedY=scrollY
       const {top,bottom,tourEnd,turn,unit}=stage
       const origin=scrollY+top
       const now=performance.now()
       if(held){
+        held.pending=false
         if(!unit||!holding(now)||!available()){
           held=null
           return false
@@ -806,12 +819,20 @@
     function wheel(e,native=false){
       if((!native&&!e.cancelable)||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||
           !e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY))return
+      const now=e.timeStamp??performance.now(),dir=Math.sign(e.deltaY)
+      const delta=Math.abs(e.deltaY)*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1)
+      const locked=lockedPart()
+      if(locked!==undefined){
+        if(!native)e.preventDefault()
+        // Treat a continued tail as spent, including after the last frame.
+        burst={dir,step:dir,at:now,steppedAt:now,peak:delta,low:Infinity,fading:0,amount:0}
+        hold(locked,{wheel:true})
+        return true
+      }
       if(!held?.wheel)held=null
       if(arrival?.wheel&&arrival.from!==scrollY)land(measure())
       const here=position(native?paintedY:scrollY)
       if(!here)return
-      const now=e.timeStamp??performance.now(),dir=Math.sign(e.deltaY)
-      const delta=Math.abs(e.deltaY)*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1)
       const renewed=burst?.step===dir&&now-burst.steppedAt>=64&&
         burst.fading>=2&&delta>=burst.low*2+2
       if(!burst||now-burst.at>=90||renewed){
@@ -855,6 +876,16 @@
     function start(e){
       if(e.touches.length!==1||e.defaultPrevented)return reset()
       const key=snapLit&&e.currentTarget===index&&!index.inert&&e.target?.closest?.('[data-focus]')
+      const locked=lockedPart()
+      if(locked!==undefined){
+        swipe={id:e.touches[0].identifier,blocked:true}
+        if(key){
+          if(e.cancelable)e.preventDefault()
+          e.stopPropagation()
+          hold(locked,{down:true})
+        }
+        return
+      }
       const coasting=(key||mobileStudy())&&holding(performance.now())
       // Restore the previous destination before sampling the next swipe.
       // Otherwise a late native offset can count as a second step.
@@ -880,7 +911,7 @@
       if(e.touches.length!==1||point.identifier!==swipe.id||e.defaultPrevented)return reset()
       // A captured key press bypasses the document's native pan tracker.
       if(!e.cancelable&&!swipe.onKey){swipe=null;return}
-      if(swipe.stepped)return e.cancelable&&e.preventDefault()
+      if(swipe.blocked||swipe.stepped)return e.cancelable&&e.preventDefault()
       const dy=swipe.y-point.clientY
       const dx=Math.abs(point.clientX-swipe.x)
       // Initial contact can report zero motion or a few sideways pixels.
@@ -1157,7 +1188,7 @@
         }
         const still=!unit||photo.hidden
         // Jump within the same tour without installing a scroll-to-dismiss
-        // listener. The next swipe can carry on straight to the next part.
+        // listener. Once the camera settles, the next swipe can continue.
         if(startOpen&&!still){
           if(keyJump?.part===i)return
           snapping?.reset()
