@@ -313,7 +313,9 @@
   }
   function move(to,animate=false,offset=0){
     const snap=!animate&&relight&&active>=0&&active!==to.part&&to===cameras[to.part]
-    // Start the pullback from F at rest. Keep the immediate response between letters.
+    // Start each guided step at rest. Give the camera a little longer to
+    // settle between letters without slowing the pullback or free tour.
+    const stepping=snapParts&&to.part>=0&&active>=0
     const pullback=snapLit&&active===cards.length-1&&to===overview
     target=to
     targetLead=offset
@@ -329,11 +331,10 @@
     const origin=pose, from=lead, start=performance.now()
     const spread=optional&&inspecting>=0&&!photo.hidden?Number(slider.value):end
     function step(now){
-      const t=clamp((now-start)/(optional?440:snap?300:530))
-      // Separate first so the camera follows a recognisable part. Ease
-      // into the zoom without the abrupt first step of a quartic ease-out.
+      const t=clamp((now-start)/(stepping?500:optional?440:snap?300:530))
+      // Separate first so the camera follows a recognisable part.
       if(spread<end&&+slider.value<end)scrub(mix(spread,end,1-(1-clamp(t*1.65))**2))
-      const f=optional?1-(1-t)**3*(1+(pullback?3:1.55)*t):snap?smooth(t):1-Math.pow(1-t,4)
+      const f=optional?1-(1-t)**3*(1+(pullback||stepping?3:1.55)*t):snap?smooth(t):1-Math.pow(1-t,4)
       pose=f===1?target:{z:mix(origin.z,target.z,f),y:mix(origin.y,target.y,f)}
       shift(f===1?targetLead:mix(from,targetLead,f))
       paint()
@@ -363,7 +364,9 @@
     if(!guided||travel<=0)return {top,bottom,t:0}
     // The reassembly link marks the end of inspection. Stretch only the
     // distance between stops, using the same centres for clicks and scroll.
-    const turn=rejoin&&rejoin.offsetTop
+    // WebKit rounds offsetTop independently of the section's fractional
+    // position. Keep both edges in viewport coordinates for the final step.
+    const turn=rejoin&&(snapLit?rejoin.getBoundingClientRect().top-top:rejoin.offsetTop)
     const unit=turn?(travel-turn)/(duration-returnAt):travel/duration
     if(optional){
       // At a fractional section offset, a click may land half a pixel short.
@@ -484,7 +487,7 @@
   // The seventh stop plays the existing return sequence on a clock. Keep
   // the page at its real snap position so another gesture can leave at once.
   function timedEnding(){
-    const pullback=320,msPerSvh=8
+    const pullback=280,msPerSvh=7
     const finish=pullback+messageStart*msPerSvh
     let elapsed=0,last
     return stage=>{
@@ -506,37 +509,25 @@
     }
   }
   const playEnding=snapLit&&timedEnding()
-  // Native stops live on the scroll track, outside the sticky camera.
-  // Use the exact same centres as a tap, including the opening lead-in.
+  // Use the same centres as a tap. The document itself never snaps.
   function componentStops(){
     index.classList.toggle('snap-keys',true)
-    root.classList.toggle('snap-parts',true)
     root.style.setProperty('--part-travel',partTravel+'svh')
-    if(snapLit){
-      rejoin.classList.toggle('part-stop',true)
-      // Only the short reading hold remains after the last snap.
-      root.style.setProperty('--assembly-travel','calc(var(--rejoin) + 46svh)')
-    }
-    cards.forEach((_,i)=>{
-      const stop=document.createElement('span')
-      stop.className='part-stop'
-      stop.setAttribute('aria-hidden','true')
-      stop.style.top=Math.round(partCenter(i)*partTravel)+'svh'
-      root.append(stop)
-    })
-    let burst,swipe=null,released=false,expiry
+    if(snapLit)root.style.setProperty('--assembly-travel','calc(var(--rejoin) + 46svh)')
+    let burst,swipe
     function reset(){
-      clearTimeout(expiry)
       swipe=null
       burst=null
     }
     function position(){
       if(!guided||photo.hidden||inspecting>=0||document.body.classList.contains('section-trip')||
          document.querySelector('dialog[open]'))return
-      const {unit,top,tourEnd,turn,opening}=measure()
-      if(!unit||top>1||-top>turn+(snapLit?1:0))return
-      const part=opening>=1?cards.length:Math.max(-1,Math.floor(partSlot(opening)))
-      const at=i=>scrollY+top+(i<0?0:i>=cards.length?turn:tourEnd*partCenter(i))
+      const {unit,top,tourEnd,turn,opening,closing}=measure()
+      // The overview and the released lamp belong to normal page scrolling.
+      if(!unit||opening<captionLead||(snapLit?closing>=1:-top>turn))return
+      const part=opening===1?cards.length:Math.floor(partSlot(opening))
+      const origin=scrollY+top
+      const at=i=>origin+(i===cards.length?turn:tourEnd*partCenter(i))
       return {part,at}
     }
     // One flick can coast into the next push without a pause. Track the
@@ -555,7 +546,7 @@
         burst={step:0,dir,amount:0,peak:0,low:Infinity}
       }
       const next=here.part+dir
-      if(!burst.step&&(next< -1||next>cards.length))return
+      if(burst.step!==dir&&(next<0||next>cards.length))return reset()
       e.preventDefault()
       burst.at=now
       if(dir!==burst.dir){burst.dir=dir;burst.amount=0}
@@ -579,43 +570,44 @@
       burst.fading=0
       scrollTo({top:here.at(next),behavior:'instant'})
     }
-    // Keep touch scrolling native. Only intervene if a long drag or
-    // inertia has already passed the adjacent stop before the next paint.
+    // A touch belongs to the tour only if it began on the pinned lamp or
+    // its keys. Never correct a native scroll once WebKit has taken it.
     function start(e){
       reset()
-      if(e.touches.length!==1)return
+      if(e.touches.length!==1||e.defaultPrevented)return
       const here=position()
       if(!here)return
-      const {part,at}=here
-      const last=snapLit?cards.length:cards.length-1
-      swipe={min:part>0?at(part-1):-Infinity,max:part<last?at(part+1):Infinity}
-      released=false
+      const {clientX:x,clientY:y,identifier:id}=e.touches[0]
+      swipe={...here,x,y,id,stepped:false}
     }
-    function expire(){
-      clearTimeout(expiry)
-      expiry=setTimeout(reset,180)
-    }
-    function limit(){
+    function drag(e){
       if(!swipe)return
-      if(released)expire()
-      const {min,max}=swipe
-      if(scrollY<min-1||scrollY>max+1){
-        scrollTo({top:Math.max(min,Math.min(max,scrollY)),behavior:'instant'})
-      }
+      const finger=e.touches[0]
+      if(e.touches.length!==1||finger.identifier!==swipe.id||!e.cancelable||e.defaultPrevented)return reset()
+      if(swipe.stepped)return e.preventDefault()
+      const dy=swipe.y-finger.clientY
+      if(!dy||Math.abs(finger.clientX-swipe.x)>=Math.abs(dy))return reset()
+      const next=swipe.part+Math.sign(dy)
+      // Let Safari pan out of the first and last stops with full inertia.
+      if(next<0||next>(snapLit?cards.length:cards.length-1))return reset()
+      e.preventDefault()
+      if(Math.abs(dy)<28)return
+      swipe.stepped=true
+      scrollTo({top:swipe.at(next),behavior:'instant'})
     }
     for(const el of [root,snapLit&&dock?dock:index]){
       el.addEventListener('wheel',wheel,{passive:false})
-      el.addEventListener('touchstart',start,{passive:true})
     }
-    addEventListener('touchend',e=>{
-      if(!swipe)return
-      if(e.defaultPrevented||e.touches.length)return reset()
-      released=true
-      expire()
-    },{passive:true})
-    for(const type of ['touchcancel','pointerdown','keydown','pagehide','hashchange','popstate'])
+    for(const el of [root,index]){
+      el.addEventListener('touchstart',start,{passive:true})
+      el.addEventListener('touchmove',drag,{passive:false})
+      el.addEventListener('touchend',reset,{passive:true})
+      el.addEventListener('touchcancel',reset,{passive:true})
+    }
+    addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')reset()},{passive:true})
+    for(const type of ['keydown','pagehide','hashchange','popstate'])
       addEventListener(type,reset,{passive:true})
-    return {limit,reset}
+    return {reset,stepped:()=>swipe?.stepped}
   }
   const snapping=snapParts?componentStops():null
   // Catch momentum only inside the fully lit hold. Campaign starts its
@@ -713,7 +705,6 @@
   const land=optional&&!snapLit&&lightLanding()
   function read(){
     scheduled=0
-    snapping?.limit()
     let stage=measure()
     if(land&&land(stage))stage=measure()
     const {top,bottom,t,unit,closing}=stage
@@ -850,7 +841,7 @@
       button.addEventListener('touchend',e=>{
         const from=start,to=e.changedTouches[0]
         start=null
-        if(!from||!to||index.inert||e.touches.length||e.defaultPrevented||!e.cancelable||
+        if(!from||!to||index.inert||snapping?.stepped()||e.touches.length||e.defaultPrevented||!e.cancelable||
           from.identifier!==to.identifier||Math.hypot(to.clientX-from.clientX,to.clientY-from.clientY)>=16)return
         e.preventDefault()
         button.click()

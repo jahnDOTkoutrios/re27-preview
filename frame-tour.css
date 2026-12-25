@@ -839,16 +839,6 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-overview]{
 html .frame-ten.frame-tour #exploded.assembly.guided[data-start-open]{
   --rejoin:calc(var(--part-travel,270svh) + 24svh)
 }
-/* Snap only at the component markers and the optional reassembly marker. */
-@media(prefers-reduced-motion:no-preference){
-  html:has(#exploded.snap-parts.guided):not(:has(.section-trip, #exploded .object[hidden])){
-    scroll-snap-type:y proximity
-  }
-  #exploded.snap-parts.guided .part-stop{
-    position:absolute;left:0;width:100%;height:1px;pointer-events:none;
-    scroll-snap-align:start;scroll-snap-stop:always
-  }
-}
 .frame-six .light-message{
   position:absolute;inset:0 0 var(--model-reserve,var(--bottom));z-index:1;
   display:grid;grid-template-columns:repeat(2,clamp(24%,50% - 27svh,32%));justify-content:space-between;

@@ -146,42 +146,6 @@
   document.fonts.ready.then(()=>{fit();queue()})
   queue()
 
-  // A full-height CSS snap area can pull short scrolls back towards the dock.
-  // Finish only a near landing in the direction of a completed gesture.
-  // Browsers without scrollend keep uninterrupted native scrolling.
-  if(modules){
-    let previous=scrollY,manual=false,dir=0
-    function reset(){manual=false;dir=0}
-    function begin(e){
-      if(e.ctrlKey||e.touches?.length>1)return reset()
-      manual=true
-    }
-    addEventListener('wheel',begin,{passive:true})
-    addEventListener('touchmove',begin,{passive:true})
-    for(const type of ['pointerdown','keydown','pagehide','popstate','hashchange']){
-      addEventListener(type,reset,{passive:true})
-    }
-    document.addEventListener('reviewchange',reset)
-    addEventListener('scroll',()=>{
-      if(manual&&previous!==scrollY)dir=Math.sign(scrollY-previous)
-      previous=scrollY
-    },{passive:true})
-    document.addEventListener('scrollend',()=>{
-      const direction=dir
-      reset()
-      if(!direction||reduced.matches||innerHeight<480||document.body.classList.contains('section-trip')||
-         document.querySelector('dialog[open]'))return
-      const limit=Math.min(64,innerHeight*.08)
-      for(const {region} of items){
-        const {top}=region.getBoundingClientRect()
-        if(top*direction>1&&top*direction<=limit){
-          scrollBy({top,behavior:'smooth'})
-          break
-        }
-      }
-    })
-  }
-
   // Correct a direct caption visit once after layout settles. Never
   // override history restoration or input from a reader who's moved on.
   const hash=location.hash
