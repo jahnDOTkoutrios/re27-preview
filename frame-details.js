@@ -15,6 +15,7 @@
   if(!pair||!sources.length)return
   const keys=[...pair.querySelectorAll('button')]
   const directory=document.querySelector('#finale[data-directory] nav')
+  const stacked=directory&&matchMedia('(max-width:680px)')
   const modules=document.body.classList.contains('frame-compact-chapters')
   const items=sources.map(source=>{
     const region=source.closest('.caption,.chapter-module,.chapter-card')
@@ -76,10 +77,9 @@
     if(focused)(active?.link||keys[0]).focus({preventScroll:true})
   }
 
-  // A shared row starts with Light. In the stacked layout use the card
-  // nearest the centre, unless the reader selects a different visible one.
+  // Stacked cards have their own plus and leave the dock free for navigation.
   function currentCard(){
-    if(directory.getBoundingClientRect().top>innerHeight-90){
+    if(stacked.matches||directory.getBoundingClientRect().top>innerHeight-90){
       chosen=undefined
       return
     }

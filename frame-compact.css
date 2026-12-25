@@ -37,9 +37,9 @@
   border-radius:clamp(14px,1.4vw,24px);transition:filter .25s var(--ease);
 }
 .frame-compact-campaign #finale .chapter-card>div{padding:10px 0 0}
-.chapter-card h3{font-size:var(--copy);margin:0}
-@media(min-width:681px){
-  .chapter-card h3{display:flex;align-items:center;gap:8px;line-height:1.15}
+.chapter-card h3{
+  display:flex;align-items:center;gap:8px;line-height:1.15;
+  font-size:var(--copy);margin:0
 }
 @media(hover:hover){
   .chapter-card:hover{opacity:1}
@@ -54,8 +54,10 @@
   .frame-compact-campaign .campaign-claim h2{font-size:clamp(19px,5.7vw,31px)}
   .frame-compact-campaign #finale[data-directory] nav{grid-template-columns:minmax(0,1fr);gap:14px}
   .frame-compact-campaign #finale .chapter-card{display:grid;grid-template-columns:40% minmax(0,1fr);gap:16px;align-items:center}
-  .frame-compact-campaign #finale .chapter-card>div{padding:0;min-width:0}
-  .frame-compact-campaign .chapter-card h3::after{content:none}
+  .frame-compact-campaign #finale .chapter-card>div{padding:0;min-width:0;justify-items:stretch}
+  .frame-compact-campaign .chapter-card h3::after{
+    margin-left:auto;width:clamp(40px,12vw,46px);height:auto;aspect-ratio:1
+  }
   .chapter-card img{aspect-ratio:4/3;border-radius:15px}
 }
 
