@@ -23,6 +23,18 @@
   const snapLit=snapParts&&study!=='snap'
   const skip=snapLit&&find('.skip-parts')
   const phone=matchMedia('(max-width:860px)')
+  // Keep the original descriptions for aria-controls, live announcements
+  // and the tallest grid row. On phones, paint into one stable set of
+  // text nodes instead of swapping layers during a reverse swipe.
+  const copy=snapLit&&find('.tour-copy')
+  const readout=copy&&cards[0].cloneNode(true)
+  if(readout){
+    readout.removeAttribute('id')
+    readout.setAttribute('aria-hidden','true')
+    readout.classList.add('part-readout')
+    copy.classList.add('single-caption')
+    copy.append(readout)
+  }
   const followsClaim=snapLit&&root.previousElementSibling?.classList.contains('campaign-claim')
   const partTravel=18+cards.length*(snapParts?60:42)
   const captionLead=18/partTravel
@@ -202,6 +214,11 @@
     const old=cards[active], next=cards[part]
     old?.setAttribute('aria-hidden','true')
     next?.setAttribute('aria-hidden','false')
+    if(readout&&next){
+      for(let i=0;i<readout.children.length;i++){
+        readout.children[i].firstChild.data=next.children[i].textContent
+      }
+    }
     if(!optional&&!reduce.matches){
       const direction=reverse?-1:1
       for(const card of cards)for(const a of card.getAnimations({subtree:true}))a.cancel()
@@ -230,75 +247,75 @@
   // pose 032. Use the decoded strip for all of them, including the screws.
   // A band clips only its own pixels, avoiding seven full-height textures.
   const seams=[0,1740,2370,3088,3690,5360,6818,8192]
-  // Fade the seven islands independently on the original still. The cuts
-  // lie in transparent gaps, so no extra copies of the detail image load.
-  const veils=snapLit?seams.slice(1).map((bottom,i)=>{
-    const veil=document.createElement('span')
-    veil.className='part-veil'
-    veil.setAttribute('aria-hidden','true')
-    veil.style.top=100*seams[i]/8192+'%'
-    veil.style.bottom=100*(1-bottom/8192)+'%'
-    model.append(veil)
-    return veil
-  }):[]
-  let revealed=veils.length,nextReveal=0
-  function revealOverview(top,lift){
-    if(guided&&top>=innerHeight){
-      if(revealed){
-        for(const veil of veils)veil.classList.toggle('waiting',true)
-        revealed=0
-        nextReveal=0
-      }
-      root.classList.toggle('awaiting-overview',true)
-      return
-    }
-    // A slow scroll triggers each fade as the component enters. Space
-    // simultaneous arrivals apart, but never delay the interactive tour.
-    const entry=phone.matches?.72:.88
-    const progress=(entry-(top-lift)/innerHeight)/(phone.matches?.58:.76)
-    const skipIntro=!guided||top<=innerHeight*.15
-    if(!skipIntro&&progress<0)return
-    root.classList.toggle('awaiting-overview',false)
-    if(revealed===veils.length)return
-    const now=performance.now()
-    while(revealed<veils.length&&(skipIntro||progress>=seams[revealed]/8192)){
-      const veil=veils[revealed++]
-      nextReveal=Math.max(nextReveal,now)
-      veil.style.transitionDelay=skipIntro?'0ms':(nextReveal-now)+'ms'
-      veil.classList.toggle('waiting',false)
-      nextReveal+=80
+  const axes=[centers[0],.25,...centers.slice(1)]
+  const planes=[]
+  let exposure='',entering=false,revealed=axes.length,nextReveal=0
+  function buildPlanes(){
+    if(planes.length)return
+    for(const [i,center] of axes.entries()){
+      const top=seams[i]/8192, size=(seams[i+1]-seams[i])/8192
+      const layer=document.createElement('span')
+      layer.className='depth-band'
+      layer.setAttribute('aria-hidden','true')
+      if(optional&&i!==1)layer.style.setProperty('--hover-gain',i===2?1.09:i===0?1.32:1.42)
+      layer.style.top=top*100+'%'
+      layer.style.height=size*100+'%'
+      layer.style.backgroundPosition='50% '+top/(1-size)*100+'%'
+      layer.style.transformOrigin='50% '+(center-top)/size*100+'%'
+      model.append(layer)
+      planes.push({layer,center,size})
     }
   }
-  const planes=[]
-  let exposure=''
+  function revealOverview(top,lift){
+    // Arm below the screen once. Never restart the entrance when backing
+    // out of A, or carry a delayed movement into the first zoom.
+    if(guided&&top>=innerHeight){
+      if(!entering||revealed){
+        buildPlanes()
+        entering=true
+        revealed=nextReveal=0
+        for(const {layer} of planes)layer.classList.toggle('rise-pending',true)
+        model.classList.toggle('arriving',true)
+        depth(Math.min(maxZoom,pose.z))
+      }
+      return
+    }
+    if(!entering)return
+    const entry=phone.matches?.72:.88
+    const progress=(entry-(top-lift)/innerHeight)/(phone.matches?.58:.76)
+    const skipIntro=!guided||top<=0||photo.hidden
+    const now=performance.now()
+    while(revealed<planes.length&&(skipIntro||progress>=seams[revealed]/8192)){
+      const {layer}=planes[revealed++]
+      nextReveal=Math.max(nextReveal,now)
+      layer.style.setProperty('--rise-delay',(nextReveal-now)+'ms')
+      layer.classList.toggle('rise-pending',false)
+      nextReveal+=80
+    }
+    if(skipIntro){
+      entering=false
+      model.classList.toggle('arriving',false)
+      depth(Math.min(maxZoom,pose.z))
+    }
+  }
   function depth(z){
     const src=photo.currentSrc
+    const detail=src&&/detail-(4096|8192)\.webp/.test(src)
     const enabled=!save&&!reduce.matches&&+slider.value===end&&!photo.hidden&&
-      z>1.005&&src&&/detail-(4096|8192)\.webp/.test(src)
+      (detail&&(entering||z>1.005)||entering&&src&&/\/032\.webp/.test(src))
     if(!enabled){
       if(exposure)model.classList.remove('depth')
       return
     }
     if(src!==exposure){
       exposure=src
-      const axes=[centers[0],.25,...centers.slice(1)]
-      for(const [i,center] of axes.entries()){
-        const top=seams[i]/8192, size=(seams[i+1]-seams[i])/8192
-        const layer=planes[i]?.layer||document.createElement('span')
-        // Preserve an active highlight when the high-resolution strip arrives.
-        if(!planes[i]){
-          layer.className='depth-band'
-          if(optional&&i!==1)layer.style.setProperty('--hover-gain',i===2?1.09:i===0?1.32:1.42)
-        }
-        layer.setAttribute('aria-hidden','true')
-        layer.style.top=top*100+'%'
-        layer.style.height=size*100+'%'
+      buildPlanes()
+      // The first download is square. Its middle quarter has exactly the
+      // same framing as the detail strip, so a texture upgrade keeps the
+      // same seven elements, motion and hover state.
+      for(const {layer,size} of planes){
         layer.style.backgroundImage='url("'+src+'")'
-        layer.style.backgroundSize='100% '+100/size+'%'
-        layer.style.backgroundPosition='50% '+top/(1-size)*100+'%'
-        layer.style.transformOrigin='50% '+(center-top)/size*100+'%'
-        if(!planes[i])model.append(layer)
-        planes[i]={layer,center}
+        layer.style.backgroundSize=(detail?'100% ':'400% ')+100/size+'%'
       }
     }
     const focus=.5-pose.y/pose.z

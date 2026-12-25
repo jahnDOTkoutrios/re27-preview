@@ -46,6 +46,10 @@ body.frame-tour:has(.coda)::after{content:none}
   position:absolute;left:0;top:0;white-space:nowrap;width:max-content;opacity:0
 }
 .frame-tour .section-name span.current{opacity:1}
+/* Reserve the first label's real width before the chapter script measures
+   it. Subsequent changes still interpolate between measured widths. */
+.frame-six .section-name{width:var(--name-width,max-content)}
+.frame-six .section-name span:first-child{position:relative;display:block}
 @media(prefers-reduced-motion:no-preference){
   .frame-tour .section-name{transition:width .46s var(--ease)}
 }
@@ -233,7 +237,6 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-return]{
 .frame-tour .depth-band{display:none;position:absolute;left:37.5%;width:25%;background-repeat:no-repeat;pointer-events:none}
 .frame-tour .render.depth .depth-band{display:block}
 .frame-tour .render.depth>.assembly-light{display:none}
-.part-veil{display:none}
 /* Keep the zoomed texture on the same layer on both sides of hover. */
 .frame-six .render.depth .depth-band{filter:brightness(1)}
 .frame-six .render.depth .depth-band.lit{filter:brightness(var(--hover-gain,1))}
@@ -410,7 +413,13 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
     stroke-dashoffset:100;
     transition:stroke-dashoffset .32s cubic-bezier(.45,0,.35,1),opacity .14s .18s
   }
-  .frame-six .tour-index.snap-keys [aria-current=step] .part-progress,
+  /* A forward exit leaves a complete arc. Start a fresh trace even
+     when the next gesture immediately selects that same key again. */
+  .frame-six .tour-index.snap-keys [aria-current=step] .part-progress{
+    stroke-dashoffset:0;transition:opacity .14s;
+    animation:trace-part .46s cubic-bezier(.25,.65,.24,1) backwards
+  }
+  @keyframes trace-part{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
   .frame-six .tour-index.zoomed [aria-pressed=true] .part-progress{
     stroke-dashoffset:0;
     transition:stroke-dashoffset .46s cubic-bezier(.25,.65,.24,1),opacity .14s
@@ -430,9 +439,13 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 /* IV moves the index to the fixed navigation on desktop. */
 .frame-tour #exploded[data-return] .tour-index,
 .frame-tour .dock .tour-index{display:none}
-/* An immediate flick can reach Inside during the initial dock reveal.
-   Finish its narrow clipping mask before the outer keys become tappable. */
-.frame-six .dock.show-parts{animation-delay:0s;animation-duration:0s}
+@media(prefers-reduced-motion:no-preference){
+  /* Let the two pills settle together at full width. An early jump to
+     Inside or keyboard focus should make them immediately usable. */
+  .frame-six .dock{animation:dock-arrive .52s .22s cubic-bezier(.2,.72,.16,1) backwards}
+  @keyframes dock-arrive{from{opacity:0;transform:translateY(14px)}}
+  .frame-six .dock:is(.show-parts,:focus-within){animation-delay:0s;animation-duration:0s}
+}
 /* Only intermediate stops own both vertical directions. Keep the document
    scrollable at all times, including on the first and final gestures. */
 .frame-six #exploded.inner-step,
@@ -870,24 +883,16 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-start-open]{
   --rejoin:calc(var(--part-travel,270svh) + 24svh)
 }
 @media screen and (prefers-reduced-motion:no-preference){
-  .frame-six #exploded.guided.before-assembly .part-veil{
-    display:block;position:absolute;inset-inline:0;z-index:2;pointer-events:none;
-    background:#000;opacity:0;transition:opacity .54s cubic-bezier(.24,.64,.32,1)
+  /* Translate the individual pieces in screen pixels. The camera owns
+     transform, and sees no entrance offsets once the stage is pinned. */
+  .frame-six .render.depth.arriving .depth-band{
+    translate:0 0;
+    transition:translate .72s cubic-bezier(.2,.72,.16,1) var(--rise-delay,0ms),
+      filter .28s ease-in-out .045s
   }
-  .frame-six #exploded.guided.before-assembly .part-veil.waiting{
-    opacity:1;transition:none
+  .frame-six .render.depth.arriving .depth-band.rise-pending{
+    translate:0 clamp(52px,9svh,112px);transition:none
   }
-  /* Move the outer model only on approach. A fast entry goes straight
-     to the camera pose without moving the sticky stage or the controls. */
-  .frame-six #exploded.guided[data-start-open].before-assembly .model{
-    transition:opacity .68s ease-out,transform 1s var(--rail-ease)
-  }
-  .frame-six #exploded.guided[data-start-open].awaiting-overview .model{
-    opacity:0;transform:translateY(4svh) scale(.96);transition:none
-  }
-}
-@media(max-width:860px){
-  .frame-six #exploded.guided[data-start-open].awaiting-overview .model{transform:none}
 }
 .frame-six .light-message{
   position:absolute;inset:0 0 var(--model-reserve,var(--bottom));z-index:1;
@@ -944,17 +949,18 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-start-open]{
   background:var(--smoke);box-shadow:inset 0 0 0 1px #ffffff30
 }
 #exploded[data-overview] .tour-card :is(h4,p){grid-column:2}
+#exploded .tour-card.part-readout{display:none}
 @media(min-width:861px){
   #exploded[data-overview] .tour-copy{width:min(30%,434px)}
   #exploded[data-overview] .tour-card p{max-width:30ch}
 }
 @media(max-width:860px){
-  /* Keep both text rows separate from the moving image. Show the selected
-     caption in the same paint as its letter, including the return to F.
-     Only the last visible caption fades when leaving the parts. */
+  /* The caption stays opaque across all six stops. Only fade it when
+     leaving the parts. Keep the underlying grid height constant. */
   .frame-six #exploded.guided :is(.model-head,.tour-copy){transform:translateZ(0)}
-  #exploded[data-overview].has-caption .tour-card{transition:none}
-  #exploded[data-overview].has-caption .tour-card[aria-hidden=true]{visibility:hidden}
+  #exploded.guided .single-caption .tour-card:not(.part-readout){opacity:0;transition:none}
+  #exploded.guided .tour-card.part-readout{display:grid;opacity:0;transition:opacity .16s ease-in}
+  #exploded.guided.has-caption .tour-card.part-readout{opacity:1;transition:none}
   /* A clip-path alone still contributes the zoomed width to the page.
      Keep the vertical bleed beneath the dock without a horizontal gutter. */
   html .frame-ten.frame-tour #exploded.assembly[data-overview].guided.inspecting .bench{
