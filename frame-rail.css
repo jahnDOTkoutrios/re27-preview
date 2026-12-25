@@ -738,7 +738,7 @@ html:has(>body.frame-six>#menu[data-rail=wave][open]){overflow:visible}
 #studio .studio-copy p{max-width:45ch}
 #studio #about figure{align-self:stretch;display:grid;grid-template-rows:minmax(0,1fr) auto}
 #studio #about img{height:100%;min-height:0;object-fit:cover}
-#studio .studio-shades{gap:calc(var(--studio-gap) * .5);margin-top:var(--space-y)}
+#studio .studio-shades{gap:calc(var(--studio-gap) * .5 - 1px);margin-top:var(--space-y)}
 #studio .studio-shades figcaption{color:white}
 #studio .studio-line ul{
   display:grid;grid-template-columns:1.15fr 1fr;gap:6px 14px;
