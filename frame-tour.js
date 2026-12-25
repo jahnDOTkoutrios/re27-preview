@@ -516,15 +516,28 @@
     index.classList.toggle('snap-keys',true)
     root.style.setProperty('--part-travel',partTravel+'svh')
     if(snapLit)root.style.setProperty('--assembly-travel','calc(var(--rejoin) + 46svh)')
-    let burst,swipe,arrival,finger,tail,paintedY=scrollY
+    let burst,swipe,arrival,finger,tail,held,paintedY=scrollY
     function reset(){
       tail?.abort()
-      arrival=finger=null
+      held=arrival=finger=null
       swipe=null
       burst=null
     }
     const available=()=>guided&&!photo.hidden&&inspecting<0&&
       !document.body.classList.contains('section-trip')&&!document.querySelector('dialog[open]')
+    // A single touch owns a single stop. WebKit may deliver more scroll
+    // offsets even after scrollTo, including after the finger has lifted.
+    // Retain the destination only for that gesture and its continuous tail.
+    function hold(part,down=false){
+      if(!snapLit)return
+      finger=arrival=null
+      held={part,down,from:scrollY,at:performance.now()}
+    }
+    function lift(){
+      swipe=finger=null
+      if(held?.down){held.down=false;held.at=performance.now()}
+    }
+    const offset=(i,tourEnd,turn)=>i===cards.length?turn:tourEnd*partCenter(i)
     function position(){
       if(!available())return
       const {unit,top,tourEnd,turn,opening,closing}=measure()
@@ -532,15 +545,15 @@
       if(!unit||opening<captionLead||(snapLit?closing>=1:-top>turn))return
       const part=opening===1?cards.length:Math.floor(partSlot(opening))
       const origin=scrollY+top
-      const at=i=>origin+(i===cards.length?turn:tourEnd*partCenter(i))
+      const at=i=>origin+offset(i,tourEnd,turn)
       return {part,at}
     }
     // The first flick can start in a film, before the lamp receives any
-    // input. Observe it passively. Only a crossing into the tour can stop
-    // momentum, once, at the same centre used by the keys.
+    // input. Observe it passively until it crosses into the tour.
     function watchEntry(){
       const passive={passive:true}
       document.addEventListener('wheel',e=>{
+        held=null
         if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||!e.deltaY||
           Math.abs(e.deltaX)>Math.abs(e.deltaY)||!available()){arrival=null;return}
         // Safari can deliver a second tick to the film before the first
@@ -557,18 +570,22 @@
         arrival.peak=Math.max(arrival.peak,Math.abs(e.deltaY))
       },passive)
       document.addEventListener('touchstart',e=>{
-        arrival=null
-        finger=e.touches.length===1&&!e.defaultPrevented&&available()
-          ? {from:scrollY,point:e.touches[0],part:swipe?.part} : null
+        held=arrival=null
+        finger=null
+        if(e.touches.length!==1||e.defaultPrevented||!available())return
+        // The area around the fixed dock can lie outside the 100svh bench
+        // when Safari retracts its toolbar. Use the same stop there too.
+        const part=swipe?.part??(visible?position()?.part:undefined)
+        finger={from:scrollY,point:e.touches[0],part}
       },passive)
-      document.addEventListener('touchcancel',reset,passive)
+      document.addEventListener('touchcancel',lift,passive)
       document.addEventListener('touchend',e=>{
         const start=finger,end=e.changedTouches?.[0]
-        finger=null
+        lift()
         if(!start||!end||e.defaultPrevented||e.touches.length||start.point.identifier!==end.identifier)return
         const dy=start.point.clientY-end.clientY
         if(Math.abs(dy)<Math.max(16,Math.abs(start.point.clientX-end.clientX)))return
-        arrival={from:start.from,part:start.part,dir:Math.sign(dy),time:performance.now()}
+        arrival={from:start.from,part:start.part,dir:Math.sign(dy),distance:Math.abs(dy),time:performance.now()}
         queue()
       },passive)
     }
@@ -591,12 +608,28 @@
     }
     function land(stage){
       paintedY=scrollY
-      if(!arrival)return false
-      const {from,dir,time,wheel,peak,stamp,part}=arrival
       const {top,bottom,tourEnd,turn,unit}=stage
-      const now=performance.now()
-      if(!unit||now-time>(wheel?100:180)||!available()){arrival=null;return false}
       const origin=scrollY+top
+      const now=performance.now()
+      if(held){
+        if(!unit||(!held.down&&now-held.at>200)||!available()){
+          held=null
+          return false
+        }
+        const target=held.part===undefined?held.from:origin+offset(held.part,tourEnd,turn)
+        if(Math.abs(target-scrollY)<1)return false
+        held.at=now
+        scrollTo({top:target,behavior:'instant'})
+        paintedY=scrollY
+        return true
+      }
+      // A long native swipe can cross a stop before touchend. Catch it
+      // before the camera shows a later part, even with a finger still down.
+      const drift=finger?scrollY-finger.from:0
+      const intent=arrival||(Math.abs(drift)>=28&&{from:finger.from,part:finger.part,dir:Math.sign(drift),time:now})
+      if(!intent)return false
+      const {from,dir,time,wheel,peak,stamp,part,distance}=intent
+      if(!unit||now-time>(wheel?100:180)||!available()){arrival=null;return false}
       const first=origin+tourEnd*captionLead
       const finish=scrollY+bottom-bench.offsetHeight
       // If WebKit already owns an in-tour pan, limit its coast to the
@@ -606,18 +639,20 @@
         arrival=null
         return false
       }
-      const target=origin+(next===cards.length?turn:tourEnd*partCenter(next))
-      const boundary=part===undefined&&dir>0?first:target
-      if((scrollY-boundary)*dir<0){
+      const target=origin+offset(next,tourEnd,turn)
+      const reached=part===undefined
+        ? dir>0?scrollY>=first:scrollY<=target
+        : distance>=28||(scrollY-from)*dir>=28
+      if(!reached){
         // A continuous native coast may run longer than its last touch.
-        if(!wheel&&scrollY!==arrival.last){arrival.last=scrollY;arrival.time=now}
+        if(arrival&&!wheel&&scrollY!==arrival.last){arrival.last=scrollY;arrival.time=now}
         return false
       }
       arrival=null
       if(wheel){
         burst={dir,step:dir,at:stamp,steppedAt:stamp,peak,low:Infinity,fading:0,amount:0}
         followWheel()
-      }
+      }else hold(next,!!finger)
       scrollTo({top:target,behavior:'instant'})
       paintedY=scrollY
       return true
@@ -626,6 +661,7 @@
     // decline from the peak, then look for acceleration out of that trough.
     // Equal ticks and a long fading tail stay part of the original gesture.
     function wheel(e){
+      held=null
       if(!e.cancelable||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||
           !e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY))return
       if(arrival?.wheel&&arrival.from!==scrollY)land(measure())
@@ -664,7 +700,7 @@
       scrollTo({top:here.at(next),behavior:'instant'})
     }
     // A touch belongs to the tour only if it began on the pinned lamp or
-    // its keys. Leave non-cancelable moves to the browser until release.
+    // its keys. Native pans are handled by land() above.
     function start(e){
       reset()
       if(e.touches.length!==1||e.defaultPrevented)return
@@ -689,7 +725,7 @@
       if(next<0||next>(snapLit?cards.length:cards.length-1))return reset()
       e.preventDefault()
       if(Math.abs(dy)<28)return
-      finger=null
+      hold(next,true)
       swipe.stepped=true
       scrollTo({top:swipe.at(next),behavior:'instant'})
     }
@@ -700,12 +736,12 @@
       el.addEventListener('touchstart',start,{passive:true})
       el.addEventListener('touchmove',drag,{passive:false})
       el.addEventListener('touchend',()=>{swipe=null},{passive:true})
-      el.addEventListener('touchcancel',reset,{passive:true})
+      el.addEventListener('touchcancel',lift,{passive:true})
     }
     addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')reset()},{passive:true})
     for(const type of ['keydown','pagehide','hashchange','popstate'])
       addEventListener(type,reset,{passive:true})
-    return {reset,land,stepped:()=>swipe?.stepped}
+    return {reset,land,hold,stepped:()=>swipe?.stepped}
   }
   const snapping=snapParts?componentStops():null
   // Catch momentum only inside the fully lit hold. Campaign starts its
@@ -817,9 +853,13 @@
       root.classList.toggle('assembly-pinned',guided&&top<=0&&closing<1)
       const here=visible&&top<innerHeight*.18&&bottom>innerHeight*.64
       const view=playEnding?playEnding(stage):stage
-      if(skip){
-        const hide=!(phone.matches&&guided&&!photo.hidden&&top<=0&&view.opening<1)
-        if(skip.disabled!==hide)skip.disabled=hide
+      if(snapLit){
+        const pinned=guided&&!photo.hidden&&top<=0&&stage.opening<1
+        root.classList.toggle('part-steps',pinned)
+        // A and the assembled bulb need an open direction for native exits.
+        root.classList.toggle('inner-step',pinned&&partSlot(stage.opening)>=1)
+        const hide=!phone.matches||!pinned||view.opening===1
+        if(skip&&skip.disabled!==hide)skip.disabled=hide
       }
       readOverview(here,view)
       return
@@ -889,12 +929,21 @@
   // A short release can arrive without a click when a finger stops a
   // coast. Guided buttons have a fixed destination even if a click follows.
   function tap(button){
+    const exit=button===skip
     let start
     const near=p=>start&&p&&start.identifier===p.identifier&&
       Math.hypot(p.clientX-start.clientX,p.clientY-start.clientY)<16
     button.addEventListener('touchstart',e=>{
       start=e.touches.length===1?e.touches[0]:null
-    },{passive:true})
+      // Keep a tap on the exit from merely stopping the previous coast.
+      // Activation still waits for a short, uncancelled release.
+      if(exit&&start){
+        if(e.cancelable)e.preventDefault()
+        e.stopPropagation()
+        snapping.reset()
+        snapping.hold(undefined,true)
+      }
+    },{passive:!exit})
     button.addEventListener('touchmove',e=>{
       if(e.touches.length!==1||!near(e.touches[0]))start=null
     },{passive:true})
@@ -902,10 +951,11 @@
     button.addEventListener('touchend',e=>{
       const tapped=near(e.changedTouches[0])
       start=null
-      if(!tapped||index.inert||snapping?.stepped()||e.touches.length||e.defaultPrevented)return
+      if(!tapped||(exit?button.disabled:index.inert)||snapping?.stepped()||e.touches.length||e.defaultPrevented)return
       if(e.cancelable)e.preventDefault()
       else if(!snapParts||!guided||photo.hidden)return
       button.click()
+      if(snapLit&&guided&&!photo.hidden)snapping.hold(exit?cards.length:stops.indexOf(button))
     },{passive:false})
   }
   if(skip){

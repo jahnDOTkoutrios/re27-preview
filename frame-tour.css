@@ -432,6 +432,15 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 /* An immediate flick can reach Inside during the initial dock reveal.
    Finish its narrow clipping mask before the outer keys become tappable. */
 .frame-six .dock.show-parts{animation-delay:0s;animation-duration:0s}
+/* Only intermediate stops own both vertical directions. Keep the document
+   scrollable at all times, including on the first and final gestures. */
+.frame-six #exploded.inner-step,
+.frame-six:has(#exploded.inner-step) .dock .tour-index{touch-action:none}
+html:has(#exploded.part-steps){scrollbar-color:transparent transparent}
+@media(max-width:860px),(pointer:coarse){
+  html:has(#exploded.part-steps){scrollbar-width:none}
+  html:has(#exploded.part-steps)::-webkit-scrollbar{display:none}
+}
 .frame-six #exploded .skip-parts{display:none}
 .frame-tour #exploded[data-return] .tour-skip:not(:focus-visible){
   clip-path:inset(50%);pointer-events:none
@@ -450,10 +459,13 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   /* Centre the exit on Inside without changing the header or camera height. */
   .frame-six #exploded.guided .skip-parts{
     display:grid;place-items:center;position:absolute;right:0;top:50%;translate:0 -50%;
-    width:44px;height:44px;padding:0;border:0;border-radius:50%;touch-action:manipulation;
+    width:44px;height:44px;padding:0;border:0;border-radius:50%;touch-action:none;
     color:white;background:var(--smoke);box-shadow:var(--lip);
     -webkit-backdrop-filter:var(--diffusion);backdrop-filter:var(--diffusion);
     transition:opacity .24s ease,scale .34s var(--rail-ease),visibility 0s
+  }
+  .frame-six #exploded.guided .skip-parts:before{
+    content:"";position:absolute;inset:-6px
   }
   .frame-six #exploded.guided .skip-parts:disabled{
     opacity:0;scale:.86;visibility:hidden;pointer-events:none;
