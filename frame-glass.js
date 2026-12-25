@@ -240,20 +240,27 @@
     }
   }
 
+  function transitioning(property){
+    return dock?.getAnimations().some(
+      motion=>motion.transitionProperty===property&&motion.playState==='running')
+  }
+
   function render(now){
     frame=0
     // The six part keys sit over a black stage. No film is sampled here,
     // so avoid measuring every reel while the captions change.
     if(dock&&dock.classList.contains('show-parts'))return idle()
     const panel=document.querySelector('dialog[open]')
-    if(opaque.matches||document.hidden||(panel&&panel.dataset?.rail!=='wave'))return idle()
+    if(opaque.matches||document.hidden)return idle()
+    // showModal() runs before the last visible frame of the dock.
+    const exiting=panel&&panel.dataset?.rail!=='wave'
+    if(exiting&&!transitioning('opacity'))return idle()
     const sources=films()
     if(!sources.length)return idle()
     const opening=entrance?.playState==='running'
     // A card closes with the dock still transparent. Prepare the glass
     // before the fade and follow the expansion even on a paused frame.
-    const returning=dock&&!panel&&dock.getAnimations().some(
-      motion=>motion.transitionProperty==='scale'&&motion.playState==='running')
+    const returning=!panel&&transitioning('scale')
     const items=[]
     for(const el of controls){
       const r=el.getBoundingClientRect()
@@ -283,7 +290,7 @@
     }
     if(!items.length)return idle()
     // A paused film or poster won't deliver video frames during the lift.
-    if(returning||(opening&&entrance.currentTime>=entrance.effect.getTiming().delay))wake()
+    if(exiting||returning||(opening&&entrance.currentTime>=entrance.effect.getTiming().delay))wake()
     for(const [el,face] of faces)if(!face.canvas.hidden&&!items.some(item=>item.el===el))hide(el,face)
     const area={
       left:Math.floor(Math.min(...items.map(({r})=>r.left)))-32,
