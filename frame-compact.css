@@ -17,7 +17,7 @@
   }
   .frame-compact-campaign .campaign-claim h2.entered span+span{animation-delay:.1s}
   @keyframes claim-in{
-    from{opacity:0;transform:translateY(.78em)}
+    from{opacity:0;transform:translateY(var(--claim-rise,.78em))}
   }
 }
 .frame-compact-campaign footer#finale[data-directory]{
@@ -47,7 +47,7 @@
 }
 @media(max-width:860px){
   /* The mobile assembly already reserves a heading and caption above the lens. */
-  .frame-compact-campaign .campaign-claim{padding-bottom:0}
+  .frame-compact-campaign .campaign-claim{padding-bottom:0;--claim-rise:0px}
 }
 @media(max-width:680px){
   .frame-compact-campaign .campaign-claim{padding-top:70px}

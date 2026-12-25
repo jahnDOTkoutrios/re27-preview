@@ -23,8 +23,7 @@
   const snapLit=snapParts&&study!=='snap'
   const skip=snapLit&&find('.skip-parts')
   const phone=matchMedia('(max-width:860px)')
-  const followsClaim=root.previousElementSibling?.classList.contains('campaign-claim')
-  let overviewLift=0
+  const followsClaim=snapLit&&root.previousElementSibling?.classList.contains('campaign-claim')
   const partTravel=18+cards.length*(snapParts?60:42)
   const captionLead=18/partTravel
   // Manual inspection owns the next dismissal gesture. The guided VI
@@ -39,6 +38,7 @@
   const smooth=x=>{x=clamp(x);return x*x*(3-2*x)}
   const mix=(from,to,p)=>from+(to-from)*p
   const overview={z:1,y:0,part:-1}
+  const claimOverview={...overview,lift:84}
   const cameras=centers.map((center,i)=>({z:zooms[i],y:(.5-center)*zooms[i],part:i}))
   const returnAt=.9, seatedAt=1.223
   const inspectUntil=returnAt+(seatedAt-returnAt)*.135
@@ -230,6 +230,45 @@
   // pose 032. Use the decoded strip for all of them, including the screws.
   // A band clips only its own pixels, avoiding seven full-height textures.
   const seams=[0,1740,2370,3088,3690,5360,6818,8192]
+  // Fade the seven islands independently on the original still. The cuts
+  // lie in transparent gaps, so no extra copies of the detail image load.
+  const veils=snapLit?seams.slice(1).map((bottom,i)=>{
+    const veil=document.createElement('span')
+    veil.className='part-veil'
+    veil.setAttribute('aria-hidden','true')
+    veil.style.top=100*seams[i]/8192+'%'
+    veil.style.bottom=100*(1-bottom/8192)+'%'
+    model.append(veil)
+    return veil
+  }):[]
+  let revealed=veils.length,nextReveal=0
+  function revealOverview(top,lift){
+    if(guided&&top>=innerHeight){
+      if(revealed){
+        for(const veil of veils)veil.classList.toggle('waiting',true)
+        revealed=0
+        nextReveal=0
+      }
+      root.classList.toggle('awaiting-overview',true)
+      return
+    }
+    // A slow scroll triggers each fade as the component enters. Space
+    // simultaneous arrivals apart, but never delay the interactive tour.
+    const entry=phone.matches?.72:.88
+    const progress=(entry-(top-lift)/innerHeight)/(phone.matches?.58:.76)
+    const skipIntro=!guided||top<=innerHeight*.15
+    if(!skipIntro&&progress<0)return
+    root.classList.toggle('awaiting-overview',false)
+    if(revealed===veils.length)return
+    const now=performance.now()
+    while(revealed<veils.length&&(skipIntro||progress>=seams[revealed]/8192)){
+      const veil=veils[revealed++]
+      nextReveal=Math.max(nextReveal,now)
+      veil.style.transitionDelay=skipIntro?'0ms':(nextReveal-now)+'ms'
+      veil.classList.toggle('waiting',false)
+      nextReveal+=80
+    }
+  }
   const planes=[]
   let exposure=''
   function depth(z){
@@ -280,6 +319,9 @@
     // Size the graphic itself to preserve the SVG's one-pixel non-scaling lines.
     const z=Math.min(maxZoom,pose.z)
     if(optional){
+      // Keep the lens and Campaign claim in the same scroll flow. Only
+      // the first camera move takes back the room for the mobile caption.
+      if(followsClaim)viewport.parentElement.style.translate=pose.lift?'0 -'+pose.lift+'px':''
       // The raster tour can zoom without laying out and resizing seven
       // textured layers on every frame. Keep their native proportions.
       const y=height*pose.y*z/pose.z
@@ -340,7 +382,8 @@
       // Separate first so the camera follows a recognisable part.
       if(spread<end&&+slider.value<end)scrub(mix(spread,end,1-(1-clamp(t*1.65))**2))
       const f=optional?1-(1-t)**3*(1+(pullback||stepping?3:1.55)*t):snap?smooth(t):1-Math.pow(1-t,4)
-      pose=f===1?target:{z:mix(origin.z,target.z,f),y:mix(origin.y,target.y,f)}
+      pose=f===1?target:{z:mix(origin.z,target.z,f),y:mix(origin.y,target.y,f),
+        lift:mix(origin.lift||0,target.lift||0,f)}
       shift(f===1?targetLead:mix(from,targetLead,f))
       paint()
       moving=f<1?requestAnimationFrame(step):0
@@ -440,7 +483,7 @@
   }
   const partSlot=opening=>(opening-captionLead)/(1-captionLead)*cards.length
   const partCenter=i=>mix(captionLead,1,(i+.5)/cards.length)
-  function readOverview(here,{unit,opening,closing,closingSvh}){
+  function readOverview(here,{unit,opening,closing,closingSvh},wide){
     if(message)root.classList.toggle('show-message',guided&&!photo.hidden&&closingSvh>=messageStart)
     const still=!unit||photo.hidden
     const spread=startOpen?1:opening
@@ -463,7 +506,7 @@
     const slot=partSlot(opening)
     const part=slot<0||opening===1?-1:Math.floor(slot)
     if(startOpen){
-      const view=cameras[part]||overview
+      const view=cameras[part]||wide
       // Retarget the existing camera only at letter boundaries. Ticks
       // inside a caption update the rim without restarting the easing.
       // A fast flick can skip the pullback. Show the whole bulb by
@@ -471,7 +514,7 @@
       if(closingSvh>=105&&(moving||target!==overview))move(overview)
       else if(view!==target){
         if(part>=0)model.dispatchEvent(new Event('assemblyinspect'))
-        move(view,true)
+        move(view,part>=0||active>=0||!!moving)
       }
     }else select(part)
     // Use the same fractional position as the caption, even in reverse.
@@ -516,6 +559,27 @@
   }
   const playEnding=snapLit&&timedEnding()
   let assembling=false
+  // A distant key can move the document by three screens in one paint,
+  // leaving the sticky surface behind. Keep its scroll increments at most
+  // one normal swipe apart. The camera and label go straight to the key.
+  let keyJump
+  function alignKey(stage){
+    if(!keyJump)return false
+    if(!stage.unit||photo.hidden||Math.abs(scrollY-keyJump.y)>1){
+      keyJump=null
+      return false
+    }
+    const delta=stage.top+stage.tourEnd*partCenter(keyJump.part)
+    const step=stage.tourEnd*(1-captionLead)/cards.length
+    const done=Math.abs(delta)<=step+1
+    scrollTo({top:scrollY+(done?delta:Math.sign(delta)*step),behavior:'instant'})
+    if(done||scrollY===keyJump.y)keyJump=null
+    else{
+      keyJump.y=scrollY
+      queue()
+    }
+    return true
+  }
   // Use the same centres as a tap. The document itself never snaps.
   function componentStops(){
     index.classList.toggle('snap-keys',true)
@@ -548,6 +612,7 @@
       if(!unit)return
       const origin=scrollY+top
       const at=i=>origin+offset(i,tourEnd,turn)
+      if(keyJump)return {part:keyJump.part,at}
       // The compositor may have already moved away from the last stop.
       if(held?.wheel&&performance.now()-held.at<=200)return {part:held.part,at}
       const distance=y-origin
@@ -867,7 +932,8 @@
   function read(){
     scheduled=0
     let stage=measure()
-    if(snapping?.land(stage)||(land&&land(stage)))stage=measure()
+    if(alignKey(stage)||snapping?.land(stage)||(land&&land(stage)))stage=measure()
+    if(keyJump)stage.opening=partCenter(keyJump.part)
     const {top,bottom,t,unit,closing}=stage
     // During the eased handoff the bench travels beyond the end of the tour.
     visible=top<innerHeight&&(bottom>0||(!optional&&relight&&guided&&bench.getBoundingClientRect().bottom>0))
@@ -880,18 +946,9 @@
       root.classList.toggle('assembly-pinned',guided&&top<=0&&closing<1)
       const here=visible&&top<innerHeight*.18&&bottom>innerHeight*.64
       const view=playEnding?playEnding(stage):stage
+      const wide=followsClaim&&phone.matches&&guided&&view.opening<captionLead?claimOverview:overview
       if(snapLit){
-        // Borrow room from the hidden mobile captions below the Campaign
-        // claim. Ease back to the normal framing before the stage pins.
-        const lift=guided&&phone.matches&&followsClaim?84*smooth(top/360):0
-        if(lift!==overviewLift){
-          viewport.style.translate=lift?'0 -'+lift+'px':''
-          overviewLift=lift
-        }
-        // Reveal the lens once it clears the dock and re-arm only off screen.
-        if(!guided||top>=innerHeight||top-lift<=innerHeight*(phone.matches?.72:.88)){
-          root.classList.toggle('awaiting-overview',guided&&top>=innerHeight)
-        }
+        revealOverview(top,wide.lift||0)
         const pinned=guided&&!photo.hidden&&top<=0&&stage.opening<1
         assembling=guided&&!photo.hidden&&stage.opening===1&&view.closingSvh<messageStart
         root.classList.toggle('part-steps',pinned||assembling)
@@ -900,7 +957,7 @@
         const hide=!phone.matches||!pinned||view.opening===1
         if(skip&&skip.disabled!==hide)skip.disabled=hide
       }
-      readOverview(here,view)
+      readOverview(here,view,wide)
       return
     }
     // Return the main navigation as the final component stops being inspected.
@@ -1020,9 +1077,13 @@
         // Jump within the same tour without installing a scroll-to-dismiss
         // listener. The next swipe can carry on straight to the next part.
         if(startOpen&&!still){
+          if(keyJump?.part===i)return
           snapping?.reset()
           const delta=top+tourEnd*partCenter(i)
-          if(Math.abs(delta)>1)scrollTo({top:scrollY+delta,behavior:'instant'})
+          keyJump=null
+          if(snapLit&&active>=0&&Math.abs(delta)>tourEnd*(1-captionLead)/cards.length+1){
+            keyJump={part:i,y:scrollY}
+          }else if(Math.abs(delta)>1)scrollTo({top:scrollY+delta,behavior:'instant'})
           queue()
           return
         }

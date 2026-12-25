@@ -233,6 +233,7 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-return]{
 .frame-tour .depth-band{display:none;position:absolute;left:37.5%;width:25%;background-repeat:no-repeat;pointer-events:none}
 .frame-tour .render.depth .depth-band{display:block}
 .frame-tour .render.depth>.assembly-light{display:none}
+.part-veil{display:none}
 /* Keep the zoomed texture on the same layer on both sides of hover. */
 .frame-six .render.depth .depth-band{filter:brightness(1)}
 .frame-six .render.depth .depth-band.lit{filter:brightness(var(--hover-gain,1))}
@@ -869,6 +870,13 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-start-open]{
   --rejoin:calc(var(--part-travel,270svh) + 24svh)
 }
 @media screen and (prefers-reduced-motion:no-preference){
+  .frame-six #exploded.guided.before-assembly .part-veil{
+    display:block;position:absolute;inset-inline:0;z-index:2;pointer-events:none;
+    background:#000;opacity:0;transition:opacity .54s cubic-bezier(.24,.64,.32,1)
+  }
+  .frame-six #exploded.guided.before-assembly .part-veil.waiting{
+    opacity:1;transition:none
+  }
   /* Move the outer model only on approach. A fast entry goes straight
      to the camera pose without moving the sticky stage or the controls. */
   .frame-six #exploded.guided[data-start-open].before-assembly .model{
@@ -877,6 +885,9 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-start-open]{
   .frame-six #exploded.guided[data-start-open].awaiting-overview .model{
     opacity:0;transform:translateY(4svh) scale(.96);transition:none
   }
+}
+@media(max-width:860px){
+  .frame-six #exploded.guided[data-start-open].awaiting-overview .model{transform:none}
 }
 .frame-six .light-message{
   position:absolute;inset:0 0 var(--model-reserve,var(--bottom));z-index:1;
