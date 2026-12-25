@@ -29,6 +29,7 @@
   // text nodes instead of swapping layers during a reverse swipe.
   const bottomCaption=snapLit&&document.body.classList.contains('bottom-caption')
   const extendEdges=bottomCaption&&new URLSearchParams(location.search).get('bleed')!=='off'
+  const manualEdges=extendEdges&&!CSS.supports('(view-timeline-name:--parts) and (animation-range:exit-crossing)')
   const copy=snapLit&&find('.tour-copy')
   const readout=copy&&cards[0].cloneNode(true)
   if(readout){
@@ -773,13 +774,19 @@
     function destination(part,dir,building){
       return building&&part===cards.length&&dir>0?part:part+dir
     }
+    // A late native offset can arrive after the usual 200ms, while the
+    // camera is still on its way to the selected letter. A new gesture
+    // releases this guard immediately, including a reversal.
+    const mobileStudy=()=>bottomCaption&&phone.matches
+    const holding=now=>held&&(held.down||now-held.at<=200||
+      (mobileStudy()&&!held.wheel&&moving&&held.part===active&&active>=0))
     function land(stage){
       paintedY=scrollY
       const {top,bottom,tourEnd,turn,unit}=stage
       const origin=scrollY+top
       const now=performance.now()
       if(held){
-        if(!unit||(!held.down&&now-held.at>200)||!available()){
+        if(!unit||!holding(now)||!available()){
           held=null
           return false
         }
@@ -880,8 +887,9 @@
     function start(e){
       if(e.touches.length!==1||e.defaultPrevented)return reset()
       const key=snapLit&&e.currentTarget===index&&!index.inert&&e.target?.closest?.('[data-focus]')
-      const coasting=key&&held&&performance.now()-held.at<=200
-      // WebKit can move the page between the last paint and touchdown.
+      const coasting=(key||mobileStudy())&&holding(performance.now())
+      // Restore the previous destination before sampling the next swipe.
+      // Otherwise a late native offset can count as a second step.
       if(coasting&&!keyJump&&paintedY!==scrollY)land(measure())
       reset()
       const here=position()
@@ -1049,7 +1057,7 @@
         revealOverview(top,wide.lift||0)
         const pinned=guided&&!photo.hidden&&top<=0&&stage.opening<1
         assembling=guided&&!photo.hidden&&stage.opening===1&&view.closingSvh<messageStart
-        if(extendEdges&&phone.matches&&pinned){
+        if(manualEdges&&phone.matches&&pinned){
           root.style.setProperty('--bleed-y',-top+'px')
         }
         root.classList.toggle('part-steps',pinned||assembling)

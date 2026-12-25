@@ -172,8 +172,25 @@
   }
   .bottom-caption #exploded.guided.part-steps .part-bleed:not([hidden]){
     display:block;position:absolute;pointer-events:none;z-index:1;
-    left:0;right:0;top:calc(var(--bleed-y) - 160px);height:calc(100svh + 320px);
+    left:0;right:0;top:calc(var(--bleed-y,0px) - 160px);height:calc(100svh + 320px);
     overflow:clip
+  }
+  /* Match the section's movement on the scroll timeline. The top of
+     the section crosses the screen origin at 0%, its bottom at 100%. */
+  @supports (view-timeline-name:--parts) and (animation-range:exit-crossing){
+    .bottom-caption #exploded.guided{
+      view-timeline-name:--parts;
+      view-timeline-inset:0
+    }
+    .bottom-caption #exploded.guided .part-bleed{
+      animation:follow-parts linear both;
+      animation-timeline:--parts;
+      animation-range:exit-crossing 0% exit-crossing 100%
+    }
+    @keyframes follow-parts{
+      from{transform:translate3d(0,0,0)}
+      to{transform:translate3d(0,calc(100svh + var(--assembly-travel)),0)}
+    }
   }
   .part-bleed>div{
     position:absolute;left:50%;top:calc(160px + var(--bleed-center));
