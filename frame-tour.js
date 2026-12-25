@@ -27,7 +27,8 @@
   // Keep the original descriptions for aria-controls, live announcements
   // and the tallest grid row. On phones, paint into one stable set of
   // text nodes instead of swapping layers during a reverse swipe.
-  const documentPin=snapLit&&document.body.classList.contains('bottom-caption')&&find('.assembly-pin')
+  const bottomCaption=snapLit&&document.body.classList.contains('bottom-caption')
+  const extendEdges=bottomCaption&&new URLSearchParams(location.search).get('bleed')!=='off'
   const copy=snapLit&&find('.tour-copy')
   const readout=copy&&cards[0].cloneNode(true)
   if(readout){
@@ -41,11 +42,7 @@
   }
   const followsClaim=snapLit&&root.previousElementSibling?.classList.contains('campaign-claim')
   const partTravel=18+cards.length*(snapParts?60:42)
-  // On iOS all six cameras share one document position. Moving Safari's
-  // scroll layer and counter-moving the artwork can paint on separate frames.
-  const parked=()=>documentPin&&phone.matches
-  let parkedPart=null
-  const captionLead=()=>parked()?18/48:18/partTravel
+  const captionLead=18/partTravel
   // Manual inspection owns the next dismissal gesture. The guided VI
   // tour follows the scroll instead, even after tapping a letter.
   let inspecting=-1, pressed=-1
@@ -212,12 +209,13 @@
   let captionFade
   function updateCaption(next){
     captionFade?.cancel()
+    captionFade=null
     const write=()=>{
       for(let i=0;i<readout.children.length;i++){
         readout.children[i].firstChild.data=next.children[i].textContent
       }
     }
-    if(!documentPin||!phone.matches||reduce.matches||!next||active<0){
+    if(!bottomCaption||!phone.matches||reduce.matches||!next||active<0){
       if(next)write()
       return
     }
@@ -334,11 +332,39 @@
       depth(Math.min(maxZoom,pose.z))
     }
   }
+  // Safari clips sticky artwork at the toolbars. Extend only its pixels
+  // behind the opaque sticky bench. This copy cannot move the camera,
+  // receive gestures, or participate in the section's scroll geometry.
+  let bleed,strip
+  function extendBands(){
+    if(!bleed){
+      bleed=document.createElement('div')
+      bleed.className='part-bleed'
+      bleed.setAttribute('aria-hidden','true')
+      strip=document.createElement('div')
+      bleed.append(strip)
+      root.append(bleed)
+      for(const plane of planes){
+        plane.edge=plane.layer.cloneNode(false)
+        plane.edge.className='depth-band'
+        strip.append(plane.edge)
+      }
+    }
+    for(const {layer,edge} of planes){
+      edge.style.backgroundImage=layer.style.backgroundImage
+      edge.style.backgroundSize=layer.style.backgroundSize
+      edge.style.transform=layer.style.transform
+      edge.style.opacity=layer.style.opacity
+    }
+    strip.style.transform=model.style.transform
+    bleed.hidden=false
+  }
   function depth(z){
     const src=photo.currentSrc
     const detail=src&&/detail-(4096|8192)\.webp/.test(src)
     const enabled=!save&&!reduce.matches&&+slider.value===end&&!photo.hidden&&
       (detail&&(entering||z>1.005)||entering&&src&&/\/032\.webp/.test(src))
+    if(bleed&&(!enabled||!guided||!phone.matches||z<=1.005))bleed.hidden=true
     if(!enabled){
       if(exposure)model.classList.remove('depth')
       return
@@ -366,6 +392,7 @@
       layer.style.opacity=1-.32*falloff*strength
     }
     model.classList.add('depth')
+    if(extendEdges&&guided&&phone.matches&&z>1.005)extendBands()
   }
   if(relight)photo.addEventListener('load',()=>{
     depth(Math.min(maxZoom,pose.z))
@@ -380,7 +407,7 @@
       if(followsClaim)viewport.parentElement.style.translate=pose.lift?'0 -'+pose.lift+'px':''
       // The raster tour can zoom without laying out and resizing seven
       // textured layers on every frame. Keep their native proportions.
-      const raise=documentPin&&phone.matches?height*.105*smooth(z-1):0
+      const raise=bottomCaption&&phone.matches?height*.105*smooth(z-1):0
       const y=height*pose.y*z/pose.z-raise
       // The caption releases immediately, but the camera takes another
       // 440 ms to clear the top edge. Follow the actual pose on reversal too.
@@ -538,17 +565,8 @@
     addEventListener('pagehide',finish,{signal:owner.signal})
     owner.signal.addEventListener('abort',()=>clearTimeout(tail))
   }
-  const partSlot=opening=>(opening-captionLead())/(1-captionLead())*cards.length
-  const stopOffset=(i,tourEnd,turn)=>i===cards.length?turn:tourEnd*(parked()?33/48:partCenter(i))
-  function goPart(i,y){
-    if(parked()){
-      parkedPart=i<cards.length?i:null
-      queue()
-      if(Math.abs(y-scrollY)<1)return
-    }
-    scrollTour(y)
-  }
-  const partCenter=i=>mix(captionLead(),1,(i+.5)/cards.length)
+  const partSlot=opening=>(opening-captionLead)/(1-captionLead)*cards.length
+  const partCenter=i=>mix(captionLead,1,(i+.5)/cards.length)
   function readOverview(here,{unit,opening,closing,closingSvh},wide){
     if(message)root.classList.toggle('show-message',guided&&!photo.hidden&&closingSvh>=messageStart)
     const still=!unit||photo.hidden
@@ -636,9 +654,9 @@
       return false
     }
     const delta=stage.top+stage.tourEnd*partCenter(keyJump.part)
-    const step=stage.tourEnd*(1-captionLead())/cards.length
+    const step=stage.tourEnd*(1-captionLead)/cards.length
     const done=Math.abs(delta)<=step+1
-    scrollTour(scrollY+(done?delta:Math.sign(delta)*step))
+    scrollTo({top:scrollY+(done?delta:Math.sign(delta)*step),behavior:'instant'})
     if(done||scrollY===keyJump.y)keyJump=null
     else{
       keyJump.y=scrollY
@@ -649,7 +667,6 @@
   // Use the same centres as a tap. The document itself never snaps.
   function componentStops(){
     index.classList.toggle('snap-keys',true)
-    if(documentPin)root.classList.add('shared-stop')
     root.style.setProperty('--part-travel',partTravel+'svh')
     if(snapLit)root.style.setProperty('--assembly-travel','calc(var(--rejoin) + 46svh)')
     let burst,swipe,arrival,finger,tail,held,paintedY=scrollY
@@ -672,19 +689,19 @@
       swipe=finger=null
       if(held?.down){held.down=false;held.at=performance.now()}
     }
+    const offset=(i,tourEnd,turn)=>i===cards.length?turn:tourEnd*partCenter(i)
     function position(y=scrollY){
       if(!available())return
       const {unit,top,bottom,tourEnd,turn}=measure()
       if(!unit)return
       const origin=scrollY+top
-      const at=i=>origin+stopOffset(i,tourEnd,turn)
-      if(parked()&&parkedPart!==null&&y>=origin+tourEnd*captionLead()&&y<origin+tourEnd)return {part:parkedPart,at}
+      const at=i=>origin+offset(i,tourEnd,turn)
       if(keyJump)return {part:keyJump.part,at}
       // The compositor may have already moved away from the last stop.
       if(held?.wheel&&performance.now()-held.at<=200)return {part:held.part,at}
       const distance=y-origin
       const finish=scrollY+bottom-bench.offsetHeight
-      if(distance<tourEnd*captionLead()||(snapLit?y>=finish:distance>turn))return
+      if(distance<tourEnd*captionLead||(snapLit?y>=finish:distance>turn))return
       const part=distance>=tourEnd?cards.length:Math.floor(partSlot(distance/tourEnd))
       return {part,at}
     }
@@ -766,10 +783,10 @@
           held=null
           return false
         }
-        const target=held.part===undefined?held.from:origin+stopOffset(held.part,tourEnd,turn)
+        const target=held.part===undefined?held.from:origin+offset(held.part,tourEnd,turn)
         if(Math.abs(target-scrollY)<1)return false
         held.at=now
-        scrollTour(target)
+        scrollTo({top:target,behavior:'instant'})
         paintedY=scrollY
         return true
       }
@@ -780,7 +797,7 @@
       if(!intent)return false
       const {from,dir,time,wheel,peak,stamp,part,distance}=intent
       if(!unit||now-time>(wheel?100:180)||!available()){arrival=null;return false}
-      const first=origin+tourEnd*captionLead()
+      const first=origin+tourEnd*captionLead
       const finish=scrollY+bottom-bench.offsetHeight
       // If WebKit already owns an in-tour pan, limit its coast to the
       // adjacent stop. A swipe out of A or away from the lit bulb is free.
@@ -789,7 +806,7 @@
         arrival=null
         return false
       }
-      const target=origin+stopOffset(next,tourEnd,turn)
+      const target=origin+offset(next,tourEnd,turn)
       const reached=part===undefined
         ? dir>0?scrollY>=first:scrollY<=target
         : distance>=28||(scrollY-from)*dir>=28
@@ -804,7 +821,7 @@
         followWheel()
       }
       hold(next,{down:!!finger,wheel})
-      goPart(next,target)
+      scrollTo({top:target,behavior:'instant'})
       paintedY=scrollY
       return true
     }
@@ -855,7 +872,7 @@
       burst.low=Infinity
       burst.fading=0
       hold(next,{wheel:true})
-      if(next!==here.part)goPart(next,here.at(next))
+      if(next!==here.part)scrollTo({top:here.at(next),behavior:'instant'})
       return true
     }
     // A touch belongs to the tour only if it began on the pinned lamp or
@@ -900,7 +917,7 @@
       if(Math.abs(dy)<28)return
       hold(next,{down:true})
       swipe.stepped=true
-      if(next!==swipe.part)goPart(next,swipe.at(next))
+      if(next!==swipe.part)scrollTo({top:swipe.at(next),behavior:'instant'})
     }
     for(const el of [root,snapLit&&dock?dock:index]){
       el.addEventListener('wheel',wheel,{passive:false})
@@ -1004,24 +1021,16 @@
       // Leave room for residual momentum within the pinned pose. Moving
       // within this interval stops native inertia without a visible rewind.
       const stop=message ? messageY+h*.55 : finish-h*.04
-      scrollTour(Math.abs(stop-scrollY)<1?stop+2:stop)
+      scrollTo({top:Math.abs(stop-scrollY)<1?stop+2:stop,behavior:'instant'})
       if(delta)coast(delta,wheelAt)
       return true
     }
   }
   const land=optional&&!snapLit&&lightLanding()
-  function scrollTour(top){
-    scrollTo({top,behavior:'instant'})
-  }
   function read(){
     scheduled=0
     let stage=measure()
     if(alignKey(stage)||snapping?.land(stage)||(land&&land(stage)))stage=measure()
-    if(parkedPart!==null){
-      if(parked()&&stage.unit&&stage.opening>=captionLead()&&stage.opening<1){
-        stage.opening=partCenter(parkedPart)
-      }else parkedPart=null
-    }
     if(keyJump)stage.opening=partCenter(keyJump.part)
     const {top,bottom,t,unit,closing}=stage
     // During the eased handoff the bench travels beyond the end of the tour.
@@ -1035,15 +1044,13 @@
       root.classList.toggle('assembly-pinned',guided&&top<=0&&closing<1)
       const here=visible&&top<innerHeight*.18&&bottom>innerHeight*.64
       const view=playEnding?playEnding(stage):stage
-      const wide=followsClaim&&phone.matches&&guided&&view.opening<captionLead()?claimOverview:overview
+      const wide=followsClaim&&phone.matches&&guided&&view.opening<captionLead?claimOverview:overview
       if(snapLit){
         revealOverview(top,wide.lift||0)
         const pinned=guided&&!photo.hidden&&top<=0&&stage.opening<1
         assembling=guided&&!photo.hidden&&stage.opening===1&&view.closingSvh<messageStart
-        if(documentPin){
-          const stationary=parked()&&parkedPart!==null&&pinned&&Math.abs(top+stopOffset(parkedPart,stage.tourEnd,stage.turn))<1
-          if(stationary)documentPin.style.setProperty('--part-offset',-top+'px')
-          root.classList.toggle('camera-parked',stationary)
+        if(extendEdges&&phone.matches&&pinned){
+          root.style.setProperty('--bleed-y',-top+'px')
         }
         root.classList.toggle('part-steps',pinned||assembling)
         // Keep a native direction open at A and once the bulb is lit.
@@ -1102,6 +1109,10 @@
     width=viewport.clientWidth
     height=Math.min(viewport.clientHeight,width*1.84)
     if(optional)model.style.height=height+'px'
+    if(extendEdges&&phone.matches){
+      root.style.setProperty('--bleed-size',height+'px')
+      root.style.setProperty('--bleed-center',viewport.parentElement.offsetTop+viewport.offsetTop+viewport.clientHeight/2+'px')
+    }
     maxZoom=Math.max(1,width/(height*.19))
     paint()
     queue()
@@ -1160,7 +1171,7 @@
       if(skip.disabled)return
       skip.disabled=true
       snapping.reset()
-      scrollTour(scrollY+rejoin.getBoundingClientRect().top)
+      scrollTo({top:scrollY+rejoin.getBoundingClientRect().top,behavior:'instant'})
       queue()
     })
   }
@@ -1179,20 +1190,16 @@
         if(startOpen&&!still){
           if(keyJump?.part===i)return
           snapping?.reset()
-          if(parked()){
-            goPart(i,scrollY+top+stopOffset(i,tourEnd,turn))
-            return
-          }
           const delta=top+tourEnd*partCenter(i)
           keyJump=null
-          if(snapLit&&active>=0&&Math.abs(delta)>tourEnd*(1-captionLead())/cards.length+1){
+          if(snapLit&&active>=0&&Math.abs(delta)>tourEnd*(1-captionLead)/cards.length+1){
             keyJump={part:i,y:scrollY}
-          }else if(Math.abs(delta)>1)scrollTour(scrollY+delta)
+          }else if(Math.abs(delta)>1)scrollTo({top:scrollY+delta,behavior:'instant'})
           queue()
           return
         }
         if(inspecting<0){
-          if(unit)scrollTour(scrollY+top+turn)
+          if(unit)scrollTo({top:scrollY+top+turn,behavior:'instant'})
           else if(Math.abs(top)>100)bench.scrollIntoView({behavior:'instant',block:'start'})
         }
         inspecting=i
@@ -1209,7 +1216,7 @@
         return
       }
       // Go directly to the chosen stop instead of flashing through five captions.
-      if(unit)scrollTour(scrollY+top+(reset ? .25*unit : first+i*step))
+      if(unit)scrollTo({top:scrollY+top+(reset ? .25*unit : first+i*step),behavior:'instant'})
       else if(top>100||top< -100)bench.scrollIntoView({behavior:'instant',block:'start'})
       manual=scrollY
       partsMode(keysFit.matches)

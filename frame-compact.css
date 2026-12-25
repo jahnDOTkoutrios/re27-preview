@@ -162,19 +162,24 @@
   .frame-ten.frame-tour .drawing-sheet .notes-body>div{grid-column:1;grid-row:4}
 }
 
-/* Campaign study: ?caption=bottom. Keep 18svh for entry and 30svh for the shared camera stop. */
+/* Campaign study: ?caption=bottom. Keep the camera and snap distances
+   intact while allowing neighbouring components to reach the top. */
+.part-bleed{display:none}
 @media(max-width:860px){
-  /* Keep the zoomed artwork in the document so WebKit can paint it
-     behind the bars. The controls keep their own fixed positions. */
-  html .frame-ten.frame-tour.bottom-caption #exploded.assembly.guided[data-start-open].shared-stop{
-    --rejoin:72svh
+  /* The original sticky layer covers the document copy during a snap. */
+  html .frame-ten.frame-tour.bottom-caption #exploded.assembly[data-overview].guided.inspecting .bench{
+    background:#000;overflow:clip;clip-path:none
   }
-  .bottom-caption #exploded.guided.camera-parked .assembly-pin{
-    position:absolute;top:calc(40svh + var(--part-offset,0px))
+  .bottom-caption #exploded.guided.part-steps .part-bleed:not([hidden]){
+    display:block;position:absolute;pointer-events:none;z-index:1;
+    left:0;right:0;top:calc(var(--bleed-y) - 160px);height:calc(100svh + 320px);
+    overflow:clip
   }
-  /* The sticky stage ends at the small viewport. Leave both vertical
-     edges open during zoom, including behind Safari's floating bars. */
-  html .frame-ten.frame-tour.bottom-caption #exploded.assembly[data-overview].guided.inspecting .bench,
+  .part-bleed>div{
+    position:absolute;left:50%;top:calc(160px + var(--bleed-center));
+    width:var(--bleed-size);height:var(--bleed-size);translate:-50% -50%
+  }
+  .frame-tour .part-bleed .depth-band{display:block}
   .frame-compact-campaign.bottom-caption #exploded[data-overview].inspecting .bench .model .viewport{
     overflow:clip visible;
     clip-path:none
