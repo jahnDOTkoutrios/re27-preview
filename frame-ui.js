@@ -168,7 +168,7 @@
     const track=current.parentElement
     // Measure the text itself. The dock scales during arrival and when
     // a sheet opens, so a transformed rectangle would clip the last glyph.
-    track.style.setProperty('--name-width',current.offsetWidth+'px')
+    track.style.setProperty('--name-width',frameSix?getComputedStyle(current).width:current.offsetWidth+'px')
     if(index===previous)return
     for(const el of names){
       // VI shares the component label roll, including interrupted reversals.

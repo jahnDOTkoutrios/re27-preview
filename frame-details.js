@@ -13,7 +13,6 @@
   const pair=document.querySelector('.dock .nav-pair')
   const sources=[...document.querySelectorAll('.chapter .learn,#finale[data-directory] .chapter-card')]
   if(!pair||!sources.length)return
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   const keys=[...pair.querySelectorAll('button')]
   const directory=document.querySelector('#finale[data-directory] nav')
   const modules=document.body.classList.contains('frame-compact-chapters')
@@ -36,7 +35,12 @@
     link.setAttribute('aria-controls',source.hash.slice(1))
     link.inert=true
     plus.setAttribute('aria-hidden','true')
-    label.append(plus)
+    // The text rolls inside a stationary mask. The plus stays outside it.
+    const track=document.createElement('span'),text=document.createElement('span')
+    track.className='detail-name'
+    text.textContent=label.textContent
+    track.append(text)
+    label.replaceChildren(track,plus)
     pair.append(link)
     return {region,link,label}
   })
@@ -44,18 +48,16 @@
   // The three cards share one plus. Reserve the longest label once so
   // the plus and Pre-Order stay anchored when the pointer changes cards.
   pair.classList.toggle('card-labels',!!directory)
-  let active,chosen,motion,frame
+  let active,chosen,frame
   function fit(){
-    if(!active){pair.style.width='';return}
-    const width=directory?Math.max(...items.map(item=>item.label.offsetWidth)):active.label.offsetWidth
-    pair.style.width=width+'px'
+    if(!active){pair.style.removeProperty('--detail-width');return}
+    const width=item=>parseFloat(getComputedStyle(item.label).width)
+    const size=directory?Math.max(...items.map(width)):width(active)
+    pair.style.setProperty('--detail-width',size+'px')
   }
   function show(next){
     if(next===active)return
-    // A reversal starts at the painted width, even halfway through a morph.
     const swap=directory&&active&&next
-    const from=swap?0:pair.offsetWidth
-    if(!swap)motion?.cancel()
     const focused=pair.contains(document.activeElement)
     if(active){
       active.link.inert=true
@@ -67,14 +69,10 @@
       active.link.inert=false
       if(directory)active.region.setAttribute('aria-current','true')
     }
-    pair.classList.toggle('reading',!!active)
+    // Resolve the size before enabling its rule. A style read with an
+    // unset variable in between would interrupt the transition with auto.
     if(!swap)fit()
-    const to=swap?0:pair.offsetWidth
-    if(!reduced.matches&&from!==to){
-      motion=pair.animate([{width:from+'px'},{width:to+'px'}],{
-        duration:460,easing:'cubic-bezier(.21,.81,.18,1)'
-      })
-    }
+    pair.classList.toggle('reading',!!active)
     if(focused)(active?.link||keys[0]).focus({preventScroll:true})
   }
 

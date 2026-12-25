@@ -97,14 +97,14 @@ html{scrollbar-gutter:stable}
   transition:background-color .23s,scale .3s var(--ease)
 }
 .frame-tour .dock .chapter-label:active{scale:.96}
-/* Give both rolls room to dissolve beyond the cap height and baseline.
+/* Give the rolling labels room to dissolve beyond the cap height and baseline.
    Keep the original 1.36em line centred and fully opaque at rest. */
-.frame-six :is(.section-name,.tour-names){
+.frame-six :is(.section-name,.tour-names,.detail-name){
   --roll-mask:linear-gradient(transparent,#000 .44em,#000 calc(100% - .44em),transparent);
   height:1.84em;line-height:1.36;
   -webkit-mask-image:var(--roll-mask);mask-image:var(--roll-mask)
 }
-.frame-six :is(.section-name,.tour-names) span{top:.24em}
+.frame-six :is(.section-name,.tour-names,.detail-name) span{top:.24em}
 @media(prefers-reduced-motion:no-preference){
   /* Earlier names wait above, later ones below. Only the two visible
      names travel, so a fast A to C to B never catches B mid-flight. */

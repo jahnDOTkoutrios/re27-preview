@@ -5,7 +5,7 @@
   const joined=controls.some(el=>el.dataset?.glass==='pair')
   const graphite=document.body.classList.contains('frame-seven')
   const dock=document.querySelector('.frame-six .dock')
-  const entrance=dock?.getAnimations?.().find(a=>a.animationName==='unfold')
+  const entrance=dock?.getAnimations?.().find(a=>a.animationName==='dock-unfold')
   const loupe=controls.find(el=>el.dataset?.glass==='loupe')
   const reels=[...document.querySelectorAll('main .reel')]
   if(!controls.length||!reels.length||!window.createGlassOptics?.prepare)return
@@ -193,11 +193,13 @@
     if(output.width!==width)output.width=width
     if(output.height!==height)output.height=height
     gl.clear(gl.COLOR_BUFFER_BIT)
-    for(const {el,r,radius,w,h,y} of items){
+    for(const {el,r,radius,w,h,y,span} of items){
       const x=r.width/2,mid=r.height/2
       gl.viewport(0,height-y-h,w,h)
-      gl.uniform2f(U.viewport,r.width,r.height)
-      const cx=r.left+x-area.left-area.width/2,cy=r.top+mid-area.top-area.height/2
+      // The box is the visible pill. Map the padded canvas to the film
+      // from its left edge, including any scale applied to the dock.
+      gl.uniform2f(U.viewport,span,r.height)
+      const cx=r.left+span/2-area.left-area.width/2,cy=r.top+mid-area.top-area.height/2
       // V uses the same frame for a clear, hand-held lens and the smoked
       // keys. Scale the sample around the optical centre, never the film.
       const zoom=el===loupe ? 1.24 : 1
@@ -222,10 +224,11 @@
     }
     // Keep each canvas inside its own DOM control so scroll clipping, tap
     // transforms, entrance animations and focus rings all stay native.
-    for(const {el,amount,w,h,y} of items){
+    for(const {el,amount,w,h,y,capacity} of items){
       const face=surface(el)
       if(!face)continue
       const {canvas,paint}=face
+      if(capacity&&canvas.style.width!==capacity+'px')canvas.style.width=capacity+'px'
       if(canvas.width!==w)canvas.width=w
       if(canvas.height!==h)canvas.height=h
       paint.globalCompositeOperation='copy'
@@ -255,18 +258,21 @@
       if(amount<.001)continue
       // Paint the two lenses during the invisible delay. Waiting for the
       // first visible video frame can leave CSS glass up until animationend.
-      const unfolding=opening&&dock.contains(el)
+      const inDock=dock?.contains(el)
+      const unfolding=opening&&inDock
       if(el.checkVisibility?.({opacityProperty:!unfolding})===false)continue
       const style=getComputedStyle(el)
       if(style.visibility!=='visible'||Number(style.opacity)===0||el.closest('[inert]'))continue
       const corner=style.borderTopLeftRadius
       const radius=corner.endsWith('%')?Math.min(r.width,r.height)*parseFloat(corner)/100:
         parseFloat(corner)*r.width/(el.offsetWidth||r.width)
-      // Sample the moving rectangle but keep the canvas at its final
-      // resolution so the rim and grain don't resize as the dock scales.
-      const width=unfolding?parseFloat(style.width):r.width
-      const height=unfolding?parseFloat(style.height):r.height
-      items.push({el,r,radius,amount,width,height})
+      // The parent clips the spare transparent pixels. Reserve space for
+      // the longest title once instead of reallocating both drawing buffers
+      // on every frame of a label change. Allow extra room for enlarged type.
+      const height=inDock?parseFloat(style.height):r.height
+      const capacity=inDock?Math.max(el.dataset.glass==='opal'?160:256,Math.ceil(parseFloat(style.width))):0
+      const span=capacity?capacity*r.height/height:r.width
+      items.push({el,r,radius,amount,width:capacity||r.width,height,capacity,span})
     }
     if(!items.length)return idle()
     // A paused film or poster won't deliver video frames during the lift.
@@ -278,6 +284,11 @@
     }
     area.width=Math.ceil(Math.max(...items.map(({r})=>r.right)))-area.left+32
     area.height=Math.ceil(Math.max(...items.map(({r})=>r.bottom)))-area.top+32
+    // Keep the film crop still while the two buttons move within it.
+    if(items.every(item=>item.capacity)&&area.left>=innerWidth/2-256&&area.left+area.width<=innerWidth/2+256){
+      area.left=Math.floor(innerWidth/2)-256
+      area.width=512
+    }
     const relevant=sources.filter(({clip})=>items.some(({r})=>overlap(r,clip)))
     const videos=new Set(relevant.map(f=>f.media).filter(v=>v.localName==='video'&&!v.paused))
     watch(videos)

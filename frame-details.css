@@ -1,12 +1,18 @@
 /* The menu strokes span 14px. Give the combined control the same
    outer insets as Pre-Order, plus one optical pixel on either side. */
-.frame-six nav.dock .nav-pair .menu-key{
+.frame-six nav.dock .nav-pair{
   --menu-extra:max(1px,var(--inset) + 8px - var(--key) / 2);
-  width:calc(var(--key) + var(--menu-extra));padding-left:var(--menu-extra)
+  --menu-width:calc(var(--key) + var(--menu-extra));
+  --separator-pad:calc((var(--key) - 16px) / 2 + 1px);
+  --outer-pad:calc(var(--inset) + 1px)
 }
-.frame-six nav.dock .nav-pair .chapter-label{padding-right:calc(var(--inset) + 1px)}
-.frame-six nav.dock .nav-pair.menu-right .chapter-label{
-  padding-inline:calc(var(--inset) + 1px) calc((var(--key) - 16px) / 2 + 1px)
+.frame-six nav.dock .nav-pair .menu-key{width:var(--menu-width);padding-left:var(--menu-extra)}
+.frame-six nav.dock .nav-pair .chapter-label{padding-inline:var(--separator-pad) var(--outer-pad)}
+.frame-six nav.dock .nav-pair.menu-right .chapter-label{padding-inline:var(--outer-pad) var(--separator-pad)}
+/* The hidden section name still sizes the glass. Give its existing width
+   transition the new target so a reversal never restarts a second tween. */
+.frame-six .nav-pair.reading .section-name{
+  width:calc(var(--detail-width) - var(--menu-width) - var(--separator-pad) - var(--outer-pad))
 }
 .frame-six nav.dock .nav-pair.menu-right .chapter-label:before{left:auto;right:0}
 .frame-six nav.dock .nav-pair.menu-right .menu-key{padding-inline:0 var(--menu-extra)}
@@ -22,6 +28,30 @@
   .frame-six .nav-pair .menu-key .cross-icon{transition:translate .34s var(--rail-ease)}
 }
 
+/* Grow each actual glass face out from the gap. The grid reserves the
+   finished widths while both rims follow the visible rounded ends. */
+@property --dock-spread{syntax:'<number>';inherits:true;initial-value:1}
+@media(prefers-reduced-motion:no-preference){
+  .frame-six nav.dock{
+    display:grid;grid-template-columns:max-content max-content;column-gap:var(--key-gap);
+    animation-name:dock-unfold
+  }
+  @keyframes dock-unfold{
+    from{--dock-spread:0;--fold-clip:clip;opacity:0;transform:translateY(10px) scale(.92)}
+    to{--dock-spread:1;--fold-clip:clip;opacity:1;transform:none}
+  }
+  .frame-six nav.dock>.nav-pair,.frame-six nav.dock>a.reserve{
+    max-width:calc(var(--key) + (100% - var(--key)) * var(--dock-spread,1))
+  }
+  .frame-six nav.dock>.nav-pair{justify-self:end;overflow:var(--fold-clip,visible)}
+  .frame-six nav.dock>a.reserve{margin-left:0;justify-self:start}
+  .frame-six nav.dock .section-name,.frame-six nav.dock>a.reserve>span{opacity:clamp(0,(var(--dock-spread,1) - .46) * 3,1)}
+  .frame-six nav.dock .menu-key .cross-icon{opacity:clamp(0,(var(--dock-spread,1) - .62) * 4,1)}
+}
+
+/* Keep the lettering on the same layer while the reflection fades underneath. */
+.frame-six nav.dock>a.reserve>span{flex:none;white-space:nowrap;transform:translateZ(0)}
+
 /* VI. Text and control move inside the uninterrupted glass lens. */
 .frame-six nav.dock .nav-pair.reading button{
   pointer-events:none;opacity:0;translate:0 -7px
@@ -31,7 +61,9 @@
   overflow:clip;border-radius:inherit;color:inherit;white-space:nowrap;
   font:inherit;touch-action:manipulation
 }
-.frame-six nav.dock .dock-detail[inert]{opacity:0;pointer-events:none;translate:0 7px}
+.frame-six nav.dock .dock-detail[inert]{opacity:0;pointer-events:none}
+.frame-six .detail-name{display:block;overflow:clip}
+.frame-six .detail-name>span{display:block;position:relative}
 .frame-six .dock-detail>span{
   display:flex;align-items:center;flex:none;width:max-content;
   gap:1.25em;padding-inline:1.28em 5px
@@ -53,6 +85,12 @@
   }
   .frame-six nav.dock .nav-pair :is(button,.dock-detail)[inert]{
     transition:opacity .14s ease,translate .23s var(--rail-ease)
+  }
+  .frame-six .dock-detail .detail-name>span{
+    transition:transform .36s cubic-bezier(.2,.78,.17,1) .09s
+  }
+  .frame-six .dock-detail[inert] .detail-name>span{
+    transform:translateY(85%);transition:transform .23s var(--rail-ease)
   }
   .frame-six .dock-detail i{
     transition:transform .41s var(--rail-ease) .11s,scale .2s var(--rail-ease),box-shadow .2s
@@ -80,10 +118,10 @@
   .frame-six nav.dock .card-labels::after{transition:opacity .14s,scale .24s var(--rail-ease)}
   .frame-six nav.dock .card-labels.reading::after{transition:opacity .24s .09s,scale .32s var(--rail-ease)}
   .frame-six nav.dock .card-labels.reading .dock-detail{
-    transition:opacity .24s ease-out .09s,translate .36s var(--rail-ease) .07s
+    transition:opacity .24s ease-out .09s
   }
   .frame-six nav.dock .card-labels.reading .dock-detail[inert]{
-    translate:0 4px;transition:opacity .12s ease-in,translate .18s ease-in
+    transition:opacity .12s ease-in
   }
 }
 
