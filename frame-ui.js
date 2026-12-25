@@ -214,9 +214,9 @@
       // doesn't interrupt a complete entrance or exit.
       if(y>=.16||y<=.10)title.classList.toggle('departed',y>=.16)
     }else title.style.setProperty('--leave',reduce.matches?0:Math.min(1,y*2.65))
-    // The stacked Campaign links extend Specifications, even on short screens.
+    // Campaign cards extend Specifications and keep their own opening controls.
     const index=Math.max(0,targets.findLastIndex(([,el])=>
-      !(mobileSheet.matches&&el.dataset?.directory)&&el.getBoundingClientRect().top<=innerHeight*.4))
+      !el.dataset?.directory&&el.getBoundingClientRect().top<=innerHeight*.4))
     if(index!==last){
       targets.forEach(([a],i)=>i===index?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current'))
       label(index,last)

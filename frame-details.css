@@ -103,28 +103,6 @@
   .frame-six .dock-detail:hover i{box-shadow:var(--opal-rim),0 0 15px #fff3}
 }
 
-/* A single face belongs to the glass, independent of the moving labels. */
-.frame-six nav.dock .card-labels .dock-detail{justify-content:flex-start}
-.frame-six .card-labels .dock-detail i{visibility:hidden}
-.frame-six nav.dock .card-labels::after{
-  content:"";position:absolute;right:5px;top:5px;pointer-events:none;
-  width:calc(var(--key) - 10px);aspect-ratio:1;border-radius:50%;
-  color:#000;background:var(--plus),var(--opal);box-shadow:var(--opal-rim);
-  opacity:0;scale:.86
-}
-.frame-six nav.dock .card-labels.reading::after{opacity:1;scale:1}
-.frame-six nav.dock .card-labels.reading:active::after{scale:.93}
-@media(prefers-reduced-motion:no-preference){
-  .frame-six nav.dock .card-labels::after{transition:opacity .14s,scale .24s var(--rail-ease)}
-  .frame-six nav.dock .card-labels.reading::after{transition:opacity .24s .09s,scale .32s var(--rail-ease)}
-  .frame-six nav.dock .card-labels.reading .dock-detail{
-    transition:opacity .24s ease-out .09s
-  }
-  .frame-six nav.dock .card-labels.reading .dock-detail[inert]{
-    transition:opacity .12s ease-in
-  }
-}
-
 /* Allow native scrolling in both axes, without double-tap or pinch zoom.
    The gallery and assembly still own their horizontal drag gestures. */
 @media(pointer:coarse),(max-width:860px){
@@ -180,5 +158,23 @@
   .frame-tour .campaign-sheet{--close-inset:6px}
 }
 @media(max-width:680px){
+  /* Fade copy beneath the handle. Keep the sticky gradient below the
+     reel, photos and drawings, and out of the scroll and tap areas. */
+  .frame-six .panel .panel-inner::before{
+    content:"";pointer-events:none;position:sticky;top:0;z-index:1;
+    grid-area:1/1/2/-1;order:-2;flex:none;height:44px;margin-bottom:-44px;
+    background:linear-gradient(#000 6px,#000d 16px,transparent)
+  }
+  .frame-six .chapter-sheet .plate-art,
+  .frame-six #order .edition-pictures,
+  .frame-six #studio .page-body img{position:relative;z-index:2}
+
+  /* The studio's tab bar can wrap. Share its grid row so only the
+     last 22px of the fade extend below the tabs. */
+  .frame-six #studio .panel-bar{grid-area:1/1}
+  .frame-six #studio .panel-inner::before{
+    height:auto;align-self:stretch;margin-bottom:-22px;
+    background:linear-gradient(to top,transparent,#000 22px)
+  }
   .frame-tour .chapter-sheet .study .plate-art{height:min(54vw,28svh)}
 }

@@ -11,29 +11,19 @@
     document.addEventListener(type,preventPinch,{passive:false,capture:true})
   }
   const pair=document.querySelector('.dock .nav-pair')
-  const sources=[...document.querySelectorAll('.chapter .learn,#finale[data-directory] .chapter-card')]
+  // Only film captions move their link into the dock. Campaign cards
+  // already have a plus on each link and keep the section menu visible.
+  const sources=[...document.querySelectorAll('.chapter .learn')]
   if(!pair||!sources.length)return
   const keys=[...pair.querySelectorAll('button')]
-  const directory=document.querySelector('#finale[data-directory] nav')
-  const stacked=directory&&matchMedia('(max-width:680px)')
   const modules=document.body.classList.contains('frame-compact-chapters')
-  const items=sources.map(source=>{
-    const region=source.closest('.caption,.chapter-module,.chapter-card')
-    // Relocate the actual caption link so it never competes with the dock.
-    // Campaign keeps its three image links and shares the current title.
-    const link=directory?document.createElement('a'):source
-    const label=directory?document.createElement('span'):link.querySelector('span')
-    const plus=directory?document.createElement('i'):link.querySelector('i')
-    if(directory){
-      link.href=source.hash
-      link.setAttribute('aria-haspopup','dialog')
-      label.textContent=source.querySelector('h3').textContent
-      link.append(label)
-    }
+  const items=sources.map(link=>{
+    const region=link.closest('.caption,.chapter-module')
+    const label=link.querySelector('span'),plus=link.querySelector('i')
     link.className='dock-detail'
     link.removeAttribute('data-glass')
     link.removeAttribute('data-grow')
-    link.setAttribute('aria-controls',source.hash.slice(1))
+    link.setAttribute('aria-controls',link.hash.slice(1))
     link.inert=true
     plus.setAttribute('aria-hidden','true')
     // The text rolls inside a stationary mask. The plus stays outside it.
@@ -46,73 +36,26 @@
     return {region,link,label}
   })
 
-  // The three cards share one plus. Reserve the longest label once so
-  // the plus and Pre-Order stay anchored when the pointer changes cards.
-  pair.classList.toggle('card-labels',!!directory)
-  let active,chosen,frame
+  let active,frame
   function fit(){
     if(!active){pair.style.removeProperty('--detail-width');return}
-    const width=item=>parseFloat(getComputedStyle(item.label).width)
-    const size=directory?Math.max(...items.map(width)):width(active)
-    pair.style.setProperty('--detail-width',size+'px')
+    pair.style.setProperty('--detail-width',getComputedStyle(active.label).width)
   }
   function show(next){
     if(next===active)return
-    const swap=directory&&active&&next
     const focused=pair.contains(document.activeElement)
-    if(active){
-      active.link.inert=true
-      if(directory)active.region.removeAttribute('aria-current')
-    }
+    if(active)active.link.inert=true
     active=next
     for(const key of keys)key.inert=!!active
-    if(active){
-      active.link.inert=false
-      if(directory)active.region.setAttribute('aria-current','true')
-    }
+    if(active)active.link.inert=false
     // Resolve the size before enabling its rule. A style read with an
     // unset variable in between would interrupt the transition with auto.
-    if(!swap)fit()
+    fit()
     pair.classList.toggle('reading',!!active)
     if(focused)(active?.link||keys[0]).focus({preventScroll:true})
   }
 
-  // Stacked cards have their own plus and leave the dock free for navigation.
-  function currentCard(){
-    if(stacked.matches||directory.getBoundingClientRect().top>innerHeight-90){
-      chosen=undefined
-      return
-    }
-    let nearest,distance=Infinity
-    for(const item of items){
-      const {top,bottom}=item.region.getBoundingClientRect()
-      if(top>innerHeight-75||bottom<0)continue
-      if(item===chosen)return item
-      const d=Math.abs((top+bottom-innerHeight)/2)
-      if(d<distance){nearest=item;distance=d}
-    }
-    chosen=undefined
-    return nearest
-  }
-  if(directory){
-    for(const item of items){
-      const choose=()=>{chosen=item;queue()}
-      item.region.addEventListener('focus',choose)
-      // Starting a swipe on a mobile card is not a selection.
-      item.region.addEventListener('click',choose)
-      item.region.addEventListener('pointermove',e=>{
-        if(e.pointerType==='mouse'&&chosen!==item)choose()
-      })
-    }
-    // Continuing past the directory can open Light without a card click.
-    document.addEventListener('reviewchange',()=>{
-      const panel=document.querySelector('.campaign-sheet[open]')
-      if(panel)chosen=items.find(item=>item.region.hash==='#'+panel.id)
-    })
-  }
-
   function currentSection(){
-    if(directory)return currentCard()
     // Adjacent chapter films change at the centre without a flash of the
     // normal navigation between them. Plain captions have two distinct edges.
     if(modules){
