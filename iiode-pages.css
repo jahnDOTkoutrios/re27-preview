@@ -21,7 +21,7 @@
 .page-body .studio-shades{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:var(--studio-gap)}
 .page-body .studio-line{border-top:1px solid #fff5;margin-top:var(--studio-gap);padding-top:20px}
 .page-body .studio-copyright{
-  display:block;max-width:88ch;margin-top:clamp(28px,5svh,48px);
+  display:block;margin-top:clamp(28px,5svh,48px);
   color:#fff9;font-size:12px;line-height:1.4;text-wrap:pretty
 }
 .page-body .studio-copyright span{display:block;margin-top:.7em}
