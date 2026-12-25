@@ -469,11 +469,6 @@ html:has(#exploded.part-steps){scrollbar-color:transparent transparent}
   transition:opacity .15s ease,visibility 0s .15s
 }
 .frame-six #exploded.guided .skip-parts:enabled{pointer-events:auto}
-@media(min-width:861px){
-  .frame-six #exploded.guided .model-head{
-    inset:max(32px,env(safe-area-inset-top)) var(--edge-in) auto auto;pointer-events:none
-  }
-}
 @media(min-width:861px) and (hover:hover){
   .frame-six #exploded.guided .skip-parts:enabled:hover{opacity:1;background-color:#ffffff26}
 }
@@ -964,15 +959,17 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-start-open]{
   #exploded[data-overview] .tour-copy{width:min(30%,434px)}
   #exploded[data-overview] .tour-card p{max-width:30ch}
 }
+/* Keep the exit at the same screen coordinates through both fades. */
+.frame-six #exploded.guided > .model-head{
+  position:fixed;inset:max(32px,env(safe-area-inset-top)) var(--edge-in) auto auto;
+  z-index:3;pointer-events:none
+}
 @media(max-width:860px){
+  .frame-six #exploded.guided > .model-head{
+    inset:var(--tour-top) 0 auto;transform:translateZ(0)
+  }
   /* The caption stays opaque across all six stops. Only fade it when
      leaving the parts. Keep the underlying grid height constant. */
-  /* Keep the header row reserved in the camera grid. The same button
-     stays fixed across reverse jumps and only it intercepts touches. */
-  .frame-six #exploded.guided > .model-head{
-    position:fixed;inset:var(--tour-top) 0 auto;z-index:3;
-    transform:translateZ(0);pointer-events:none
-  }
   #exploded.guided .single-caption .tour-card:not(.part-readout){opacity:0;transition:none}
   #exploded.guided .tour-card.part-readout{
     display:grid;position:fixed;z-index:3;pointer-events:none;transform:translateZ(0);

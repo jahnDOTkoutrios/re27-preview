@@ -1039,10 +1039,10 @@
     // must not switch the whole tour between guided and unguided layouts.
     guided=!reduce.matches&&!save&&bench.offsetHeight>=590
     root.classList.toggle('guided',guided)
-    // Keep the original title and tap target beside the fixed caption,
-    // outside the sticky camera clip. Toolbar resizes must not reattach them.
+    // Keep the exit outside the sticky camera even as it unpins mid-fade.
+    // Toolbar resizes must not reattach the header.
     if(header){
-      const parent=guided&&phone.matches?root:bench
+      const parent=guided?root:bench
       if(header.parentElement!==parent)parent.prepend(header)
     }
     if(!guided){
