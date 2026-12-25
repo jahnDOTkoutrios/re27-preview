@@ -429,6 +429,10 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
 /* IV moves the index to the fixed navigation on desktop. */
 .frame-tour #exploded[data-return] .tour-index,
 .frame-tour .dock .tour-index{display:none}
+/* An immediate flick can reach Inside during the initial dock reveal.
+   Finish its narrow clipping mask before the outer keys become tappable. */
+.frame-six .dock.show-parts{animation-delay:0s;animation-duration:0s}
+.frame-six #exploded .skip-parts{display:none}
 .frame-tour #exploded[data-return] .tour-skip:not(:focus-visible){
   clip-path:inset(50%);pointer-events:none
 }
@@ -443,6 +447,19 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
     position:relative;inset:auto;height:auto;min-height:32px;grid-area:head;
     margin-inline:var(--pad)
   }
+  /* Centre the exit on Inside without changing the header or camera height. */
+  .frame-six #exploded.guided .skip-parts{
+    display:grid;place-items:center;position:absolute;right:0;top:50%;translate:0 -50%;
+    width:44px;height:44px;padding:0;border:0;border-radius:50%;touch-action:manipulation;
+    color:white;background:var(--smoke);box-shadow:var(--lip);
+    -webkit-backdrop-filter:var(--diffusion);backdrop-filter:var(--diffusion);
+    transition:opacity .24s ease,scale .34s var(--rail-ease),visibility 0s
+  }
+  .frame-six #exploded.guided .skip-parts:disabled{
+    opacity:0;scale:.86;visibility:hidden;pointer-events:none;
+    transition:opacity .15s ease,scale .18s ease,visibility 0s .18s
+  }
+  .frame-six #exploded.guided .skip-parts:active{scale:.93}
   .frame-six #exploded.guided .model-head h3{opacity:0;transition:opacity .26s ease}
   .frame-six #exploded.guided.assembly-pinned .model-head h3{opacity:1}
   .frame-tour #exploded[data-return] .tour-copy{

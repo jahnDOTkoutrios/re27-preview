@@ -21,6 +21,8 @@
   // Keep the earlier free tour and six-stop ending available by URL.
   const snapParts=startOpen&&study!=='open'
   const snapLit=snapParts&&study!=='snap'
+  const skip=snapLit&&find('.skip-parts')
+  const phone=matchMedia('(max-width:860px)')
   const partTravel=18+cards.length*(snapParts?60:42)
   const captionLead=18/partTravel
   // Manual inspection owns the next dismissal gesture. The guided VI
@@ -514,14 +516,17 @@
     index.classList.toggle('snap-keys',true)
     root.style.setProperty('--part-travel',partTravel+'svh')
     if(snapLit)root.style.setProperty('--assembly-travel','calc(var(--rejoin) + 46svh)')
-    let burst,swipe
+    let burst,swipe,arrival,finger,tail,paintedY=scrollY
     function reset(){
+      tail?.abort()
+      arrival=finger=null
       swipe=null
       burst=null
     }
+    const available=()=>guided&&!photo.hidden&&inspecting<0&&
+      !document.body.classList.contains('section-trip')&&!document.querySelector('dialog[open]')
     function position(){
-      if(!guided||photo.hidden||inspecting>=0||document.body.classList.contains('section-trip')||
-         document.querySelector('dialog[open]'))return
+      if(!available())return
       const {unit,top,tourEnd,turn,opening,closing}=measure()
       // The overview and the released lamp belong to normal page scrolling.
       if(!unit||opening<captionLead||(snapLit?closing>=1:-top>turn))return
@@ -530,12 +535,100 @@
       const at=i=>origin+(i===cards.length?turn:tourEnd*partCenter(i))
       return {part,at}
     }
+    // The first flick can start in a film, before the lamp receives any
+    // input. Observe it passively. Only a crossing into the tour can stop
+    // momentum, once, at the same centre used by the keys.
+    function watchEntry(){
+      const passive={passive:true}
+      document.addEventListener('wheel',e=>{
+        if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||!e.deltaY||
+          Math.abs(e.deltaX)>Math.abs(e.deltaY)||!available()){arrival=null;return}
+        // Safari can deliver a second tick to the film before the first
+        // scroll has painted. Catch the crossing before that tick bubbles.
+        if(arrival?.wheel&&arrival.from!==scrollY&&land(measure()))return
+        const dir=Math.sign(e.deltaY),now=performance.now()
+        if(!arrival?.wheel||arrival.dir!==dir||now-arrival.time>=90){
+          // A passive wheel can arrive after the compositor already moved
+          // the page. Start at the last painted position in that case.
+          arrival={from:e.cancelable?scrollY:paintedY,dir,wheel:true,peak:0}
+        }
+        arrival.time=now
+        arrival.stamp=e.timeStamp??now
+        arrival.peak=Math.max(arrival.peak,Math.abs(e.deltaY))
+      },passive)
+      document.addEventListener('touchstart',e=>{
+        arrival=null
+        finger=e.touches.length===1&&!e.defaultPrevented&&available()
+          ? {from:scrollY,point:e.touches[0],part:swipe?.part} : null
+      },passive)
+      document.addEventListener('touchcancel',reset,passive)
+      document.addEventListener('touchend',e=>{
+        const start=finger,end=e.changedTouches?.[0]
+        finger=null
+        if(!start||!end||e.defaultPrevented||e.touches.length||start.point.identifier!==end.identifier)return
+        const dy=start.point.clientY-end.clientY
+        if(Math.abs(dy)<Math.max(16,Math.abs(start.point.clientX-end.clientX)))return
+        arrival={from:start.from,part:start.part,dir:Math.sign(dy),time:performance.now()}
+        queue()
+      },passive)
+    }
+    if(snapLit)watchEntry()
+    // A trackpad burst may keep targeting the film where it started even
+    // after the lamp pins. Follow only that burst outside the lamp.
+    function followWheel(){
+      tail?.abort()
+      const owner=tail=new AbortController()
+      let timer
+      function expire(){
+        clearTimeout(timer)
+        timer=setTimeout(()=>owner.abort(),100)
+      }
+      addEventListener('wheel',e=>{
+        if(!e.defaultPrevented)wheel(e)
+        expire()
+      },{passive:false,signal:owner.signal})
+      expire()
+    }
+    function land(stage){
+      paintedY=scrollY
+      if(!arrival)return false
+      const {from,dir,time,wheel,peak,stamp,part}=arrival
+      const {top,bottom,tourEnd,turn,unit}=stage
+      const now=performance.now()
+      if(!unit||now-time>(wheel?100:180)||!available()){arrival=null;return false}
+      const origin=scrollY+top
+      const first=origin+tourEnd*captionLead
+      const finish=scrollY+bottom-bench.offsetHeight
+      // If WebKit already owns an in-tour pan, limit its coast to the
+      // adjacent stop. A swipe out of A or away from the lit bulb is free.
+      const next=part===undefined?(dir>0?0:cards.length):part+dir
+      if(next<0||next>cards.length||(part===undefined&&(dir>0?from>=first:from<finish))){
+        arrival=null
+        return false
+      }
+      const target=origin+(next===cards.length?turn:tourEnd*partCenter(next))
+      const boundary=part===undefined&&dir>0?first:target
+      if((scrollY-boundary)*dir<0){
+        // A continuous native coast may run longer than its last touch.
+        if(!wheel&&scrollY!==arrival.last){arrival.last=scrollY;arrival.time=now}
+        return false
+      }
+      arrival=null
+      if(wheel){
+        burst={dir,step:dir,at:stamp,steppedAt:stamp,peak,low:Infinity,fading:0,amount:0}
+        followWheel()
+      }
+      scrollTo({top:target,behavior:'instant'})
+      paintedY=scrollY
+      return true
+    }
     // One flick can coast into the next push without a pause. Track the
     // decline from the peak, then look for acceleration out of that trough.
     // Equal ticks and a long fading tail stay part of the original gesture.
     function wheel(e){
       if(!e.cancelable||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||
           !e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY))return
+      if(arrival?.wheel&&arrival.from!==scrollY)land(measure())
       const here=position()
       if(!here)return
       const now=e.timeStamp??performance.now(),dir=Math.sign(e.deltaY)
@@ -571,7 +664,7 @@
       scrollTo({top:here.at(next),behavior:'instant'})
     }
     // A touch belongs to the tour only if it began on the pinned lamp or
-    // its keys. Never correct a native scroll once WebKit has taken it.
+    // its keys. Leave non-cancelable moves to the browser until release.
     function start(e){
       reset()
       if(e.touches.length!==1||e.defaultPrevented)return
@@ -582,16 +675,21 @@
     }
     function drag(e){
       if(!swipe)return
-      const finger=e.touches[0]
-      if(e.touches.length!==1||finger.identifier!==swipe.id||!e.cancelable||e.defaultPrevented)return reset()
+      const point=e.touches[0]
+      if(e.touches.length!==1||point.identifier!==swipe.id||e.defaultPrevented)return reset()
+      if(!e.cancelable){swipe=null;return}
       if(swipe.stepped)return e.preventDefault()
-      const dy=swipe.y-finger.clientY
-      if(!dy||Math.abs(finger.clientX-swipe.x)>=Math.abs(dy))return reset()
+      const dy=swipe.y-point.clientY
+      const dx=Math.abs(point.clientX-swipe.x)
+      // Initial contact can report zero motion or a few sideways pixels.
+      if(Math.max(dx,Math.abs(dy))<6)return
+      if(dx>=Math.abs(dy))return reset()
       const next=swipe.part+Math.sign(dy)
       // Let Safari pan out of the first and last stops with full inertia.
       if(next<0||next>(snapLit?cards.length:cards.length-1))return reset()
       e.preventDefault()
       if(Math.abs(dy)<28)return
+      finger=null
       swipe.stepped=true
       scrollTo({top:swipe.at(next),behavior:'instant'})
     }
@@ -601,13 +699,13 @@
     for(const el of [root,index]){
       el.addEventListener('touchstart',start,{passive:true})
       el.addEventListener('touchmove',drag,{passive:false})
-      el.addEventListener('touchend',reset,{passive:true})
+      el.addEventListener('touchend',()=>{swipe=null},{passive:true})
       el.addEventListener('touchcancel',reset,{passive:true})
     }
     addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')reset()},{passive:true})
     for(const type of ['keydown','pagehide','hashchange','popstate'])
       addEventListener(type,reset,{passive:true})
-    return {reset,stepped:()=>swipe?.stepped}
+    return {reset,land,stepped:()=>swipe?.stepped}
   }
   const snapping=snapParts?componentStops():null
   // Catch momentum only inside the fully lit hold. Campaign starts its
@@ -706,7 +804,7 @@
   function read(){
     scheduled=0
     let stage=measure()
-    if(land&&land(stage))stage=measure()
+    if(snapping?.land(stage)||(land&&land(stage)))stage=measure()
     const {top,bottom,t,unit,closing}=stage
     // During the eased handoff the bench travels beyond the end of the tour.
     visible=top<innerHeight&&(bottom>0||(!optional&&relight&&guided&&bench.getBoundingClientRect().bottom>0))
@@ -718,7 +816,12 @@
       root.classList.toggle('past-assembly',guided&&closing===1)
       root.classList.toggle('assembly-pinned',guided&&top<=0&&closing<1)
       const here=visible&&top<innerHeight*.18&&bottom>innerHeight*.64
-      readOverview(here,playEnding?playEnding(stage):stage)
+      const view=playEnding?playEnding(stage):stage
+      if(skip){
+        const hide=!(phone.matches&&guided&&!photo.hidden&&top<=0&&view.opening<1)
+        if(skip.disabled!==hide)skip.disabled=hide
+      }
+      readOverview(here,view)
       return
     }
     // Return the main navigation as the final component stops being inspected.
@@ -783,6 +886,38 @@
   slider.addEventListener('input',takeOver)
   // The shared assembly handler distinguishes swipes from vertical scrolling.
   model.addEventListener('assemblydrag',takeOver)
+  // A short release can arrive without a click when a finger stops a
+  // coast. Guided buttons have a fixed destination even if a click follows.
+  function tap(button){
+    let start
+    const near=p=>start&&p&&start.identifier===p.identifier&&
+      Math.hypot(p.clientX-start.clientX,p.clientY-start.clientY)<16
+    button.addEventListener('touchstart',e=>{
+      start=e.touches.length===1?e.touches[0]:null
+    },{passive:true})
+    button.addEventListener('touchmove',e=>{
+      if(e.touches.length!==1||!near(e.touches[0]))start=null
+    },{passive:true})
+    button.addEventListener('touchcancel',()=>{start=null})
+    button.addEventListener('touchend',e=>{
+      const tapped=near(e.changedTouches[0])
+      start=null
+      if(!tapped||index.inert||snapping?.stepped()||e.touches.length||e.defaultPrevented)return
+      if(e.cancelable)e.preventDefault()
+      else if(!snapParts||!guided||photo.hidden)return
+      button.click()
+    },{passive:false})
+  }
+  if(skip){
+    tap(skip)
+    skip.addEventListener('click',()=>{
+      if(skip.disabled)return
+      skip.disabled=true
+      snapping.reset()
+      scrollTo({top:scrollY+rejoin.getBoundingClientRect().top,behavior:'instant'})
+      queue()
+    })
+  }
   stops.forEach((button,i)=>{
     function visit(reset){
       const {top,unit,first,step,turn,tourEnd,t}=measure()
@@ -797,7 +932,8 @@
         // listener. The next swipe can carry on straight to the next part.
         if(startOpen&&!still){
           snapping?.reset()
-          scrollTo({top:scrollY+top+tourEnd*partCenter(i),behavior:'instant'})
+          const delta=top+tourEnd*partCenter(i)
+          if(Math.abs(delta)>1)scrollTo({top:scrollY+delta,behavior:'instant'})
           queue()
           return
         }
@@ -829,24 +965,7 @@
         move(reset?overview:cameras[i],true)
       }
     }
-    // A tap during momentum scrolling may end without a synthetic click.
-    // Accept a single, short touch on release and suppress its follow-up
-    // click so the same letter cannot immediately toggle the zoom off.
-    if(optional){
-      let start
-      button.addEventListener('touchstart',e=>{
-        start=e.touches.length===1?e.touches[0]:null
-      },{passive:true})
-      button.addEventListener('touchcancel',()=>{start=null})
-      button.addEventListener('touchend',e=>{
-        const from=start,to=e.changedTouches[0]
-        start=null
-        if(!from||!to||index.inert||snapping?.stepped()||e.touches.length||e.defaultPrevented||!e.cancelable||
-          from.identifier!==to.identifier||Math.hypot(to.clientX-from.clientX,to.clientY-from.clientY)>=16)return
-        e.preventDefault()
-        button.click()
-      },{passive:false})
-    }
+    if(optional)tap(button)
     button.addEventListener('click',()=>visit((optional?inspecting:active)===i))
     button.addEventListener('locatepart',()=>visit(false))
     button.addEventListener('keydown',e=>{
