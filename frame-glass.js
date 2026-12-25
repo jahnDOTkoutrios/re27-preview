@@ -250,6 +250,10 @@
     const sources=films()
     if(!sources.length)return idle()
     const opening=entrance?.playState==='running'
+    // A card closes with the dock still transparent. Prepare the glass
+    // before the fade and follow the expansion even on a paused frame.
+    const returning=dock&&!panel&&dock.getAnimations().some(
+      motion=>motion.transitionProperty==='scale'&&motion.playState==='running')
     const items=[]
     for(const el of controls){
       const r=el.getBoundingClientRect()
@@ -259,7 +263,7 @@
       // Paint the two lenses during the invisible delay. Waiting for the
       // first visible video frame can leave CSS glass up until animationend.
       const inDock=dock?.contains(el)
-      const unfolding=opening&&inDock
+      const unfolding=inDock&&(opening||returning)
       if(el.checkVisibility?.({opacityProperty:!unfolding})===false)continue
       const style=getComputedStyle(el)
       if(style.visibility!=='visible'||Number(style.opacity)===0||el.closest('[inert]'))continue
@@ -270,13 +274,16 @@
       // the longest title once instead of reallocating both drawing buffers
       // on every frame of a label change. Allow extra room for enlarged type.
       const height=inDock?parseFloat(style.height):r.height
-      const capacity=inDock?Math.max(el.dataset.glass==='opal'?160:256,Math.ceil(parseFloat(style.width))):0
-      const span=capacity?capacity*r.height/height:r.width
+      const width=inDock?parseFloat(style.width):r.width
+      const capacity=inDock?Math.max(el.dataset.glass==='opal'?160:256,Math.ceil(width)):0
+      // The return only scales horizontally. Map the padded surface to
+      // its actual on-screen width so the film stays aligned to the rim.
+      const span=capacity?capacity*(r.width/width):r.width
       items.push({el,r,radius,amount,width:capacity||r.width,height,capacity,span})
     }
     if(!items.length)return idle()
     // A paused film or poster won't deliver video frames during the lift.
-    if(opening&&entrance.currentTime>=entrance.effect.getTiming().delay)wake()
+    if(returning||(opening&&entrance.currentTime>=entrance.effect.getTiming().delay))wake()
     for(const [el,face] of faces)if(!face.canvas.hidden&&!items.some(item=>item.el===el))hide(el,face)
     const area={
       left:Math.floor(Math.min(...items.map(({r})=>r.left)))-32,
