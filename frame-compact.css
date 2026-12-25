@@ -165,7 +165,11 @@
 /* Campaign study: ?caption=bottom. Keep the camera and snap distances
    intact while allowing neighbouring components to reach the top. */
 @media(max-width:860px){
+  /* The sticky stage ends at the small viewport. Leave both vertical
+     edges open during zoom, including behind Safari's floating bars. */
+  html .frame-ten.frame-tour.bottom-caption #exploded.assembly[data-overview].guided.inspecting .bench,
   .frame-compact-campaign.bottom-caption #exploded[data-overview].inspecting .bench .model .viewport{
+    overflow:clip visible;
     clip-path:none
   }
   .frame-compact-campaign.bottom-caption #exploded[data-overview] .model::before,
