@@ -1077,3 +1077,8 @@ html:has(>body.frame-six>#menu[data-rail=wave][open]){overflow:visible}
     padding-bottom:calc(var(--bottom) + var(--key) + 144px)
   }
 }
+
+@media(min-width:861px){
+  .frame-tour .dock .tour-label,
+  .frame-tour .dock .tour-index button span+span{display:none}
+}

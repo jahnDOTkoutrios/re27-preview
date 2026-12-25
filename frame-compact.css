@@ -162,12 +162,14 @@
   .frame-ten.frame-tour .drawing-sheet .notes-body>div{grid-column:1;grid-row:4}
 }
 
-/* Campaign study: ?caption=bottom. Keep the camera and snap distances
-   intact while allowing neighbouring components to reach the top. */
+/* Campaign study: ?caption=bottom. Keep 18svh for entry and 30svh for the shared camera stop. */
 @media(max-width:860px){
   /* Keep the zoomed artwork in the document so WebKit can paint it
      behind the bars. The controls keep their own fixed positions. */
-  .bottom-caption #exploded.guided.part-steps .assembly-pin{
+  html .frame-ten.frame-tour.bottom-caption #exploded.assembly.guided[data-start-open].shared-stop{
+    --rejoin:72svh
+  }
+  .bottom-caption #exploded.guided.camera-parked .assembly-pin{
     position:absolute;top:calc(40svh + var(--part-offset,0px))
   }
   /* The sticky stage ends at the small viewport. Leave both vertical

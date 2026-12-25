@@ -41,7 +41,11 @@
   }
   const followsClaim=snapLit&&root.previousElementSibling?.classList.contains('campaign-claim')
   const partTravel=18+cards.length*(snapParts?60:42)
-  const captionLead=18/partTravel
+  // On iOS all six cameras share one document position. Moving Safari's
+  // scroll layer and counter-moving the artwork can paint on separate frames.
+  const parked=()=>documentPin&&phone.matches
+  let parkedPart=null
+  const captionLead=()=>parked()?18/48:18/partTravel
   // Manual inspection owns the next dismissal gesture. The guided VI
   // tour follows the scroll instead, even after tapping a letter.
   let inspecting=-1, pressed=-1
@@ -534,8 +538,17 @@
     addEventListener('pagehide',finish,{signal:owner.signal})
     owner.signal.addEventListener('abort',()=>clearTimeout(tail))
   }
-  const partSlot=opening=>(opening-captionLead)/(1-captionLead)*cards.length
-  const partCenter=i=>mix(captionLead,1,(i+.5)/cards.length)
+  const partSlot=opening=>(opening-captionLead())/(1-captionLead())*cards.length
+  const stopOffset=(i,tourEnd,turn)=>i===cards.length?turn:tourEnd*(parked()?33/48:partCenter(i))
+  function goPart(i,y){
+    if(parked()){
+      parkedPart=i<cards.length?i:null
+      queue()
+      if(Math.abs(y-scrollY)<1)return
+    }
+    scrollTour(y)
+  }
+  const partCenter=i=>mix(captionLead(),1,(i+.5)/cards.length)
   function readOverview(here,{unit,opening,closing,closingSvh},wide){
     if(message)root.classList.toggle('show-message',guided&&!photo.hidden&&closingSvh>=messageStart)
     const still=!unit||photo.hidden
@@ -623,7 +636,7 @@
       return false
     }
     const delta=stage.top+stage.tourEnd*partCenter(keyJump.part)
-    const step=stage.tourEnd*(1-captionLead)/cards.length
+    const step=stage.tourEnd*(1-captionLead())/cards.length
     const done=Math.abs(delta)<=step+1
     scrollTour(scrollY+(done?delta:Math.sign(delta)*step))
     if(done||scrollY===keyJump.y)keyJump=null
@@ -636,6 +649,7 @@
   // Use the same centres as a tap. The document itself never snaps.
   function componentStops(){
     index.classList.toggle('snap-keys',true)
+    if(documentPin)root.classList.add('shared-stop')
     root.style.setProperty('--part-travel',partTravel+'svh')
     if(snapLit)root.style.setProperty('--assembly-travel','calc(var(--rejoin) + 46svh)')
     let burst,swipe,arrival,finger,tail,held,paintedY=scrollY
@@ -658,19 +672,19 @@
       swipe=finger=null
       if(held?.down){held.down=false;held.at=performance.now()}
     }
-    const offset=(i,tourEnd,turn)=>i===cards.length?turn:tourEnd*partCenter(i)
     function position(y=scrollY){
       if(!available())return
       const {unit,top,bottom,tourEnd,turn}=measure()
       if(!unit)return
       const origin=scrollY+top
-      const at=i=>origin+offset(i,tourEnd,turn)
+      const at=i=>origin+stopOffset(i,tourEnd,turn)
+      if(parked()&&parkedPart!==null&&y>=origin+tourEnd*captionLead()&&y<origin+tourEnd)return {part:parkedPart,at}
       if(keyJump)return {part:keyJump.part,at}
       // The compositor may have already moved away from the last stop.
       if(held?.wheel&&performance.now()-held.at<=200)return {part:held.part,at}
       const distance=y-origin
       const finish=scrollY+bottom-bench.offsetHeight
-      if(distance<tourEnd*captionLead||(snapLit?y>=finish:distance>turn))return
+      if(distance<tourEnd*captionLead()||(snapLit?y>=finish:distance>turn))return
       const part=distance>=tourEnd?cards.length:Math.floor(partSlot(distance/tourEnd))
       return {part,at}
     }
@@ -752,7 +766,7 @@
           held=null
           return false
         }
-        const target=held.part===undefined?held.from:origin+offset(held.part,tourEnd,turn)
+        const target=held.part===undefined?held.from:origin+stopOffset(held.part,tourEnd,turn)
         if(Math.abs(target-scrollY)<1)return false
         held.at=now
         scrollTour(target)
@@ -766,7 +780,7 @@
       if(!intent)return false
       const {from,dir,time,wheel,peak,stamp,part,distance}=intent
       if(!unit||now-time>(wheel?100:180)||!available()){arrival=null;return false}
-      const first=origin+tourEnd*captionLead
+      const first=origin+tourEnd*captionLead()
       const finish=scrollY+bottom-bench.offsetHeight
       // If WebKit already owns an in-tour pan, limit its coast to the
       // adjacent stop. A swipe out of A or away from the lit bulb is free.
@@ -775,7 +789,7 @@
         arrival=null
         return false
       }
-      const target=origin+offset(next,tourEnd,turn)
+      const target=origin+stopOffset(next,tourEnd,turn)
       const reached=part===undefined
         ? dir>0?scrollY>=first:scrollY<=target
         : distance>=28||(scrollY-from)*dir>=28
@@ -790,7 +804,7 @@
         followWheel()
       }
       hold(next,{down:!!finger,wheel})
-      scrollTour(target)
+      goPart(next,target)
       paintedY=scrollY
       return true
     }
@@ -841,7 +855,7 @@
       burst.low=Infinity
       burst.fading=0
       hold(next,{wheel:true})
-      if(next!==here.part)scrollTour(here.at(next))
+      if(next!==here.part)goPart(next,here.at(next))
       return true
     }
     // A touch belongs to the tour only if it began on the pinned lamp or
@@ -886,7 +900,7 @@
       if(Math.abs(dy)<28)return
       hold(next,{down:true})
       swipe.stepped=true
-      if(next!==swipe.part)scrollTour(swipe.at(next))
+      if(next!==swipe.part)goPart(next,swipe.at(next))
     }
     for(const el of [root,snapLit&&dock?dock:index]){
       el.addEventListener('wheel',wheel,{passive:false})
@@ -996,24 +1010,18 @@
     }
   }
   const land=optional&&!snapLit&&lightLanding()
-  // Move the document layer in the same task as each snap. Waiting for
-  // Safari's scroll event leaves the previous pose on screen for one frame.
   function scrollTour(top){
-    if(documentPin&&phone.matches&&guided)placePin(root.getBoundingClientRect().top+scrollY-top)
     scrollTo({top,behavior:'instant'})
   }
-  function placePin(top){
-    documentPin.style.setProperty('--part-offset',-top+'px')
-  }
-  // Native scroll events run before paint. Also sync inside read() for
-  // immediate jumps made by the letter buttons or the momentum guard.
-  if(documentPin)addEventListener('scroll',()=>{
-    if(phone.matches&&root.classList.contains('part-steps'))placePin(root.getBoundingClientRect().top)
-  },{passive:true})
   function read(){
     scheduled=0
     let stage=measure()
     if(alignKey(stage)||snapping?.land(stage)||(land&&land(stage)))stage=measure()
+    if(parkedPart!==null){
+      if(parked()&&stage.unit&&stage.opening>=captionLead()&&stage.opening<1){
+        stage.opening=partCenter(parkedPart)
+      }else parkedPart=null
+    }
     if(keyJump)stage.opening=partCenter(keyJump.part)
     const {top,bottom,t,unit,closing}=stage
     // During the eased handoff the bench travels beyond the end of the tour.
@@ -1027,12 +1035,16 @@
       root.classList.toggle('assembly-pinned',guided&&top<=0&&closing<1)
       const here=visible&&top<innerHeight*.18&&bottom>innerHeight*.64
       const view=playEnding?playEnding(stage):stage
-      const wide=followsClaim&&phone.matches&&guided&&view.opening<captionLead?claimOverview:overview
+      const wide=followsClaim&&phone.matches&&guided&&view.opening<captionLead()?claimOverview:overview
       if(snapLit){
         revealOverview(top,wide.lift||0)
         const pinned=guided&&!photo.hidden&&top<=0&&stage.opening<1
         assembling=guided&&!photo.hidden&&stage.opening===1&&view.closingSvh<messageStart
-        if(documentPin&&phone.matches&&(pinned||assembling))placePin(top)
+        if(documentPin){
+          const stationary=parked()&&parkedPart!==null&&pinned&&Math.abs(top+stopOffset(parkedPart,stage.tourEnd,stage.turn))<1
+          if(stationary)documentPin.style.setProperty('--part-offset',-top+'px')
+          root.classList.toggle('camera-parked',stationary)
+        }
         root.classList.toggle('part-steps',pinned||assembling)
         // Keep a native direction open at A and once the bulb is lit.
         root.classList.toggle('inner-step',assembling||pinned&&partSlot(stage.opening)>=1)
@@ -1167,9 +1179,13 @@
         if(startOpen&&!still){
           if(keyJump?.part===i)return
           snapping?.reset()
+          if(parked()){
+            goPart(i,scrollY+top+stopOffset(i,tourEnd,turn))
+            return
+          }
           const delta=top+tourEnd*partCenter(i)
           keyJump=null
-          if(snapLit&&active>=0&&Math.abs(delta)>tourEnd*(1-captionLead)/cards.length+1){
+          if(snapLit&&active>=0&&Math.abs(delta)>tourEnd*(1-captionLead())/cards.length+1){
             keyJump={part:i,y:scrollY}
           }else if(Math.abs(delta)>1)scrollTour(scrollY+delta)
           queue()
