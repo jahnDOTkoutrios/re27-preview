@@ -928,6 +928,10 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-start-open]{
   #exploded[data-overview] .tour-card p{max-width:30ch}
 }
 @media(max-width:860px){
+  /* Keep the caption separate from the moving image. Swap text in one
+     paint between letters, retaining the fade into and out of the tour. */
+  .frame-six #exploded.guided .tour-copy{transform:translateZ(0)}
+  #exploded[data-overview].switching-parts .tour-card{transition:none}
   /* A clip-path alone still contributes the zoomed width to the page.
      Keep the vertical bleed beneath the dock without a horizontal gutter. */
   html .frame-ten.frame-tour #exploded.assembly[data-overview].guided.inspecting .bench{
