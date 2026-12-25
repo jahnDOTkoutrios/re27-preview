@@ -244,7 +244,12 @@ html:has(>body.frame-six>#menu[data-rail=wave][open]){overflow:visible}
   margin-left:calc(var(--anchor) - 10px);align-items:end
 }
 .frame-tour:has(#menu[data-rail=wave][open]) nav.dock{opacity:1;scale:1;transition:none}
-.frame-tour:has(#menu[data-rail=wave][open]:not(.leaving)) .menu-key path{transform:none}
+.frame-tour:has(#menu[data-rail=wave][open]:is(:not(.leaving),.into-card)) .menu-key path{transform:none}
+/* The cross belongs to the dock below the expanded links. Fade it in place
+   as they retract, keeping the ordinary controls hidden until the card closes. */
+.frame-six:has(>#menu[data-rail=wave][open].into-card) nav.dock{
+  opacity:0;transition:opacity .14s ease-in .12s
+}
 /* The original controls and links share one reversible timeline. Keep the
    dock in its normal layout, including while the links fold back into it. */
 .frame-tour:has(#menu[data-rail=wave][open]) nav.dock :is(.chapter-label,.reserve){
@@ -678,13 +683,16 @@ html:has(>body.frame-six>#menu[data-rail=wave][open]){overflow:visible}
 }
 #studio[open],#studio[open] .page-body{animation:none}
 #studio.leaving .panel-inner{pointer-events:none}
-/* Fold the two pills together around their shared centre. Once the sheet
-   clears the dock, its resting transition expands both controls again. */
+/* All cards share the same folded pose. Removing the last open dialog
+   lets the resting dock transition expand both pills together. */
 @media(prefers-reduced-motion:no-preference){
-  .frame-six:has(>#studio.from-dock[open]) nav.dock{
+  .frame-six:has(>:is(.panel,.drawing-gallery)[open]) nav.dock{
     transform-origin:center;scale:.12 1;opacity:0;
     transition:scale .18s cubic-bezier(.46,0,.32,1),opacity .11s .035s ease-out
   }
+  /* Closing the desktop menu resets its links and glass before showModal().
+     Never paint that intermediate pose, even on an early selection. */
+  .frame-six:has(>#studio[open]:not(.from-dock)) nav.dock{transition:none}
 }
 #studio .panel-inner{
   position:relative;min-height:100%;display:grid;grid-template-rows:auto 1fr;

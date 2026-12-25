@@ -373,14 +373,17 @@
   function waveMenu(panel,opening){
     if(!opening){
       if(!wave.length)return
+      const intoCard=menu.classList.contains('into-card')
       const time=Math.max(1,wave[0].currentTime)
       for(const motion of wave){
-        if(motion.id==='dock'&&menu.classList.contains('into-card')){
-          motion.finish()
+        if(motion.id==='dock'&&intoCard){
+          // An early selection should fade the current pose, not jump to the end.
+          motion.pause()
           continue
         }
+        // Only the links retract on the way to a card.
         motion.currentTime=time
-        motion.playbackRate=-1.15
+        motion.playbackRate=intoCard&&middleClose?-1.5:-1.15
         motion.play()
       }
       return wave[0]

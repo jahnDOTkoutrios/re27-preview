@@ -18,10 +18,10 @@
 .frame-six nav.dock .nav-pair.menu-right .menu-key{padding-inline:0 var(--menu-extra)}
 .frame-six .nav-pair.menu-right [data-glass]{left:auto;right:0}
 /* When the lens shrinks to a circle the cross returns to its exact centre. */
-.frame-six:has(#menu[data-rail=wave][open]:not(.leaving)) .menu-key .cross-icon{
+.frame-six:has(#menu[data-rail=wave][open]:is(:not(.leaving),.into-card)) .menu-key .cross-icon{
   translate:calc(-1 * var(--menu-extra)) 0
 }
-.frame-six:has(#menu[data-rail=wave][open]:not(.leaving)) .menu-right .menu-key .cross-icon{
+.frame-six:has(#menu[data-rail=wave][open]:is(:not(.leaving),.into-card)) .menu-right .menu-key .cross-icon{
   translate:var(--menu-extra) 0
 }
 @media(prefers-reduced-motion:no-preference){
