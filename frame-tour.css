@@ -997,3 +997,61 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-start-open]{
    remains sticky inside the reel, independent of the surrounding sections. */
 .frame-six .film-track::after{content:none}
 .frame-six .film-track>.reel{position:relative;top:auto}
+
+/* VI mobile captions sit above the letters. The archived top layout
+   retains the original camera framing and header. */
+.part-bleed{display:none}
+@media(max-width:860px){
+  /* The original sticky layer covers the document copy during a snap. */
+  html .frame-ten.frame-tour.bottom-caption #exploded.assembly[data-overview].guided.inspecting .bench{
+    background:#000;overflow:clip;clip-path:none
+  }
+  .bottom-caption #exploded.guided.part-steps .part-bleed:not([hidden]){
+    display:block;position:absolute;pointer-events:none;z-index:1;
+    left:0;right:0;top:calc(var(--bleed-y,0px) - 160px);height:calc(100svh + 320px);
+    overflow:clip
+  }
+  /* Match the section's movement on the scroll timeline. The top of
+     the section crosses the screen origin at 0%, its bottom at 100%. */
+  @supports (view-timeline-name:--parts) and (animation-range:exit-crossing){
+    .bottom-caption #exploded.guided{
+      view-timeline-name:--parts;
+      view-timeline-inset:0
+    }
+    .bottom-caption #exploded.guided .part-bleed{
+      animation:follow-parts linear both;
+      animation-timeline:--parts;
+      animation-range:exit-crossing 0% exit-crossing 100%
+    }
+    @keyframes follow-parts{
+      from{transform:translate3d(0,0,0)}
+      to{transform:translate3d(0,calc(100svh + var(--assembly-travel)),0)}
+    }
+  }
+  .part-bleed>div{
+    position:absolute;left:50%;top:calc(160px + var(--bleed-center));
+    width:var(--bleed-size);height:var(--bleed-size);translate:-50% -50%
+  }
+  .frame-tour .part-bleed .depth-band{display:block}
+  .frame-six.bottom-caption #exploded[data-overview].inspecting .bench .model .viewport{
+    overflow:clip visible;
+    clip-path:none
+  }
+  .frame-six.bottom-caption #exploded[data-overview] .model::before,
+  .bottom-caption #exploded .model-head h3,
+  .bottom-caption .dock .tour-label,
+  .bottom-caption .dock .tour-index button span+span,
+  .bottom-caption #exploded .part-readout .part-letter{display:none}
+  .bottom-caption #exploded:not(.guided) .single-caption .tour-card{opacity:0}
+  .bottom-caption #exploded:not(.guided).has-caption .tour-card.part-readout{
+    display:grid;position:absolute;opacity:1;pointer-events:none;z-index:3
+  }
+  .bottom-caption #exploded[data-overview] .tour-card.part-readout{
+    inset:auto 0 calc(var(--bottom) + var(--key) + 20px);
+    padding-inline:var(--pad);grid-template-columns:1fr;
+    text-shadow:0 1px 4px #0009
+  }
+  .bottom-caption #exploded .part-readout :is(h4,p){grid-column:1}
+  .bottom-caption #exploded .part-readout h4{color:#fffc;margin-bottom:6px}
+  .bottom-caption #exploded .part-readout p{min-height:2lh}
+}

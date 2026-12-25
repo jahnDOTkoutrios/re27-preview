@@ -11,17 +11,24 @@
   if (tour) {
     const current = drawer.querySelector('a[aria-current="page"]')
     const archive = drawer.querySelector('[aria-label="Archived sketches"]')
-    const previous = document.createElement('a')
-    const url = new URL(current.href)
-    url.searchParams.set('assembly', 'classic')
-    url.hash = 'exploded'
-    previous.href = url.href
-    previous.textContent = 'Previous assembly'
-    archive.prepend(previous)
-    if (!tour.dataset.startOpen) {
+    function alternative(label, key, value) {
+      const link = document.createElement('a')
+      const url = new URL(current.href)
+      url.searchParams.set(key, value)
+      url.hash = 'exploded'
+      link.href = url.href
+      link.textContent = label
+      archive.prepend(link)
+      return link
+    }
+    const previous = alternative('Previous assembly', 'assembly', 'classic')
+    const top = alternative('Previous mobile layout', 'caption', 'top')
+    const selected = !tour.dataset.startOpen ? previous :
+      new URLSearchParams(location.search).get('caption') === 'top' ? top : null
+    if (selected) {
       current.removeAttribute('aria-current')
       current.hash = 'exploded'
-      previous.setAttribute('aria-current', 'page')
+      selected.setAttribute('aria-current', 'page')
       archive.closest('details').open = true
     }
   }

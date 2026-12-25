@@ -38,9 +38,6 @@
   // Study links use the same navigation and destinations as the main page.
   const options=split&&new URLSearchParams(location.search)
   const layout=options&&options.get('menu')
-  if(options&&options.get('caption')==='bottom'&&document.body.classList.contains('frame-compact-campaign')){
-    document.body.classList.add('bottom-caption')
-  }
   function keepStudy(key,value){
     for(const link of all('#rev-drawer [aria-label="Current versions"] a')){
       const url=new URL(link.href)
@@ -77,6 +74,12 @@
     if(middleClose&&menu.open)menu.style.setProperty('--leading',middleClose.offsetLeft+'px')
   }
   const frameSix=split&&document.body.classList.contains('frame-six')
+  // Keep older assembly studies intact. The class is viewport-independent
+  // so rotating the phone can switch layouts without a reload.
+  if(frameSix){
+    const bottom=options.get('caption')!=='top'&&!['classic','open','snap'].includes(assembly)
+    document.body.classList.toggle('bottom-caption',bottom)
+  }
   // Keep the phone picker alongside the dock. Moving it to the browser's
   // top layer can clip the film behind Safari's floating toolbar.
   const inlinePicker=frameSix&&(mobileSheet.matches||globalThis.CSS?.supports('-webkit-touch-callout','none'))
