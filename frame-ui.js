@@ -38,6 +38,9 @@
   // Study links use the same navigation and destinations as the main page.
   const options=split&&new URLSearchParams(location.search)
   const layout=options&&options.get('menu')
+  if(options&&options.get('caption')==='bottom'&&document.body.classList.contains('frame-compact-campaign')){
+    document.body.classList.add('bottom-caption')
+  }
   function keepStudy(key,value){
     for(const link of all('#rev-drawer [aria-label="Current versions"] a')){
       const url=new URL(link.href)

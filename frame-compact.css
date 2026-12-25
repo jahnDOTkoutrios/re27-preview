@@ -161,3 +161,30 @@
   .frame-ten.frame-tour .drawing-sheet .notes-body>.study{grid-column:1;grid-row:3}
   .frame-ten.frame-tour .drawing-sheet .notes-body>div{grid-column:1;grid-row:4}
 }
+
+/* Campaign study: ?caption=bottom. Keep the camera and snap distances
+   intact while allowing neighbouring components to reach the top. */
+@media(max-width:860px){
+  .frame-compact-campaign.bottom-caption #exploded[data-overview].inspecting .bench .model .viewport{
+    clip-path:none
+  }
+  .frame-compact-campaign.bottom-caption #exploded[data-overview] .model::before,
+  .bottom-caption .dock .tour-label,
+  .bottom-caption .dock .tour-index button span+span,
+  .bottom-caption #exploded .part-readout .part-letter{display:none}
+  .bottom-caption #exploded:not(.guided) .single-caption .tour-card{opacity:0}
+  .bottom-caption #exploded:not(.guided).has-caption .tour-card.part-readout{
+    display:grid;position:absolute;opacity:1;pointer-events:none;z-index:3
+  }
+  .bottom-caption #exploded[data-overview] .tour-card.part-readout{
+    inset:auto 0 calc(var(--bottom) + var(--key) + 20px);
+    padding-inline:var(--pad);grid-template-columns:1fr;
+    text-shadow:0 1px 4px #0009
+  }
+  .bottom-caption #exploded .part-readout :is(h4,p){grid-column:1}
+  .bottom-caption #exploded .part-readout h4{color:#fffc;margin-bottom:8px}
+  .bottom-caption #exploded .part-readout::before{
+    content:"";position:absolute;inset:-60px 0 -45px;z-index:-1;
+    background:linear-gradient(transparent,#000c 60px,#000d calc(100% - 45px),transparent)
+  }
+}
