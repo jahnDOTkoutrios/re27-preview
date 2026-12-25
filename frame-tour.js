@@ -27,6 +27,7 @@
   // Keep the original descriptions for aria-controls, live announcements
   // and the tallest grid row. On phones, paint into one stable set of
   // text nodes instead of swapping layers during a reverse swipe.
+  const documentPin=snapLit&&document.body.classList.contains('bottom-caption')&&find('.assembly-pin')
   const copy=snapLit&&find('.tour-copy')
   const readout=copy&&cards[0].cloneNode(true)
   if(readout){
@@ -204,6 +205,26 @@
     if(focused)(show?stops[Math.max(0,active)]:dock.querySelector?.('.menu-key')||actions[0]).focus({preventScroll:true})
   }
 
+  let captionFade
+  function updateCaption(next){
+    captionFade?.cancel()
+    const write=()=>{
+      for(let i=0;i<readout.children.length;i++){
+        readout.children[i].firstChild.data=next.children[i].textContent
+      }
+    }
+    if(!documentPin||!phone.matches||reduce.matches||!next||active<0){
+      if(next)write()
+      return
+    }
+    const out=readout.animate([{opacity:1},{opacity:0}],{duration:95,easing:'ease-in'})
+    captionFade=out
+    out.onfinish=()=>{
+      if(captionFade!==out)return
+      write()
+      captionFade=readout.animate([{opacity:0},{opacity:1}],{duration:165,easing:'ease-out'})
+    }
+  }
   function select(part){
     if(optional){
       if(pressed!==inspecting){
@@ -223,11 +244,7 @@
     const old=cards[active], next=cards[part]
     old?.setAttribute('aria-hidden','true')
     next?.setAttribute('aria-hidden','false')
-    if(readout&&next){
-      for(let i=0;i<readout.children.length;i++){
-        readout.children[i].firstChild.data=next.children[i].textContent
-      }
-    }
+    if(readout)updateCaption(next)
     if(!optional&&!reduce.matches){
       const direction=reverse?-1:1
       for(const card of cards)for(const a of card.getAnimations({subtree:true}))a.cancel()
@@ -359,7 +376,8 @@
       if(followsClaim)viewport.parentElement.style.translate=pose.lift?'0 -'+pose.lift+'px':''
       // The raster tour can zoom without laying out and resizing seven
       // textured layers on every frame. Keep their native proportions.
-      const y=height*pose.y*z/pose.z
+      const raise=documentPin&&phone.matches?height*.105*smooth(z-1):0
+      const y=height*pose.y*z/pose.z-raise
       // The caption releases immediately, but the camera takes another
       // 440 ms to clear the top edge. Follow the actual pose on reversal too.
       const magnified=z>1||!!y
@@ -607,7 +625,7 @@
     const delta=stage.top+stage.tourEnd*partCenter(keyJump.part)
     const step=stage.tourEnd*(1-captionLead)/cards.length
     const done=Math.abs(delta)<=step+1
-    scrollTo({top:scrollY+(done?delta:Math.sign(delta)*step),behavior:'instant'})
+    scrollTour(scrollY+(done?delta:Math.sign(delta)*step))
     if(done||scrollY===keyJump.y)keyJump=null
     else{
       keyJump.y=scrollY
@@ -737,7 +755,7 @@
         const target=held.part===undefined?held.from:origin+offset(held.part,tourEnd,turn)
         if(Math.abs(target-scrollY)<1)return false
         held.at=now
-        scrollTo({top:target,behavior:'instant'})
+        scrollTour(target)
         paintedY=scrollY
         return true
       }
@@ -772,7 +790,7 @@
         followWheel()
       }
       hold(next,{down:!!finger,wheel})
-      scrollTo({top:target,behavior:'instant'})
+      scrollTour(target)
       paintedY=scrollY
       return true
     }
@@ -823,7 +841,7 @@
       burst.low=Infinity
       burst.fading=0
       hold(next,{wheel:true})
-      if(next!==here.part)scrollTo({top:here.at(next),behavior:'instant'})
+      if(next!==here.part)scrollTour(here.at(next))
       return true
     }
     // A touch belongs to the tour only if it began on the pinned lamp or
@@ -868,7 +886,7 @@
       if(Math.abs(dy)<28)return
       hold(next,{down:true})
       swipe.stepped=true
-      if(next!==swipe.part)scrollTo({top:swipe.at(next),behavior:'instant'})
+      if(next!==swipe.part)scrollTour(swipe.at(next))
     }
     for(const el of [root,snapLit&&dock?dock:index]){
       el.addEventListener('wheel',wheel,{passive:false})
@@ -972,13 +990,18 @@
       // Leave room for residual momentum within the pinned pose. Moving
       // within this interval stops native inertia without a visible rewind.
       const stop=message ? messageY+h*.55 : finish-h*.04
-      scrollTo({top:Math.abs(stop-scrollY)<1?stop+2:stop,behavior:'instant'})
+      scrollTour(Math.abs(stop-scrollY)<1?stop+2:stop)
       if(delta)coast(delta,wheelAt)
       return true
     }
   }
   const land=optional&&!snapLit&&lightLanding()
-  const documentPin=snapLit&&document.body.classList.contains('bottom-caption')&&find('.assembly-pin')
+  // Move the document layer in the same task as each snap. Waiting for
+  // Safari's scroll event leaves the previous pose on screen for one frame.
+  function scrollTour(top){
+    if(documentPin&&phone.matches&&guided)placePin(root.getBoundingClientRect().top+scrollY-top)
+    scrollTo({top,behavior:'instant'})
+  }
   function placePin(top){
     documentPin.style.setProperty('--part-offset',-top+'px')
   }
@@ -1125,7 +1148,7 @@
       if(skip.disabled)return
       skip.disabled=true
       snapping.reset()
-      scrollTo({top:scrollY+rejoin.getBoundingClientRect().top,behavior:'instant'})
+      scrollTour(scrollY+rejoin.getBoundingClientRect().top)
       queue()
     })
   }
@@ -1148,12 +1171,12 @@
           keyJump=null
           if(snapLit&&active>=0&&Math.abs(delta)>tourEnd*(1-captionLead)/cards.length+1){
             keyJump={part:i,y:scrollY}
-          }else if(Math.abs(delta)>1)scrollTo({top:scrollY+delta,behavior:'instant'})
+          }else if(Math.abs(delta)>1)scrollTour(scrollY+delta)
           queue()
           return
         }
         if(inspecting<0){
-          if(unit)scrollTo({top:scrollY+top+turn,behavior:'instant'})
+          if(unit)scrollTour(scrollY+top+turn)
           else if(Math.abs(top)>100)bench.scrollIntoView({behavior:'instant',block:'start'})
         }
         inspecting=i
@@ -1170,7 +1193,7 @@
         return
       }
       // Go directly to the chosen stop instead of flashing through five captions.
-      if(unit)scrollTo({top:scrollY+top+(reset ? .25*unit : first+i*step),behavior:'instant'})
+      if(unit)scrollTour(scrollY+top+(reset ? .25*unit : first+i*step))
       else if(top>100||top< -100)bench.scrollIntoView({behavior:'instant',block:'start'})
       manual=scrollY
       partsMode(keysFit.matches)
