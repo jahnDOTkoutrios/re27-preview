@@ -23,6 +23,8 @@
   const snapLit=snapParts&&study!=='snap'
   const skip=snapLit&&find('.skip-parts')
   const phone=matchMedia('(max-width:860px)')
+  const followsClaim=root.previousElementSibling?.classList.contains('campaign-claim')
+  let overviewLift=0
   const partTravel=18+cards.length*(snapParts?60:42)
   const captionLead=18/partTravel
   // Manual inspection owns the next dismissal gesture. The guided VI
@@ -879,9 +881,15 @@
       const here=visible&&top<innerHeight*.18&&bottom>innerHeight*.64
       const view=playEnding?playEnding(stage):stage
       if(snapLit){
-        // The mobile copy reserves extra space above the lens. Reveal it
-        // once it clears the dock and re-arm only when fully off screen.
-        if(!guided||top>=innerHeight||top<=innerHeight*(phone.matches?.72:.88)){
+        // Borrow room from the hidden mobile captions below the Campaign
+        // claim. Ease back to the normal framing before the stage pins.
+        const lift=guided&&phone.matches&&followsClaim?84*smooth(top/360):0
+        if(lift!==overviewLift){
+          viewport.style.translate=lift?'0 -'+lift+'px':''
+          overviewLift=lift
+        }
+        // Reveal the lens once it clears the dock and re-arm only off screen.
+        if(!guided||top>=innerHeight||top-lift<=innerHeight*(phone.matches?.72:.88)){
           root.classList.toggle('awaiting-overview',guided&&top>=innerHeight)
         }
         const pinned=guided&&!photo.hidden&&top<=0&&stage.opening<1
