@@ -1004,20 +1004,26 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-start-open]{
   /* One camera paints both the visible stage and the areas under Safari's
      bars. Keep native sticky positioning when scroll timelines are absent. */
   html .frame-ten.frame-tour.bottom-caption #exploded.assembly[data-overview].guided.inspecting .bench{
-    overflow:clip visible;clip-path:inset(-160px 0)
+    overflow:clip visible;clip-path:none
   }
   @supports (view-timeline-name:--parts) and (animation-range:exit-crossing 0% exit-crossing 100svh){
     .bottom-caption #exploded.guided{
       view-timeline-name:--parts;
       view-timeline-inset:0
     }
-    /* Counter the document scroll exactly until the final hold ends.
-       The remaining viewport of the section then scrolls out normally. */
+    /* Give Safari real pixels beyond both bars on the same moving layer.
+       Keep the measured stage at 100svh so the snap and release stay put. */
     .bottom-caption #exploded.guided .assembly-pin{
-      position:absolute;top:40svh;bottom:auto;
+      --overscan:max(160px,calc(100lvh - 100svh + env(safe-area-inset-bottom,0px)));
+      position:absolute;inset:calc(-1 * var(--overscan)) 0 auto;
+      width:100%;height:calc(100svh + 2 * var(--overscan));
+      overflow:clip;pointer-events:none;
       animation:follow-parts linear both;
       animation-timeline:--parts;
       animation-range:exit-crossing 0% exit-crossing var(--assembly-travel)
+    }
+    html .frame-ten.frame-tour.bottom-caption #exploded.assembly.guided .assembly-pin .bench{
+      top:var(--overscan);width:100%;pointer-events:auto
     }
     @keyframes follow-parts{
       from{transform:translate3d(0,0,0)}

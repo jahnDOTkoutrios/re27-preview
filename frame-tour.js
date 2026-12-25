@@ -97,7 +97,7 @@
   let guided=false, manual=null, internal=false, active=-1, scheduled=0
   let target=overview, pose=overview, moving=0
   let lead=0, targetLead=0
-  let width=0, height=0, maxZoom=1, visible=false
+  let width=0, height=0, focusLift=0, maxZoom=1, visible=false
 
   // IV trades the three faces for the six stops on desktop. V also fits
   // the same six 46px targets and five gaps across a 320px phone.
@@ -377,8 +377,7 @@
       if(followsClaim)viewport.parentElement.style.translate=pose.lift?'0 -'+pose.lift+'px':''
       // The raster tour can zoom without laying out and resizing seven
       // textured layers on every frame. Keep their native proportions.
-      const raise=bottomCaption&&phone.matches?height*.105*smooth(z-1):0
-      const y=height*pose.y*z/pose.z-raise
+      const y=height*pose.y*z/pose.z-focusLift*smooth(z-1)
       // The caption releases immediately, but the camera takes another
       // 440 ms to clear the top edge. Follow the actual pose on reversal too.
       const magnified=z>1||!!y
@@ -1082,6 +1081,8 @@
     }
     width=viewport.clientWidth
     height=Math.min(viewport.clientHeight,width*1.84)
+    // Lift only the zoomed part, independently of the artwork's aspect ratio.
+    focusLift=bottomCaption&&phone.matches?height*.105+bench.offsetHeight*.08:0
     if(optional)model.style.height=height+'px'
     maxZoom=Math.max(1,width/(height*.19))
     paint()
