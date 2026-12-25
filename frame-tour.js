@@ -486,11 +486,11 @@
       stop.style.top=Math.round(partCenter(i)*partTravel)+'svh'
       root.append(stop)
     })
-    let wheelAt=-Infinity,amount=0,stepped=false,swipe=null,released=false,expiry
+    let burst,swipe=null,released=false,expiry
     function reset(){
       clearTimeout(expiry)
       swipe=null
-      wheelAt=-Infinity
+      burst=null
     }
     function position(){
       if(!guided||photo.hidden||inspecting>=0||document.body.classList.contains('section-trip')||
@@ -501,23 +501,41 @@
       const at=i=>scrollY+top+(i<0?0:i>=cards.length?turn:tourEnd*partCenter(i))
       return {part,at}
     }
-    // Some trackpads deliver several screens as one wheel event. Take
-    // one step per burst and ignore its tail, but allow immediate reversal.
+    // A trackpad keeps sending small deltas after the fingers lift. A
+    // renewed push, separate wheel notch or reversal can arrive before
+    // that tail ends. Never require pointer movement or a long silence.
     function wheel(e){
       if(!e.cancelable||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||
           !e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY))return
-      const now=performance.now(),dir=Math.sign(e.deltaY)
-      if(now-wheelAt>150||Math.sign(amount)!==dir){amount=0;stepped=false}
       const here=position()
       if(!here)return
+      const now=performance.now(),dir=Math.sign(e.deltaY)
+      const delta=Math.abs(e.deltaY)*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1)
+      const gap=burst?now-burst.at:Infinity
+      const fresh=!burst||gap>80||dir!==burst.dir
+      if(fresh||newPush()){
+        burst={dir,amount:0,peak:0,low:Infinity,step:null}
+      }
       const next=here.part+dir
-      if(!stepped&&(next< -1||next>cards.length))return
+      if(burst.step===null&&(next< -1||next>cards.length))return
       e.preventDefault()
-      wheelAt=now
-      amount+=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1)
-      if(stepped||Math.abs(amount)<24)return
-      stepped=true
+      burst.at=now
+      burst.last=delta
+      burst.peak=Math.max(burst.peak,delta)
+      if(delta<burst.peak*.65)burst.low=Math.min(burst.low,delta)
+      burst.amount+=delta
+      if(burst.step!==null||burst.amount<4)return
+      burst.step=now
       scrollTo({top:here.at(next),behavior:'instant'})
+
+      function newPush(){
+        const {step,last,peak,low}=burst
+        if(step===null)return false
+        if(gap>=20&&delta===last&&(delta>=40||e.deltaMode))return true
+        if(delta>=4&&delta>low*1.4+1)return true
+        // A steady scroll can continue through more than one part.
+        return now-step>=350&&delta>=4&&delta>=last&&delta>=peak*.75
+      }
     }
     // Keep touch scrolling native. Only intervene if a long drag or
     // inertia has already passed the adjacent stop before the next paint.
