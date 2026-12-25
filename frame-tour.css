@@ -868,6 +868,16 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-overview]{
 html .frame-ten.frame-tour #exploded.assembly.guided[data-start-open]{
   --rejoin:calc(var(--part-travel,270svh) + 24svh)
 }
+@media screen and (prefers-reduced-motion:no-preference){
+  /* Move the outer model only on approach. A fast entry goes straight
+     to the camera pose without moving the sticky stage or the controls. */
+  .frame-six #exploded.guided[data-start-open].before-assembly .model{
+    transition:opacity .68s ease-out,transform 1s var(--rail-ease)
+  }
+  .frame-six #exploded.guided[data-start-open].awaiting-overview .model{
+    opacity:0;transform:translateY(4svh) scale(.96);transition:none
+  }
+}
 .frame-six .light-message{
   position:absolute;inset:0 0 var(--model-reserve,var(--bottom));z-index:1;
   display:grid;grid-template-columns:repeat(2,clamp(24%,50% - 27svh,32%));justify-content:space-between;
@@ -928,10 +938,12 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-start-open]{
   #exploded[data-overview] .tour-card p{max-width:30ch}
 }
 @media(max-width:860px){
-  /* Keep the caption separate from the moving image. Swap text in one
-     paint between letters, retaining the fade into and out of the tour. */
-  .frame-six #exploded.guided .tour-copy{transform:translateZ(0)}
-  #exploded[data-overview].switching-parts .tour-card{transition:none}
+  /* Keep both text rows separate from the moving image. Show the selected
+     caption in the same paint as its letter, including the return to F.
+     Only the last visible caption fades when leaving the parts. */
+  .frame-six #exploded.guided :is(.model-head,.tour-copy){transform:translateZ(0)}
+  #exploded[data-overview].has-caption .tour-card{transition:none}
+  #exploded[data-overview].has-caption .tour-card[aria-hidden=true]{visibility:hidden}
   /* A clip-path alone still contributes the zoomed width to the page.
      Keep the vertical bleed beneath the dock without a horizontal gutter. */
   html .frame-ten.frame-tour #exploded.assembly[data-overview].guided.inspecting .bench{

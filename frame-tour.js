@@ -214,7 +214,7 @@
     if(dock){
       const glide=part>=0&&active>=0
       index.classList.toggle('glide',glide)
-      if(snapLit)root.classList.toggle('switching-parts',glide)
+      if(snapLit)root.classList.toggle('has-caption',part>=0)
       if(optional)index.classList.toggle('advancing',glide&&!reverse&&inspecting<0)
       stops.forEach((el,i)=>el.classList.toggle('departing',glide&&i===active))
     }
@@ -879,6 +879,11 @@
       const here=visible&&top<innerHeight*.18&&bottom>innerHeight*.64
       const view=playEnding?playEnding(stage):stage
       if(snapLit){
+        // The mobile copy reserves extra space above the lens. Reveal it
+        // once it clears the dock and re-arm only when fully off screen.
+        if(!guided||top>=innerHeight||top<=innerHeight*(phone.matches?.72:.88)){
+          root.classList.toggle('awaiting-overview',guided&&top>=innerHeight)
+        }
         const pinned=guided&&!photo.hidden&&top<=0&&stage.opening<1
         assembling=guided&&!photo.hidden&&stage.opening===1&&view.closingSvh<messageStart
         root.classList.toggle('part-steps',pinned||assembling)

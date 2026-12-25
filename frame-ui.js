@@ -246,7 +246,7 @@
       if(!replay)arrive.unobserve(e.target)
     }
   },{rootMargin:replay?'0px':'0px 0px -7% 0px'})
-  // Animate at the film edge itself, once it clears the floating dock.
+  // Let the film controls and campaign heading clear the floating dock.
   // Re-arm only when fully off screen so small scroll reversals stay still.
   const grip=new IntersectionObserver(entries=>{
     for(const e of entries){
@@ -285,7 +285,7 @@
     // It must be usable as soon as the stage enters the screen.
     if(el===views&&el.closest('[data-tour]'))continue
     el.classList.add('waiting')
-    if(names.length&&el.matches('.splice'))grip.observe(el)
+    if(names.length&&el.matches('.splice,.campaign-claim h2'))grip.observe(el)
     else{
       arrive.observe(el)
       reset?.observe(el)
