@@ -978,6 +978,15 @@
     }
   }
   const land=optional&&!snapLit&&lightLanding()
+  const documentPin=snapLit&&document.body.classList.contains('bottom-caption')&&find('.assembly-pin')
+  function placePin(top){
+    documentPin.style.setProperty('--part-offset',-top+'px')
+  }
+  // Native scroll events run before paint. Also sync inside read() for
+  // immediate jumps made by the letter buttons or the momentum guard.
+  if(documentPin)addEventListener('scroll',()=>{
+    if(phone.matches&&root.classList.contains('part-steps'))placePin(root.getBoundingClientRect().top)
+  },{passive:true})
   function read(){
     scheduled=0
     let stage=measure()
@@ -1000,6 +1009,7 @@
         revealOverview(top,wide.lift||0)
         const pinned=guided&&!photo.hidden&&top<=0&&stage.opening<1
         assembling=guided&&!photo.hidden&&stage.opening===1&&view.closingSvh<messageStart
+        if(documentPin&&phone.matches&&(pinned||assembling))placePin(top)
         root.classList.toggle('part-steps',pinned||assembling)
         // Keep a native direction open at A and once the bulb is lit.
         root.classList.toggle('inner-step',assembling||pinned&&partSlot(stage.opening)>=1)

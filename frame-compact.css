@@ -165,6 +165,11 @@
 /* Campaign study: ?caption=bottom. Keep the camera and snap distances
    intact while allowing neighbouring components to reach the top. */
 @media(max-width:860px){
+  /* Keep the zoomed artwork in the document so WebKit can paint it
+     behind the bars. The controls keep their own fixed positions. */
+  .bottom-caption #exploded.guided.part-steps .assembly-pin{
+    position:absolute;top:calc(40svh + var(--part-offset,0px))
+  }
   /* The sticky stage ends at the small viewport. Leave both vertical
      edges open during zoom, including behind Safari's floating bars. */
   html .frame-ten.frame-tour.bottom-caption #exploded.assembly[data-overview].guided.inspecting .bench,
