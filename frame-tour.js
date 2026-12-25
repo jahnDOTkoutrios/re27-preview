@@ -488,7 +488,7 @@
     }
   }
   // The seventh stop plays the existing return sequence on a clock. Keep
-  // the page at its real snap position. The mobile exit follows this same
+  // the page at its real snap position. The exit follows this same
   // clock, so reversing or arriving from below needs no separate timer.
   function timedEnding(){
     const pullback=280,msPerSvh=7
@@ -617,7 +617,7 @@
       },{passive:false,signal:owner.signal})
       expire()
     }
-    // Ignore forward movement during mobile reassembly. A reverse
+    // Ignore forward movement during reassembly. A reverse
     // gesture can still return to F, even during the pullback.
     function destination(part,dir,building){
       return building&&part===cards.length&&dir>0?part:part+dir
@@ -709,7 +709,9 @@
         return true
       }
       burst.amount+=delta
-      if(burst.amount<36){
+      // A push starting during the last frames belongs to the ending,
+      // even if it reaches the step threshold only once the lamp is lit.
+      if(next!==here.part&&burst.amount<36){
         if(native)hold(here.part,{wheel:true})
         return true
       }
@@ -878,7 +880,7 @@
       const view=playEnding?playEnding(stage):stage
       if(snapLit){
         const pinned=guided&&!photo.hidden&&top<=0&&stage.opening<1
-        assembling=phone.matches&&guided&&!photo.hidden&&stage.opening===1&&view.closingSvh<messageStart
+        assembling=guided&&!photo.hidden&&stage.opening===1&&view.closingSvh<messageStart
         root.classList.toggle('part-steps',pinned||assembling)
         // Keep a native direction open at A and once the bulb is lit.
         root.classList.toggle('inner-step',assembling||pinned&&partSlot(stage.opening)>=1)
