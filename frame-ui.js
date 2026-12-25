@@ -579,22 +579,36 @@
     const top=scrollY
     const owner=new AbortController()
     const options={signal:owner.signal,passive:true}
+    let timer
     function restore(){
-      if(Math.abs(scrollY-top)>1)scrollTo({top,behavior:'instant'})
+      if(Math.abs(scrollY-top)<1)return
+      scrollTo({top,behavior:'instant'})
+      // Touch inertia has no wheel events. Wait for a quiet interval
+      // after the last correction, unless a new gesture has begun.
+      if(timer!==undefined)linger()
     }
     function release(){
+      clearTimeout(timer)
       owner.abort()
       sheetPosition=null
     }
+    function linger(){
+      clearTimeout(timer)
+      timer=setTimeout(release,400)
+    }
     addEventListener('scroll',restore,options)
     addEventListener('pagehide',release,options)
-    sheetPosition={release,restore,settle(){
+    sheetPosition={release,restore,linger,settle(){
       restore()
-      // The wheel capture handler already filters trailing trackpad ticks.
+      // Native momentum can be non-cancelable. It still belongs to the
+      // card until the capture listener identifies a new gesture.
       for(const type of ['wheel','pointerdown','touchstart','keydown']){
-        addEventListener(type,e=>{if(!e.defaultPrevented)release()},options)
+        addEventListener(type,e=>{
+          if(type==='wheel'&&releaseTail)return
+          if(!e.defaultPrevented)release()
+        },options)
       }
-      setTimeout(()=>{if(!owner.signal.aborted)release()},400)
+      linger()
     }}
   }
   // Each secondary page has its own address. Switching sheets keeps a single
@@ -612,7 +626,8 @@
     }
     if(!current)sheetPosition?.release()
     const directoryCard=replay?.dataset?.directory&&el.classList.contains('campaign-sheet')&&trigger
-    if(!sheetPosition&&(directoryCard||frameSix&&mobileSheet.matches&&el!==menu))holdPage()
+    const lockSheet=frameSix&&el!==menu&&(mobileSheet.matches||el.id==='order')
+    if(!sheetPosition&&(directoryCard||lockSheet))holdPage()
     if(current)closeCurrent()
     current=el
     const rect=trigger?.getBoundingClientRect()
@@ -657,6 +672,9 @@
         Math.abs(e.deltaX)>Math.abs(dy)||Math.abs(dy)>Math.abs(lastDelta)*1.5+2||
         performance.now()-lastWheelAt>=gap)return releaseTail()
       if(e.cancelable)e.preventDefault()
+      // Don't let the assembly mistake the tail for its first swipe.
+      e.stopPropagation()
+      sheetPosition?.linger()
       lastDelta=dy
       lastWheelAt=performance.now()
       clearTimeout(timer)
@@ -743,6 +761,7 @@
       panel.style.translate=''
     }
     if(hasHandle){
+      const orderBody=panel.id==='order'&&panel.querySelector('.panel-inner')
       // Safari can clip the hero when root scrolling is toggled. Keep
       // outside gestures off the document without resizing its viewport.
       panel.addEventListener('wheel',e=>{
@@ -750,8 +769,14 @@
           lastWheelAt=performance.now()
           lastDelta=e.deltaY
         }
-        if(e.cancelable&&!e.ctrlKey&&(closing||
-          (mobileSheet.matches&&(e.target===panel||panel.scrollHeight<=panel.clientHeight))))e.preventDefault()
+        if(!e.cancelable||e.ctrlKey||e.metaKey)return
+        if(closing||mobileSheet.matches&&(e.target===panel||panel.scrollHeight<=panel.clientHeight))return e.preventDefault()
+        if(!orderBody||!e.deltaY||e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return
+        // Pre-Order scrolls inside its grid on desktop and the dialog on
+        // phones. The backdrop and either boundary must not scroll the page.
+        const port=mobileSheet.matches?panel:orderBody
+        if(e.target===panel||(e.deltaY<0?port.scrollTop<=0:
+          port.scrollTop>=port.scrollHeight-port.clientHeight-1))e.preventDefault()
       },{passive:false})
       // A fresh pull from the top of the content can dismiss the sheet.
       // Leave native scrolling, horizontal film swipes and form controls alone.
