@@ -17,7 +17,9 @@
   const relight=!!root.dataset?.return
   const optional=!!root.dataset?.overview
   const startOpen=!!root.dataset?.startOpen
-  const snapParts=startOpen&&new URLSearchParams(location.search).get('assembly')==='snap'
+  const study=startOpen&&new URLSearchParams(location.search).get('assembly')
+  const snapLit=study==='snap-lit'
+  const snapParts=snapLit||study==='snap'
   const partTravel=18+cards.length*(snapParts?60:42)
   const captionLead=18/partTravel
   // Manual inspection owns the next dismissal gesture. The guided VI
@@ -473,12 +475,42 @@
       scrub(end*spread*(1.55-.55*spread))
     }
   }
+  // The seventh stop plays the existing return sequence on a clock. Keep
+  // the page at its real snap position so another gesture can leave at once.
+  function timedEnding(){
+    const pullback=320,msPerSvh=8
+    const finish=pullback+messageStart*msPerSvh
+    let elapsed=0,last
+    return stage=>{
+      const ending=stage.opening===1
+      const now=performance.now()
+      if(last!==undefined)elapsed+=(now-last)*(ending?1:-2)
+      // Arriving from below should already show the illuminated bulb.
+      if(stage.closing===1)elapsed=finish
+      if(!stage.unit||photo.hidden||(!ending&&elapsed<=pullback)){
+        elapsed=0
+        last=undefined
+        return stage
+      }
+      elapsed=Math.min(elapsed,finish)
+      last=ending&&elapsed===finish?undefined:now
+      if(last!==undefined)queue()
+      // On reversal, open the lamp before zooming back to the selected part.
+      return {...stage,opening:1,closing:1,closingSvh:Math.max(0,elapsed-pullback)/msPerSvh}
+    }
+  }
+  const playEnding=snapLit&&timedEnding()
   // Native stops live on the scroll track, outside the sticky camera.
   // Use the exact same centres as a tap, including the opening lead-in.
   function componentStops(){
     index.classList.toggle('snap-keys',true)
     root.classList.toggle('snap-parts',true)
     root.style.setProperty('--part-travel',partTravel+'svh')
+    if(snapLit){
+      rejoin.classList.toggle('part-stop',true)
+      // Only the short reading hold remains after the last snap.
+      root.style.setProperty('--assembly-travel','calc(var(--rejoin) + 46svh)')
+    }
     cards.forEach((_,i)=>{
       const stop=document.createElement('span')
       stop.className='part-stop'
@@ -496,7 +528,7 @@
       if(!guided||photo.hidden||inspecting>=0||document.body.classList.contains('section-trip')||
          document.querySelector('dialog[open]'))return
       const {unit,top,tourEnd,turn,opening}=measure()
-      if(!unit||top>1||-top>turn)return
+      if(!unit||top>1||-top>turn+(snapLit?1:0))return
       const part=opening>=1?cards.length:Math.max(-1,Math.floor(partSlot(opening)))
       const at=i=>scrollY+top+(i<0?0:i>=cards.length?turn:tourEnd*partCenter(i))
       return {part,at}
@@ -549,7 +581,8 @@
       const here=position()
       if(!here)return
       const {part,at}=here
-      swipe={min:part>0?at(part-1):-Infinity,max:part<cards.length-1?at(part+1):Infinity}
+      const last=snapLit?cards.length:cards.length-1
+      swipe={min:part>0?at(part-1):-Infinity,max:part<last?at(part+1):Infinity}
       released=false
     }
     function expire(){
@@ -564,7 +597,7 @@
         scrollTo({top:Math.max(min,Math.min(max,scrollY)),behavior:'instant'})
       }
     }
-    for(const el of [root,index]){
+    for(const el of [root,snapLit&&dock?dock:index]){
       el.addEventListener('wheel',wheel,{passive:false})
       el.addEventListener('touchstart',start,{passive:true})
     }
@@ -671,7 +704,7 @@
       return true
     }
   }
-  const land=optional&&lightLanding()
+  const land=optional&&!snapLit&&lightLanding()
   function read(){
     scheduled=0
     snapping?.limit()
@@ -688,7 +721,7 @@
       root.classList.toggle('past-assembly',guided&&closing===1)
       root.classList.toggle('assembly-pinned',guided&&top<=0&&closing<1)
       const here=visible&&top<innerHeight*.18&&bottom>innerHeight*.64
-      readOverview(here,stage)
+      readOverview(here,playEnding?playEnding(stage):stage)
       return
     }
     // Return the main navigation as the final component stops being inspected.

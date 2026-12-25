@@ -45,7 +45,8 @@
       link.href=url.href
     }
   }
-  if(options&&options.get('assembly')==='snap')keepStudy('assembly','snap')
+  const assembly=options&&options.get('assembly')
+  if(assembly==='snap'||assembly==='snap-lit')keepStudy('assembly',assembly)
   let footerTop
   if(options&&options.get('footer')==='studio'&&q('#studio-footer')){
     const bar=q('#studio-footer').content.firstElementChild
