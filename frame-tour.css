@@ -829,10 +829,8 @@ html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
   }
   .frame-six #assembly .caption-copy{padding-bottom:64px;margin-bottom:-64px}
 }
-/* Both openings give each part 42svh after an 18svh lead-in.
-   Only the default opening separates the parts as the captions change.
-   From reassembly, the light reaches full power at 137svh and the message
-   runs from 141svh until the stage releases at 221svh. */
+/* The archived scroll-driven ending reaches full power at 137svh.
+   The default tour sets 60svh per part and a short hold at the lit stop. */
 html .frame-ten.frame-tour #exploded.assembly.guided[data-overview]{
   --rejoin:270svh;--assembly-travel:calc(var(--rejoin) + 221svh);
   height:calc(100svh + var(--assembly-travel))
@@ -841,8 +839,7 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-overview]{
 html .frame-ten.frame-tour #exploded.assembly.guided[data-start-open]{
   --rejoin:calc(var(--part-travel,270svh) + 24svh)
 }
-/* Only the six camera positions should catch a swipe. Keep the rest of
-   the page free to scroll, including the reassembly and light sequence. */
+/* Snap only at the component markers and the optional reassembly marker. */
 @media(prefers-reduced-motion:no-preference){
   html:has(#exploded.snap-parts.guided):not(:has(.section-trip, #exploded .object[hidden])){
     scroll-snap-type:y proximity

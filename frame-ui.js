@@ -46,7 +46,7 @@
     }
   }
   const assembly=options&&options.get('assembly')
-  if(assembly==='snap'||assembly==='snap-lit')keepStudy('assembly',assembly)
+  if(['open','snap','snap-lit'].includes(assembly))keepStudy('assembly',assembly)
   let footerTop
   if(options&&options.get('footer')==='studio'&&q('#studio-footer')){
     const bar=q('#studio-footer').content.firstElementChild

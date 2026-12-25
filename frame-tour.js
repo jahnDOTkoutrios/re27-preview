@@ -18,8 +18,9 @@
   const optional=!!root.dataset?.overview
   const startOpen=!!root.dataset?.startOpen
   const study=startOpen&&new URLSearchParams(location.search).get('assembly')
-  const snapLit=study==='snap-lit'
-  const snapParts=snapLit||study==='snap'
+  // Keep the earlier free tour and six-stop ending available by URL.
+  const snapParts=startOpen&&study!=='open'
+  const snapLit=snapParts&&study!=='snap'
   const partTravel=18+cards.length*(snapParts?60:42)
   const captionLead=18/partTravel
   // Manual inspection owns the next dismissal gesture. The guided VI
@@ -312,6 +313,8 @@
   }
   function move(to,animate=false,offset=0){
     const snap=!animate&&relight&&active>=0&&active!==to.part&&to===cameras[to.part]
+    // Start the pullback from F at rest. Keep the immediate response between letters.
+    const pullback=snapLit&&active===cards.length-1&&to===overview
     target=to
     targetLead=offset
     select(to.part)
@@ -330,7 +333,7 @@
       // Separate first so the camera follows a recognisable part. Ease
       // into the zoom without the abrupt first step of a quartic ease-out.
       if(spread<end&&+slider.value<end)scrub(mix(spread,end,1-(1-clamp(t*1.65))**2))
-      const f=optional?1-(1-t)**3*(1+1.55*t):snap?smooth(t):1-Math.pow(1-t,4)
+      const f=optional?1-(1-t)**3*(1+(pullback?3:1.55)*t):snap?smooth(t):1-Math.pow(1-t,4)
       pose=f===1?target:{z:mix(origin.z,target.z,f),y:mix(origin.y,target.y,f)}
       shift(f===1?targetLead:mix(from,targetLead,f))
       paint()
@@ -469,8 +472,11 @@
       stops[active].style.setProperty('--part-fill',Math.round((slot-active)*1000)/10)
     }
     if(closing>0){
-      // Seat the contact for 2svh, then raise the light over 30svh.
-      scrub(end*(1-clamp(closingSvh/105)),true,smooth((closingSvh-107)/30))
+      // Accelerate to contact, keeping a little motion as the camera settles.
+      // The light and copy keep their original timing in both directions.
+      const t=clamp(closingSvh/105)
+      const joined=snapLit?t*(.2+.8*t):t
+      scrub(end*(1-joined),true,smooth((closingSvh-107)/30))
     }else{
       scrub(end*spread*(1.55-.55*spread))
     }
