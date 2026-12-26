@@ -1,5 +1,5 @@
 // Shared film transition, native rail and optional wide opening.
-window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,partsMode,select,change,current,busy,end,scrub,queue,resize,camera,revealLens}){
+window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,partsMode,select,change,beginJoin,current,busy,end,scrub,queue,resize,camera,revealLens}){
   const hero=document.querySelector('#top')
   const flower=!!trial.flower
   const lastFilm=flower&&document.querySelector('#assembly .film-track')
@@ -67,7 +67,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     if(i===savedPart)return
     savedPart=i
     traceStage(i)
-    if(i===6&&current()===5&&trial.beginJoin)join=trial.beginJoin()
+    if(i===6&&current()===5)join=beginJoin()
     else if(i<0)select(-1)
     else if(i!==current())change(i===6?-1:i,!(i===0&&current()<0))
     if(i===0&&!busy()&&engaged&&!tween)title(true)
@@ -79,15 +79,12 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
   function finish(now){
     frame=0
     const toLight=point===6
-    const duration=join?(toLight?1050:-720):(toLight?1280:-570)
+    const duration=join?(toLight?window.re27Reassembly.duration:-720):(toLight?1280:-570)
     phase=clamp(phase+Math.max(0,now-last)/duration)
     last=now
     const u=join?phase:clamp((phase*1280-280)/735)
     if(join){
-      // Ease out the inspection offsets before the first moving frame.
-      // Pull back until the socket seats, then turn on the lamp.
-      join(smooth(phase/.86),1-smooth(phase/.11))
-      scrub(end*(1-smooth((phase-.11)/.75)),phase>0,smooth((phase-.86)/.14))
+      join(phase)
       // A native scroll callback can run in the same frame as this tick.
       // Zero elapsed time is a valid first sample, not a completed reversal.
       if(toLight?phase===1:phase===0)join=null

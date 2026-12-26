@@ -3,7 +3,6 @@
   const trial=window.re27Study
   if(!trial?.scene||trial.flower)return
   const mode=new URLSearchParams(location.search).get('motion')
-  if(mode==='join'){trial.join=true;return}
   if(mode!=='spring')return
 
   // Unit step of a spring with mass 1, stiffness 280 and damping 60.

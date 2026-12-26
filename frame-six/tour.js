@@ -448,10 +448,11 @@
       const y=height*pose.y*z/pose.z-focusLift*clearance+(pose.frameShift||0)*landingHeight
       // The caption releases immediately, but the camera takes another
       // 440 ms to clear the top edge. Follow the actual pose on reversal too.
-      const magnified=z>1||!!y
+      const transformed=z>1||!!y
+      const magnified=pose!==overview&&transformed
       root.classList.toggle('magnified',magnified)
       if(startOpen)root.classList.toggle('inspecting',magnified||inspecting>=0)
-      model.style.transform=magnified?'translateY('+y+'px) scale('+z+')':''
+      model.style.transform=transformed?'translateY('+y+'px) scale('+z+')':''
       return depth(z)
     }
     model.style.height=z*height+'px'
@@ -1244,6 +1245,7 @@
       height=Math.min(viewport.clientHeight,width*1.84)
       maxZoom=Math.max(1,width/(height*.19))
       landingHeight=bench.offsetHeight
+      overview.frameShift=window.re27Reassembly.offset(landingHeight,phone.matches)
       focusLift=phone.matches?height*.105+landingHeight*.08:0
       model.style.height=height+'px'
       const a=cameras[0]
@@ -1289,22 +1291,17 @@
     }
     // In the joined ending a single clock owns both the render and camera.
     // Start at the displayed pose even if F was still coming into view.
-    if(trial.join)trial.beginJoin=()=>{
+    function beginJoin(){
       cancelAnimationFrame(moving)
       moving=0
-      const from=pose,z0=Math.min(maxZoom,from.z)
+      const from=pose
       target=overview
       select(-1)
-      return (progress,detail)=>{
-        const left=1-progress
-        const z=z0/(1+(z0-1)*progress)
-        pose=left===0?overview:{
-          z,y:from.y/from.z*z*left,
-          frameShift:(from.frameShift||0)*left,
-          approach:smooth(z0-1)*left,
-          spacing:(from.spacing||0)*detail,depthMix:detail
-        }
+      return phase=>{
+        const frame=window.re27Reassembly.sample(phase,from,maxZoom,overview)
+        pose=frame.pose
         paint()
+        scrub(end*frame.spread,phase>0,frame.power)
       }
     }
     // Capture the existing poses without swapping the image or reading
@@ -1325,7 +1322,7 @@
         from[i],{...from[i],offset:start,easing:'cubic-bezier(.33,0,.25,1)'},to[i]
       ],motion))
     }
-    window.sceneRe27({trial,root,bench,model,skip,stops,index,dock,trace,partsMode,select,change,revealLens,
+    window.sceneRe27({trial,root,bench,model,skip,stops,index,dock,trace,partsMode,select,change,beginJoin,revealLens,
       current:()=>active,busy:()=>!!moving,end,scrub,queue,
       resize:()=>{compose();paint()},camera:()=>pose.z})
     if(parked)return

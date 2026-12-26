@@ -53,6 +53,7 @@
   const clamp=x=>Math.max(0,Math.min(x,1))
   const smooth=x=>{x=clamp(x);return x*x*(3-2*x)}
   const mix=(from,to,p)=>from+(to-from)*p
+  const reassembly=snapLit&&window.re27Reassembly
   const overview={z:1,y:0,part:-1}
   const claimOverview={...overview,lift:84}
   const cameras=centers.map((center,i)=>({z:zooms[i],y:(.5-center)*zooms[i],part:i}))
@@ -97,7 +98,7 @@
   let guided=false, manual=null, internal=false, active=-1, scheduled=0
   let target=overview, pose=overview, moving=0, stepping=false
   let lead=0, targetLead=0
-  let width=0, height=0, focusLift=0, maxZoom=1, visible=false
+  let width=0, height=0, landingHeight=0, focusLift=0, maxZoom=1, visible=false
 
   // IV trades the three faces for the six stops on desktop. V also fits
   // the same six 46px targets and five gaps across a 320px phone.
@@ -352,7 +353,7 @@
       }
     }
     const focus=.5-pose.y/pose.z
-    const strength=smooth((z-1)/1.12)
+    const strength=smooth((z-1)/1.12)*(pose.depthMix??1)
     for(const {layer,center} of planes){
       const distance=(center-focus)*z
       const falloff=smooth(Math.abs(distance)/.5)
@@ -383,7 +384,8 @@
       const magnified=z>1||!!y
       root.classList.toggle('magnified',magnified)
       if(startOpen)root.classList.toggle('inspecting',magnified||inspecting>=0)
-      model.style.transform=magnified?'translateY('+y+'px) scale('+z+')':''
+      const shiftY=y+(pose.frameShift||0)*landingHeight
+      model.style.transform=(shiftY||magnified)?'translateY('+shiftY+'px) scale('+z+')':''
       return depth(z)
     }
     model.style.height=z*height+'px'
@@ -436,6 +438,7 @@
       if(spread<end&&+slider.value<end)scrub(mix(spread,end,1-(1-clamp(t*1.65))**2))
       const f=optional?1-(1-t)**3*(1+(pullback||stepping?3:1.55)*t):snap?smooth(t):1-Math.pow(1-t,4)
       pose=f===1?target:{z:mix(origin.z,target.z,f),y:mix(origin.y,target.y,f),
+        frameShift:mix(origin.frameShift||0,target.frameShift||0,f),
         lift:mix(origin.lift||0,target.lift||0,f)}
       shift(f===1?targetLead:mix(from,targetLead,f))
       paint()
@@ -536,7 +539,7 @@
   }
   const partSlot=opening=>(opening-captionLead)/(1-captionLead)*cards.length
   const partCenter=i=>mix(captionLead,1,(i+.5)/cards.length)
-  function readOverview(here,{unit,opening,closing,closingSvh},wide){
+  function readOverview(here,{unit,opening,closing,closingSvh,joinedFrame},wide){
     if(message)root.classList.toggle('show-message',guided&&!photo.hidden&&closingSvh>=messageStart)
     const still=!unit||photo.hidden
     const spread=startOpen?1:opening
@@ -553,6 +556,16 @@
       if(startOpen&&(moving||target!==overview))move(overview)
       if(visible&&!photo.hidden)scrub(end)
       select(-1)
+      return
+    }
+    if(joinedFrame){
+      if(moving)cancelAnimationFrame(moving)
+      moving=0
+      select(-1)
+      target=overview
+      pose=joinedFrame.pose
+      paint()
+      scrub(end*joinedFrame.spread,true,joinedFrame.power)
       return
     }
     // The caption timeline advances even when the parts start separated.
@@ -591,21 +604,29 @@
   function timedEnding(){
     const pullback=280,msPerSvh=7
     const finish=pullback+messageStart*msPerSvh
-    let elapsed=0,last
+    let elapsed=0,last,from
     return stage=>{
       const ending=stage.opening===1
       const now=performance.now()
+      if(reassembly&&ending&&last===undefined&&!elapsed&&active===5)from=pose
+      const length=from?reassembly.duration:finish
       if(last!==undefined)elapsed+=(now-last)*(ending?1:-2)
       // Arriving from below should already show the illuminated bulb.
-      if(stage.closing===1)elapsed=finish
-      if(!stage.unit||photo.hidden||(!ending&&elapsed<=pullback)){
+      if(stage.closing===1)elapsed=length
+      if(!stage.unit||photo.hidden||(!ending&&elapsed<=(from?0:pullback))){
         elapsed=0
+        from=undefined
         last=undefined
         return stage
       }
-      elapsed=Math.min(elapsed,finish)
-      last=ending&&elapsed===finish?undefined:now
+      elapsed=Math.min(elapsed,length)
+      last=ending&&elapsed===length?undefined:now
       if(last!==undefined)queue()
+      if(from){
+        const phase=elapsed/length
+        const joinedFrame=reassembly.sample(phase,from,maxZoom,overview)
+        return {...stage,opening:1,closing:1,closingSvh:phase*messageStart,joinedFrame}
+      }
       // On reversal, open the lamp before zooming back to the selected part.
       return {...stage,opening:1,closing:1,closingSvh:Math.max(0,elapsed-pullback)/msPerSvh}
     }
@@ -1114,6 +1135,10 @@
     height=Math.min(viewport.clientHeight,width*1.84)
     // Lift only the zoomed part, independently of the artwork's aspect ratio.
     focusLift=bottomCaption&&phone.matches?height*.105+bench.offsetHeight*.08:0
+    if(reassembly){
+      landingHeight=bench.offsetHeight
+      overview.frameShift=reassembly.offset(landingHeight,phone.matches)
+    }
     if(optional)model.style.height=height+'px'
     maxZoom=Math.max(1,width/(height*.19))
     paint()
