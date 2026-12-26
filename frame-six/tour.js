@@ -482,7 +482,11 @@
     lead=value
     model.style.transform=value?'translateY('+value+'px)':''
   }
-  function move(to,animate=false,offset=0,clearText=0){
+  function clearHeadline(){
+    root.classList.add('claim-cleared')
+    delete root.dataset.exit
+  }
+  function move(to,animate=false,offset=0,clearText=0,advance=0){
     const snap=!animate&&relight&&active>=0&&active!==to.part&&to===cameras[to.part]
     // Start each guided step at rest. Give the camera a little longer to
     // settle between letters without slowing the pullback or free tour.
@@ -493,9 +497,9 @@
     select(to.part)
     if(moving)cancelAnimationFrame(moving)
     moving=0
-    let clearHeadline=clearText ? trial?.clearHeadline : null
+    let fading=clearText>0
     if((!animate&&!snap)||reduce.matches||!visible){
-      clearHeadline?.()
+      if(fading)clearHeadline()
       pose=target
       shift(targetLead)
       paint()
@@ -506,14 +510,19 @@
     function step(now){
       trace?.("frame",now)
       const stepDuration=trial?.scene?(trial.mode==='travel'?500:445):trialEnabled&&bottomCaption&&phone.matches?360:500
-      // Keep the camera travel time fixed when testing a longer headline fade.
+      // The normal 445 ms step includes 75 ms for the original exit.
       const spring=stepping&&trial?.spring
-      const duration=spring?1050:stepping?stepDuration+(trial?.fade&&clearText?clearText-75:0):optional?440:snap?300:530
-      const t=clamp((now-start-clearText)/(duration-clearText))
-      if(t>0&&clearHeadline){
+      const duration=spring?1050:stepping?stepDuration+(clearText?clearText-75:0):optional?440:snap?300:530
+      const elapsed=Math.max(0,now-start)
+      const t=clamp((elapsed-clearText)/(duration-clearText))
+      if(fading&&elapsed>=clearText){
         clearHeadline()
-        clearHeadline=null
+        fading=false
       }
+      // Begin by translating the entire stack within the gap. Carry its
+      // velocity into the zoom and let the camera ease absorb the offset.
+      const u=advance ? elapsed/clearText : 0
+      const rise=advance*(u<1 ? u*u : 2*u-1)
       // Separate first so the camera follows a recognisable part.
       if(spread<end&&+slider.value<end)scrub(mix(spread,end,1-(1-clamp(t*1.65))**2))
       const f=spring?spring(t):optional?1-(1-t)**3*(1+(pullback||stepping?3:1.55)*t):snap?smooth(t):1-Math.pow(1-t,4)
@@ -521,7 +530,7 @@
         lift:mix(origin.lift||0,target.lift||0,f),
         spacing:mix(origin.spacing||0,target.spacing||0,f),
         anchorLens:mix(origin.anchorLens||0,target.anchorLens||0,f),
-        frameShift:mix(origin.frameShift||0,target.frameShift||0,f)}
+        frameShift:mix((origin.frameShift||0)-rise,target.frameShift||0,f)}
       shift(f===1?targetLead:mix(from,targetLead,f))
       paint()
       moving=f<1?requestAnimationFrame(step):0
@@ -1247,6 +1256,7 @@
       }
       cameras[5].frameShift=.052
     }
+    let exitTravel=0
     // Keep the lens clear of both lines when the first shot is composed.
     function compose(){
       width=viewport.clientWidth
@@ -1269,6 +1279,8 @@
       const endY=height*(lensRim-centers[0])*z+landingHeight*easeIn-focusLift*smooth(z-1)
       const titleBottom=intro.offsetTop+intro.offsetHeight
       const rim=Math.max(titleBottom+Math.min(40,landingHeight*.05),mid+(startY+endY)/2)
+      // Reserve space for the second line even if it is still entering.
+      exitTravel=Math.min(32,(rim-titleBottom)*.58)/landingHeight
       const anchor=rim-mid
       // Keep the bottom of the base (row 7703) above the dock in the
       // wide shot. This mainly affects short, wide viewports.
@@ -1291,16 +1303,18 @@
     }
     if(parked)root.classList.add('parked')
     init()
-    const claimExit=wide?(trial.fade||75):0
-    if(wide)root.style.setProperty('--claim-exit',claimExit+'ms')
+    const exit=trial.claimExit||{mode:'lines',duration:185}
+    root.style.setProperty('--exit-duration',exit.duration+'ms')
     const change=(i,animate=true)=>{
       if(i>=0)model.dispatchEvent(new Event('assemblyinspect'))
-      const leaving=active===0&&i>0&&!trial.spring
-      if(trial.fade){
-        if(leaving)trial.exitHeadline()
-        else if(i!==0)trial.clearHeadline()
+      if(root.dataset.exit)clearHeadline()
+      const leaving=wide&&active===0&&i>0&&!moving&&!trial.spring
+      if(leaving){
+        root.classList.remove('claim-cleared')
+        root.dataset.exit=exit.mode
       }
-      move(i===-2?fullStack:cameras[i]||overview,animate,0,leaving?claimExit:0)
+      move(i===-2?fullStack:cameras[i]||overview,animate,0,
+        leaving?exit.duration:0,leaving&&exit.mode==='lines'?exitTravel:0)
     }
     // In the joined ending a single clock owns both the render and camera.
     // Start at the displayed pose even if F was still coming into view.

@@ -133,15 +133,17 @@ html.re27-overview #exploded.parked.claim-ready .campaign-claim h2 span{
   transition:opacity .32s ease,transform .395s cubic-bezier(.2,.72,.18,1)
 }
 html.re27-overview #exploded.parked.claim-ready .campaign-claim h2 span+span{transition-delay:.055s}
-/* Film Campaign exit studies. Only the A-to-part handoff sets data-exit. */
+/* Only the departure from the lens uses the stagger or an alternate exit. */
+html.re27-overview #exploded.parked{--claim-exit:75ms}
+html.re27-overview #exploded.parked[data-exit]{--claim-exit:var(--exit-duration)}
 html.re27-overview #exploded.parked[data-exit]:not(.claim-ready) .campaign-claim h2 span{
   transition-timing-function:cubic-bezier(.3,.08,.2,1),linear
 }
 html.re27-overview #exploded.parked[data-exit="lines"]:not(.claim-ready) .campaign-claim h2 span{
-  transition-duration:calc(var(--claim-exit) - 65ms),0s;
+  transition-duration:calc(var(--claim-exit) - 55ms),0s;
   transition-delay:var(--line-delay,0ms),var(--claim-exit)
 }
-#exploded[data-exit="lines"] .campaign-claim h2 span+span{--line-delay:65ms}
+#exploded[data-exit="lines"] .campaign-claim h2 span+span{--line-delay:55ms}
 /* Let the characters carry the opacity. Reset the parent only after the last one. */
 html.re27-overview #exploded.parked[data-exit="letters"]:not(.claim-ready) .campaign-claim h2 span{
   transition:opacity 0s linear var(--claim-exit),transform 0s linear var(--claim-exit)

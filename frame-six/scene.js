@@ -51,6 +51,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
   }
   function title(on){
     if(root.classList.contains('claim-ready')===on)return
+    if(on)root.classList.remove('claim-cleared')
     root.classList.toggle('claim-ready',on)
     trace?.('claim',+on)
   }

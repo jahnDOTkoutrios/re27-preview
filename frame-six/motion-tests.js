@@ -4,10 +4,9 @@
   if(!trial?.scene||trial.flower)return
   const params=new URLSearchParams(location.search)
   const mode=params.get('motion')
-  const exits={fade:160,lines:205,letters:240,lift:195,soft:190}
+  const exits={fade:160,letters:240,lift:195,soft:190}
   if(Object.hasOwn(exits,mode)){
-    trial.fade=exits[mode]
-    const root=document.querySelector('#exploded')
+    trial.claimExit={mode,duration:exits[mode]}
     if(mode==='letters'){
       const heading=document.querySelector('.campaign-claim h2')
       const lines=[...heading.children]
@@ -22,15 +21,6 @@
           return glyph
         }))
       })
-    }
-    trial.exitHeadline=()=>{
-      root.classList.remove('claim-cleared')
-      root.dataset.exit=mode
-    }
-    // End the effect before the first moving frame, including on a retarget.
-    trial.clearHeadline=()=>{
-      root.classList.add('claim-cleared')
-      delete root.dataset.exit
     }
   }
   if(mode!=='spring')return
