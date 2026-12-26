@@ -164,6 +164,9 @@ html.re27-scene #exploded.parked.page-moving .assembly-pin{
 /* Only the two chapter layouts have a free-scrolling page on both sides.
    The native page absorbs incoming momentum while the component rail stays
    in one place. Exits start at the appropriate edge, with no dead swipe. */
+/* Direct section links must clear the sticky range in one pass.
+   The section picker already animates its own trips. */
+html.re27-flower{scroll-behavior:auto}
 html.re27-flower .assembly-runway{
   height:calc(100lvh + 260svh);overflow:visible;overflow-anchor:none
 }

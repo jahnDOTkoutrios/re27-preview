@@ -970,7 +970,8 @@ html .frame-ten.frame-tour #exploded.assembly.guided[data-start-open]{
 }
 /* Keep the exit at the same screen coordinates through both fades. */
 .frame-six #exploded.guided > .model-head{
-  position:fixed;inset:max(32px,env(safe-area-inset-top)) var(--edge-in) auto auto;
+  --exit-inset:max(32px,env(safe-area-inset-top),env(safe-area-inset-right));
+  position:fixed;inset:var(--exit-inset) var(--exit-inset) auto auto;
   z-index:3;pointer-events:none
 }
 @media(max-width:860px){

@@ -6,7 +6,6 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
   const overview=trial.mode==='wide'||flower
   const railMode=trial.mode==='rail'||overview, travel=trial.mode==='travel'
   const cards=document.querySelector('#versions')
-  const nextSection=flower?document.querySelector('#specifications'):cards
   // In the long layouts the document can coast through the landing from
   // either side. The visible section and its separate A-F rail stay still.
   const runway=flower&&document.createElement('div')
@@ -19,7 +18,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     const bounds=runway.getBoundingClientRect()
     return scrollY+(bottom?bounds.bottom-root.offsetHeight:bounds.top)
   }
-  let approachingCards=false,exitAfterLight=false
+  let exitAfterLight=false
   let pageFrame=0,side=0
   let cameraAnimations=[]
   const clamp=v=>Math.max(0,Math.min(1,v))
@@ -139,25 +138,23 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     }
     pageFrame=requestAnimationFrame(tick)
   }
+  function cardsInset(){
+    const height=bench.offsetHeight
+    return Math.max(0,Math.min(height*.10,(height-86-cards.offsetHeight)/2))
+  }
   function cardsGoal(){
-    const bounds=cards.getBoundingClientRect()
-    const roomForDock=86
-    const inset=Math.max(0,Math.min(bench.offsetHeight*.10,(bench.offsetHeight-roomForDock-bounds.height)/2))
-    return scrollY+bounds.top-inset
+    return scrollY+cards.getBoundingClientRect().top-cardsInset()
+  }
+  // Keep the dropdown and the last swipe aligned, including after rotation.
+  if(flower&&cards){
+    const alignCards=()=>{cards.style.scrollMarginTop=cardsInset()+'px'}
+    alignCards()
+    const measureCards=new ResizeObserver(alignCards)
+    measureCards.observe(cards)
+    measureCards.observe(bench)
   }
   function advancePage(){
-    if(flower)pageTo(scrollY+nextSection.getBoundingClientRect().top,'specifications',510,edge(true))
-    else pageTo(cardsGoal(),'editions')
-  }
-  // In Flower the long Specifications chapter scrolls freely. Only
-  // finish the approach once the last rows have cleared the menu.
-  function flowerCards(){
-    const goal=cardsGoal(),remaining=goal-scrollY
-    if(remaining>bench.offsetHeight*.4)approachingCards=true
-    if(approachingCards&&remaining<=bench.offsetHeight*.14){
-      approachingCards=false
-      if(remaining> -bench.offsetHeight*.25)pageTo(goal,'editions',395)
-    }
+    pageTo(cardsGoal(),'editions',flower?510:670,flower?edge(true):scrollY)
   }
   // Both layouts share the same entrance and anchored zoom.
   const slideInMs=760,zoomInMs=490,zoomOutMs=420
@@ -191,7 +188,14 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     if(approach&&side===approach&&Math.abs(top)>1.5&&Math.abs(top)<=bench.offsetHeight*.48){
       const distance=Math.abs(top)
       pageTo(edge(side>0),side>0?'lit':'stack',Math.min(380,165+distance*.6))
-    }else if(top< -1.5&&cards)flowerCards()
+    }else if(top< -1.5&&approach>0&&cards){
+      // Returning from Specifications, complete a partial swipe only after
+      // momentum stops. A long flick can still reach the lit lamp directly.
+      const goal=cardsGoal(),distance=scrollY-goal
+      if(Math.abs(distance)>2&&distance<Math.min(cards.offsetHeight*.5,bench.offsetHeight*.32)){
+        pageTo(goal,'editions',Math.min(380,165+Math.abs(distance)*.6))
+      }
+    }
     approach=0
   }
   function scheduleRest(){
@@ -291,7 +295,6 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
       if(top< -1.5){
         root.classList.remove('stack-arrival')
         side=1
-        if(cards&&cardsGoal()-scrollY>bench.offsetHeight*.4)approachingCards=true
       }else{
         if(side){
           coast=side
@@ -452,13 +455,14 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
   function action(dir){
     if(tween||pageFrame)return 'wait'
     if(trial.film)return dir>0?'film':''
+    if(flower&&dir<0&&!engaged&&side===1&&cards&&Math.abs(cardsGoal()-scrollY)<3)return 'lamp'
     if(!travel&&!engaged)return ''
     const top=root.getBoundingClientRect().top
     if(travel&&top>1.5)return dir>0?'film':''
     if(top< -1.5&&!(travel&&current()===0&&dir<0))return ''
     if((travel?current():point)===0&&dir<0)return busy()?'wait':flower?'previous':'back'
     if(travel)return ''
-    if(point===6&&dir>0)return phase===1?(nextSection?'advance':''):'wait'
+    if(point===6&&dir>0)return phase===1?(cards?'advance':''):'wait'
     if(railMode)return point===6&&phase===1&&dir<0?'undo':''
     if(busy()&&point!==6||point!==6&&frame)return 'wait'
     return 'step'
@@ -466,6 +470,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
   function execute(a,dir,source){
     if(a==='film'||a==='back')fly(a==='film')
     else if(a==='advance')advancePage()
+    else if(a==='lamp')pageTo(edge(true),'lit',510)
     else if(a==='previous')flowerZoom(false)
     else if(a==='undo')visit(5)
     else if(a==='step')choose(point+dir,source)
@@ -484,7 +489,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
   }
   function start(e){
     if(!travel)direction=0
-    if(e.touches.length!==1||dialog()||e.target.closest?.('button,a,input,select,textarea,#study-tools')){finger=null;return}
+    if(e.touches.length!==1||dialog()||e.target.closest?.('button,a:not([data-edition]),input,select,textarea,#study-tools')){finger=null;return}
     const p=e.touches[0]
     finger={id:p.identifier,x:p.clientX,y:p.clientY,taken:false,locked:!!tween||!!pageFrame||(!travel&&!railMode&&point!==6&&busy())}
   }
@@ -497,7 +502,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     const a=finger.locked?'wait':action(dir)
     if(!a){finger=null;return}
     e.preventDefault();e.stopPropagation()
-    const edgeSwipe=flower&&(a==='previous'||a==='advance'||a==='undo')
+    const edgeSwipe=flower&&(a==='previous'||a==='advance'||a==='lamp'||a==='undo')
     if(Math.abs(dy)<(a==='film'||edgeSwipe?5:18))return
     finger.taken=true
     // A fresh outward swipe during the last quarter-second of lighting
@@ -508,7 +513,8 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     }
     execute(a,dir,'touch')
   }
-  for(const node of flower?[root]:[hero,root]){
+  const surfaces=flower?[root,cards?.parentElement].filter(Boolean):[hero,root]
+  for(const node of surfaces){
     node.addEventListener('wheel',wheel,capture)
     node.addEventListener('touchstart',start,{capture:true,passive:true})
     node.addEventListener('touchmove',drag,capture)
@@ -618,7 +624,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
   new ResizeObserver(()=>{resize();sync()}).observe(bench)
   new MutationObserver(()=>{
     if(document.body.classList.contains('section-trip')){
-      side=approach=coast=0;previousTop=undefined;approachingCards=exitAfterLight=false;tail=0
+      side=approach=coast=0;previousTop=undefined;exitAfterLight=false;tail=0
       clearTimeout(restTimer)
       if(flower&&tween)cancel()
     }
