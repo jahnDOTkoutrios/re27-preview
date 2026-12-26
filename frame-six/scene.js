@@ -18,7 +18,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     const bounds=runway.getBoundingClientRect()
     return scrollY+(bottom?bounds.bottom-root.offsetHeight:bounds.top)
   }
-  let pageFrame=0,side=0
+  let pageFrame=0,shopMotion,side=0
   let cameraAnimations=[]
   const clamp=v=>Math.max(0,Math.min(1,v))
   const smooth=v=>{v=clamp(v);return v*v*(3-2*v)}
@@ -67,6 +67,14 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     if(i!==0)title(false)
     if(i===savedPart)return
     savedPart=i
+    // The chapter layouts keep Editions beyond the lazy-load threshold.
+    // Warm the photos during the last parts, including a direct skip to lit.
+    if(i>=4&&cards){
+      for(const image of cards.querySelectorAll('img[loading="lazy"]')){
+        image.loading='eager'
+        image.decode().catch(()=>{}) // A failed decode must not block navigation.
+      }
+    }
     traceStage(i)
     if(i===6&&current()===5)join=beginJoin()
     else if(i<0)select(-1)
@@ -119,6 +127,11 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
   }
   function endPage(){
     pageFrame=0
+    if(shopMotion){
+      shopMotion.cancel()
+      shopMotion=null
+      notify()
+    }
     root.classList.remove('page-moving')
     for(const type of ['wheel','touchmove'])window.removeEventListener(type,blockPage,capture)
   }
@@ -131,12 +144,30 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     root.classList.add('page-moving')
     for(const type of ['wheel','touchmove'])window.addEventListener(type,blockPage,capture)
     trace?.('pageSnap',name,Math.round(start),Math.round(goal))
+    // Settle the document once, then move the lamp and the incoming row
+    // together on the compositor. The fixed dock is outside main.
+    if(name==='editions'){
+      scrollTo({top:goal,behavior:'instant'})
+      const distance=scrollY-start
+      shopMotion=root.closest('main').animate([
+        {transform:'translate3d(0,'+distance+'px,0)'},
+        {transform:'translate3d(0,0,0)'}
+      ],{duration,easing:'cubic-bezier(.33,0,.27,1)',fill:'both'})
+    }
+    let notified=false
     function tick(now){
       if(dialog()){endPage();return}
-      const t=clamp((now-from)/duration)
-      const ease=1-(1-t)**3*(1+3*t)
-      scrollTo({top:start+(goal-start)*ease,behavior:'instant'})
-      if(t<1){pageFrame=requestAnimationFrame(tick);return}
+      if(shopMotion){
+        // The dock normally changes its label on scroll, as the row enters.
+        const progress=shopMotion.effect.getComputedTiming().progress
+        if(!notified&&progress>=.67){notified=true;notify()}
+        if(shopMotion.playState!=='finished'){pageFrame=requestAnimationFrame(tick);return}
+      }else{
+        const t=clamp((now-from)/duration)
+        const ease=1-(1-t)**3*(1+3*t)
+        scrollTo({top:start+(goal-start)*ease,behavior:'instant'})
+        if(t<1){pageFrame=requestAnimationFrame(tick);return}
+      }
       endPage()
       trace?.('pageRest',name,Math.round(scrollY))
       sync()
@@ -159,7 +190,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     measureCards.observe(bench)
   }
   function advancePage(){
-    pageTo(cardsGoal(),'editions',670,flower?edge(true):scrollY)
+    pageTo(cardsGoal(),'editions',620,flower?edge(true):scrollY)
   }
   // Both layouts share the same entrance and anchored zoom.
   const slideInMs=760,zoomInMs=490,zoomOutMs=420
