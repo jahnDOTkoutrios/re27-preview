@@ -18,7 +18,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     const bounds=runway.getBoundingClientRect()
     return scrollY+(bottom?bounds.bottom-root.offsetHeight:bounds.top)
   }
-  let pageFrame=0,shopMotion,side=0
+  let pageFrame=0,side=0
   let cameraAnimations=[]
   const clamp=v=>Math.max(0,Math.min(1,v))
   const smooth=v=>{v=clamp(v);return v*v*(3-2*v)}
@@ -28,7 +28,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
   const capture={capture:true,passive:false}
   let rail,stopHeight,point=0,phase=0,frame=0,last,engaged=false,tween=0
   let finger,tail=0,direction=0,savedPart=-1
-  let join=null
+  let join=null,runwayTrip=null
   let landing=false,filmAnimation,stageAnimation
   const html=document.documentElement
   const notify=()=>window.dispatchEvent(new Event('assemblyview'))
@@ -91,6 +91,17 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     const duration=join?(toLight?window.re27Reassembly.duration:-720):(toLight?1280:-570)
     phase=clamp(phase+Math.max(0,now-last)/duration)
     last=now
+    // Consume the remaining sticky distance while the bulb reassembles.
+    // The next scroll then moves the visible row from its very first pixel.
+    if(runwayTrip){
+      const {from,to,begin}=runwayTrip
+      if(!toLight||dialog())runwayTrip=null
+      else{
+        const t=smooth((phase-begin)/(1-begin))
+        scrollTo({top:from+(to-from)*t,behavior:'instant'})
+        if(phase===1)runwayTrip=null
+      }
+    }
     const u=join?phase:clamp((phase*1280-280)/735)
     if(join){
       join(phase)
@@ -112,6 +123,11 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
   function choose(i,source){
     if(i<0||i>6)return
     if(i<6)room(true)
+    if(flower&&i===6&&point!==6&&phase<1){
+      coast=0
+      const to=Math.floor(edge(true))
+      if(to>scrollY+1)runwayTrip={from:scrollY,to,begin:phase}
+    }
     if(i!==point)trace?.('hold',i,source)
     point=i
     if(i===6||phase>0||frame){
@@ -122,21 +138,48 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
   }
   // One page movement after the light. No document-wide snap points.
   // Let the browser own vertical scrolling again once the row arrives.
+  let wheelAt=0,wheelDelta=0
   function blockPage(e){
+    if(e.type==='wheel'&&e.deltaY){
+      wheelAt=performance.now()
+      wheelDelta=e.deltaY
+    }
     if(e.cancelable&&!e.ctrlKey&&(!e.touches||e.touches.length===1))e.preventDefault()
+  }
+  // A trackpad flick can outlive the snap and switch targets from the lamp
+  // to a card. Follow only that stream, even after the row has landed.
+  function containShopFlick(){
+    const gap=120
+    if(wheelDelta<=0||performance.now()-wheelAt>=gap)return
+    const stream=new AbortController()
+    const options={capture:true,signal:stream.signal}
+    let timer
+    function release(){clearTimeout(timer);stream.abort()}
+    function expire(){clearTimeout(timer);timer=setTimeout(release,gap)}
+    window.addEventListener('wheel',e=>{
+      const now=performance.now(),dy=e.deltaY
+      // Sideways-only ticks can occur between the final vertical deltas.
+      // Leave them alone without ending the vertical gesture.
+      if(!dy)return
+      // Let a reversal, renewed push or discrete mouse wheel through.
+      if(now-wheelAt>=gap||e.ctrlKey||e.metaKey||e.shiftKey||e.deltaMode||
+        dy<0||Math.abs(e.deltaX)>Math.max(4,dy)||dy>wheelDelta*1.5+2||dy===wheelDelta&&dy>=40)return release()
+      if(e.cancelable)e.preventDefault()
+      e.stopPropagation()
+      wheelDelta=dy
+      wheelAt=now
+      expire()
+    },{...options,passive:false})
+    for(const type of ['touchstart','pointerdown','keydown','pagehide']){
+      window.addEventListener(type,release,{...options,passive:true})
+    }
+    expire()
   }
   function endPage(){
     pageFrame=0
-    if(shopMotion){
-      shopMotion.cancel()
-      shopMotion=null
-      notify()
-    }
     root.classList.remove('page-moving')
     for(const type of ['wheel','touchmove'])window.removeEventListener(type,blockPage,capture)
   }
-  // On exit, start at the corresponding end of the sticky range. Both
-  // ends show precisely the same pixels, independent of how far we coasted.
   function pageTo(goal,name,duration=670,start=scrollY){
     const from=performance.now()
     approach=coast=0
@@ -144,24 +187,23 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     root.classList.add('page-moving')
     for(const type of ['wheel','touchmove'])window.addEventListener(type,blockPage,capture)
     trace?.('pageSnap',name,Math.round(start),Math.round(goal))
-    // Settle the document once, then move the lamp and the incoming row
-    // together on the compositor. The fixed dock is outside main.
-    if(name==='editions'){
-      scrollTo({top:goal,behavior:'instant'})
-      const distance=scrollY-start
-      shopMotion=root.closest('main').animate([
-        {transform:'translate3d(0,'+distance+'px,0)'},
-        {transform:'translate3d(0,0,0)'}
-      ],{duration,easing:'cubic-bezier(.33,0,.27,1)',fill:'both'})
+    // Scroll the document itself. Translating main also changes the scroll
+    // range, so the scrollbar would jump and then resize under the gesture.
+    const shop=name==='editions'
+    let previous=scrollY,changed=from
+    if(shop){
+      wheelDelta=0
+      scrollTo({top:goal,behavior:'smooth'})
     }
-    let notified=false
     function tick(now){
       if(dialog()){endPage();return}
-      if(shopMotion){
-        // The dock normally changes its label on scroll, as the row enters.
-        const progress=shopMotion.effect.getComputedTiming().progress
-        if(!notified&&progress>=.67){notified=true;notify()}
-        if(shopMotion.playState!=='finished'){pageFrame=requestAnimationFrame(tick);return}
+      if(shop){
+        // Release at the real landing, or if the browser interrupted the trip.
+        if(scrollY!==previous){previous=scrollY;changed=now}
+        if(Math.abs(scrollY-goal)>1&&now-changed<160){
+          pageFrame=requestAnimationFrame(tick)
+          return
+        }
       }else{
         const t=clamp((now-from)/duration)
         const ease=1-(1-t)**3*(1+3*t)
@@ -169,6 +211,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
         if(t<1){pageFrame=requestAnimationFrame(tick);return}
       }
       endPage()
+      if(shop)containShopFlick()
       trace?.('pageRest',name,Math.round(scrollY))
       sync()
     }
@@ -190,7 +233,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     measureCards.observe(bench)
   }
   function advancePage(){
-    pageTo(cardsGoal(),'editions',620,flower?edge(true):scrollY)
+    pageTo(cardsGoal(),'editions')
   }
   // Both layouts share the same entrance and anchored zoom.
   const slideInMs=760,zoomInMs=490,zoomOutMs=420
@@ -264,6 +307,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
   }
   function resetAbove(){
     side=-1;engaged=landing=false
+    runwayTrip=null
     cancelAnimationFrame(frame);frame=phase=point=0
     root.classList.remove('in-scene','lighting','show-message')
     show(-1)
@@ -348,6 +392,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
         show(-1)
       }
       if(phase!==1){
+        runwayTrip=null
         cancelAnimationFrame(frame);frame=0
         join=null;point=6;phase=1
         change(-1,false);scrub(0,true,1)
@@ -560,6 +605,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
   if(!flower)hero.inert=!trial.film
   trial.arrive=dest=>{
     if(flower){
+      runwayTrip=null
       coast=approach=0;previousTop=undefined
       if(tween)cancel()
       if(dest===root){
