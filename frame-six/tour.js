@@ -408,7 +408,7 @@
       }
     }
     const focus=.5-pose.y/pose.z
-    const strength=smooth((z-1)/1.12)
+    const strength=smooth((z-1)/1.12)*(pose.depthMix??1)
     for(const {layer,center,spacingOffset} of planes){
       const gap=spacingOffset*(pose.spacing||0)
       const distance=(center+gap-focus)*z
@@ -502,11 +502,12 @@
       trace?.("frame",now)
       const stepDuration=trial?.scene?(trial.mode==='travel'?500:445):trialEnabled&&bottomCaption&&phone.matches?360:500
       // Include the fade in the existing step, even on a long jump from A to F.
-      const duration=stepping?stepDuration:optional?440:snap?300:530
+      const spring=stepping&&trial?.spring
+      const duration=spring?1050:stepping?stepDuration:optional?440:snap?300:530
       const t=clamp((now-start-clearText)/(duration-clearText))
       // Separate first so the camera follows a recognisable part.
       if(spread<end&&+slider.value<end)scrub(mix(spread,end,1-(1-clamp(t*1.65))**2))
-      const f=optional?1-(1-t)**3*(1+(pullback||stepping?3:1.55)*t):snap?smooth(t):1-Math.pow(1-t,4)
+      const f=spring?spring(t):optional?1-(1-t)**3*(1+(pullback||stepping?3:1.55)*t):snap?smooth(t):1-Math.pow(1-t,4)
       pose=f===1?target:{z:mix(origin.z,target.z,f),y:mix(origin.y,target.y,f),
         lift:mix(origin.lift||0,target.lift||0,f),
         spacing:mix(origin.spacing||0,target.spacing||0,f),
@@ -1284,7 +1285,27 @@
     if(wide)root.style.setProperty('--claim-exit',claimExit+'ms')
     const change=(i,animate=true)=>{
       if(i>=0)model.dispatchEvent(new Event('assemblyinspect'))
-      move(i===-2?fullStack:cameras[i]||overview,animate,0,active===0&&i>0?claimExit:0)
+      move(i===-2?fullStack:cameras[i]||overview,animate,0,active===0&&i>0&&!trial.spring?claimExit:0)
+    }
+    // In the joined ending a single clock owns both the render and camera.
+    // Start at the displayed pose even if F was still coming into view.
+    if(trial.join)trial.beginJoin=()=>{
+      cancelAnimationFrame(moving)
+      moving=0
+      const from=pose,z0=Math.min(maxZoom,from.z)
+      target=overview
+      select(-1)
+      return (progress,detail)=>{
+        const left=1-progress
+        const z=z0/(1+(z0-1)*progress)
+        pose=left===0?overview:{
+          z,y:from.y/from.z*z*left,
+          frameShift:(from.frameShift||0)*left,
+          approach:smooth(z0-1)*left,
+          spacing:(from.spacing||0)*detail,depthMix:detail
+        }
+        paint()
+      }
     }
     // Capture the existing poses without swapping the image or reading
     // computed layout. Animate the camera and its seven layers on the

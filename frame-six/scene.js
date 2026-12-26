@@ -4,7 +4,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
   const flower=!!trial.flower
   const lastFilm=flower&&document.querySelector('#assembly .film-track')
   const overview=trial.mode==='wide'||flower
-  const railMode=trial.mode==='rail'||overview, travel=trial.mode==='travel'
+  const railMode=!trial.spring&&(trial.mode==='rail'||overview), travel=trial.mode==='travel'
   const cards=document.querySelector('#versions')
   // In the long layouts the document can coast through the landing from
   // either side. The visible section and its separate A-F rail stay still.
@@ -28,6 +28,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
   const capture={capture:true,passive:false}
   let rail,stopHeight,point=0,phase=0,frame=0,last,engaged=false,tween=0
   let finger,tail=0,direction=0,savedPart=-1
+  let join=null
   let landing=false,filmAnimation,stageAnimation
   const html=document.documentElement
   const notify=()=>window.dispatchEvent(new Event('assemblyview'))
@@ -59,14 +60,15 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     const showKeys=i>=0&&i<6
     root.classList.toggle('part-steps',showKeys)
     root.classList.toggle('assembly-pinned',showKeys)
-    root.classList.toggle('inner-step',!railMode&&showKeys&&i>0)
+    root.classList.toggle('inner-step',!railMode&&showKeys&&(i>0||!!trial.spring))
     skip.disabled=!showKeys
     partsMode(showKeys)
     if(i!==0)title(false)
     if(i===savedPart)return
     savedPart=i
     traceStage(i)
-    if(i<0)select(-1)
+    if(i===6&&current()===5&&trial.beginJoin)join=trial.beginJoin()
+    else if(i<0)select(-1)
     else if(i!==current())change(i===6?-1:i,!(i===0&&current()<0))
     if(i===0&&!busy()&&engaged&&!tween)title(true)
   }
@@ -77,11 +79,22 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
   function finish(now){
     frame=0
     const toLight=point===6
-    phase=clamp(phase+Math.max(0,now-last)/(toLight?1280:-570))
+    const duration=join?(toLight?1050:-720):(toLight?1280:-570)
+    phase=clamp(phase+Math.max(0,now-last)/duration)
     last=now
-    const u=clamp((phase*1280-280)/735)
-    const power=smooth((phase*1280-1029)/210)
-    scrub(end*(1-u*(.15+.6*u+.25*u*u)),phase>0,power)
+    const u=join?phase:clamp((phase*1280-280)/735)
+    if(join){
+      // Ease out the inspection offsets before the first moving frame.
+      // Pull back until the socket seats, then turn on the lamp.
+      join(smooth(phase/.86),1-smooth(phase/.11))
+      scrub(end*(1-smooth((phase-.11)/.75)),phase>0,smooth((phase-.86)/.14))
+      // A native scroll callback can run in the same frame as this tick.
+      // Zero elapsed time is a valid first sample, not a completed reversal.
+      if(toLight?phase===1:phase===0)join=null
+    }else{
+      const power=smooth((phase*1280-1029)/210)
+      scrub(end*(1-u*(.15+.6*u+.25*u*u)),phase>0,power)
+    }
     if(toLight&&phase===1)room(false)
     root.classList.toggle('show-message',phase===1)
     root.classList.toggle('lighting',phase>0&&phase<1)
@@ -307,7 +320,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
       }
       if(phase!==1){
         cancelAnimationFrame(frame);frame=0
-        point=6;phase=1
+        join=null;point=6;phase=1
         change(-1,false);scrub(0,true,1)
         root.classList.add('show-message')
         root.classList.remove('lighting')
@@ -324,6 +337,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
       // Wheel inertia can keep sending events to the newly revealed
       // lamp. A new touch or a fresh wheel gesture may reopen it.
       direction=-1;tail=performance.now()
+      trial.coastIn?.()
       trace?.('reentry',Math.round(scrollY),point,Math.round(rail?.scrollTop||0))
       landing=false
     }
@@ -453,6 +467,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     if((travel?current():point)===0&&dir<0)return busy()?'wait':flower?'previous':'back'
     if(travel)return ''
     if(point===6&&dir>0)return phase===1?(cards?'advance':''):'wait'
+    if(trial.spring)return frame?'wait':'step'
     if(railMode)return point===6&&phase===1&&dir<0?'undo':''
     if(busy()&&point!==6||point!==6&&frame)return 'wait'
     return 'step'
@@ -496,7 +511,8 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     finger.taken=true
     execute(a,dir,'touch')
   }
-  for(const node of flower?[root]:[hero,root]){
+  if(trial.bindGestures)trial.bindGestures({hero,root,model,action,execute,dialog,trace})
+  else for(const node of flower?[root]:[hero,root]){
     node.addEventListener('wheel',wheel,capture)
     node.addEventListener('touchstart',start,{capture:true,passive:true})
     node.addEventListener('touchmove',drag,capture)
@@ -536,7 +552,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     if(dest===root&&trial.film)return glide(true)
     if(point!==0){
       cancelAnimationFrame(frame);frame=0
-      point=phase=0
+      join=null;point=phase=0
       if(rail)rail.scrollTop=0
       root.classList.remove('show-message','lighting')
       scrub(end)
