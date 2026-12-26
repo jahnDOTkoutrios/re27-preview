@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <title>iiode</title>
+  <style>
+    @media (prefers-color-scheme: dark) {
+      rect { fill: #fff }
+      g { fill: #353537 }
+    }
+  </style>
+  <rect width="16" height="16" rx="3.68" fill="#111"/>
+  <g fill="#fff">
+    <circle cx="5.5" cy="4.5" r="1.5"/>
+    <circle cx="10.5" cy="4.5" r="1.5"/>
+    <path d="M4 7h3v6H4zM9 7h3v6H9z"/>
+  </g>
+</svg>
