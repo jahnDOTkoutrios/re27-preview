@@ -1,0 +1,172 @@
+/* Flower shares the stack layout, while keeping its chapter typography. */
+.frame-six:not(.frame-compact-campaign) .campaign-claim h2{
+  margin:0;max-width:100%;letter-spacing:0;text-align:center;text-wrap:balance
+}
+.frame-six:not(.frame-compact-campaign) .campaign-claim span{display:block}
+.frame-six:not(.frame-compact-campaign) main>.campaign-claim{
+  padding:9svh var(--pad) 5svh;font-size:clamp(14px,3.7vw,24px)
+}
+html.re27-scene main>.campaign-claim{display:none}
+html.re27-scene .cover{height:100lvh}
+html.re27-scene:not(.re27-flower) .cover{touch-action:pinch-zoom}
+html.re27-scene #exploded{touch-action:pan-y pinch-zoom}
+html.re27-scene .cover.in-transit,html.re27-scene #exploded:is(.intro-in,.intro-out,.inner-step){touch-action:pinch-zoom}
+html.re27-scene #exploded .campaign-claim{
+  position:absolute;z-index:3;inset:clamp(50px,7svh,84px) 0 auto;padding:0 4vw;
+  display:grid;place-items:center;pointer-events:none
+}
+html.re27-scene #exploded .campaign-claim h2{
+  opacity:1;visibility:visible;transform:none;animation:none;
+  font-size:clamp(20px,min(3vw,4svh),48px);line-height:1.07
+}
+html.re27-scene #exploded .campaign-claim h2 span{
+  animation:none;transform:translateY(-13px);opacity:0;
+  transition:transform .34s cubic-bezier(.5,0,.4,1),opacity .24s ease
+}
+html.re27-scene #exploded:is(.intro-in,.at-lens):not(.intro-out) .campaign-claim h2 span{
+  opacity:1;transform:translateY(0);transition:transform .56s var(--ease),opacity .38s ease;
+}
+html.re27-scene #exploded.intro-in .campaign-claim h2 span{
+  animation:line-arrival .54s .11s cubic-bezier(.17,.65,.25,1) both
+}
+html.re27-scene #exploded.intro-in .campaign-claim h2 span+span{animation-delay:.19s}
+@keyframes line-arrival{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+html.re27-scene #exploded.intro-in .depth-band{
+  animation:piece-arrival .51s cubic-bezier(.17,.74,.23,1) both;
+  animation-delay:calc(.12s + min(3,var(--order)) * .05s)
+}
+@keyframes piece-arrival{from{translate:0 calc(4svh + min(3,var(--order)) * 1.4svh)}to{translate:0 0}}
+@media(max-width:860px){
+  html.re27-scene #exploded .campaign-claim{top:calc(var(--tour-top) + 52px)}
+  html.re27-scene #exploded .campaign-claim h2{font-size:min(5.65vw,3.2svh,31px)}
+}
+html.re27-scene .frame-ten.frame-tour #exploded.assembly.guided.parked[data-overview]{
+  padding:0;height:100lvh;overflow:visible;view-timeline-name:none;--rejoin:0px
+}
+html.re27-scene .frame-six #exploded.guided.parked .assembly-pin{
+  --paint-edge:max(148px,calc(100lvh - 100svh + env(safe-area-inset-bottom)));
+  display:block;position:absolute;inset:calc(-1 * var(--paint-edge)) 0 auto;
+  width:100%;height:calc(100lvh + 2 * var(--paint-edge));
+  overflow:clip;animation:none;transform:none;pointer-events:none;z-index:2
+}
+html.re27-scene .frame-ten.frame-tour.bottom-caption #exploded.assembly.guided.parked .assembly-pin .bench{
+  position:relative;inset:var(--paint-edge) 0 auto;width:100%;height:100svh;
+  min-height:0;pointer-events:auto;overflow:visible;clip-path:none
+}
+html.re27-scene .frame-six.bottom-caption #exploded.parked[data-overview].guided .bench .model .viewport{
+  overflow:visible;clip-path:none
+}
+html.re27-scene .frame-six #exploded.parked .model:before{display:none}
+html.re27-scene #exploded.parked .assembly-pin::before{
+  content:"";position:absolute;inset:0;background:#000;opacity:0
+}
+html.re27-scene #exploded.parked.in-scene .assembly-pin::before{opacity:1}
+html.re27-scene #exploded.parked:not(.in-scene,.intro-in,.intro-out) .assembly-pin{
+  clip-path:inset(var(--paint-edge) 0)
+}
+html.re27-scene #exploded.parked .part-rail{
+  position:absolute;inset:0;z-index:2;overflow:auto;scrollbar-width:none;scroll-snap-type:y mandatory;
+  pointer-events:none;overscroll-behavior-y:contain;touch-action:pan-y pinch-zoom
+}
+html.re27-scene #exploded.parked .part-rail::-webkit-scrollbar{display:none}
+html.re27-scene #exploded.parked.in-scene .part-rail{pointer-events:auto}
+html.re27-scene #exploded.parked.show-message .part-rail{overscroll-behavior-y:auto;pointer-events:none}
+html.re27-scene #exploded.parked .part-rail>div{height:48svh;scroll-snap-align:start;scroll-snap-stop:always}
+html.re27-scene #exploded.parked .part-rail>div:last-child{height:100%}
+
+/* In 08 and 09 the bulb is the first position of the actual document.
+   The film shares that position and travels out past the safe area. */
+html.re27-overlay #top.cover{
+  position:absolute;inset:0 0 auto;z-index:4;
+  transform:translate3d(0,calc(-100% - max(150px,18svh)),0);
+  pointer-events:none
+}
+/* Keep the extra picture under the Safari toolbar out of the two
+   screen-sized sections. The reel clips its own video and poster. */
+html.re27-overlay .frame-six #top.cover{
+  height:100lvh;padding-bottom:0;overflow:visible
+}
+html.re27-overlay .frame-six #top.cover>.reel{
+  height:calc(100% + var(--bleed,0px))
+}
+html.re27-overlay.film-home #top.cover{
+  transform:none;pointer-events:auto
+}
+html.re27-overlay #top.cover.in-transit{pointer-events:auto}
+html.re27-overlay #exploded.parked .assembly-pin::before{content:none}
+html.re27-overlay.film-home #exploded.parked:not(.intro-out){visibility:hidden}
+html.re27-overlay:is(.film-home,:has(#exploded.parked.in-scene)){overscroll-behavior-y:none}
+/* Reserve real document pixels under the iOS bars. Keep one unbroken
+   camera across both edges. Only the transparent rail scrolls. */
+@media(max-width:860px){
+  html.re27-overlay.part-room{--headroom:max(104px,env(safe-area-inset-top))}
+  html.re27-overlay.part-room body>main{padding-top:var(--headroom);overflow-anchor:none}
+  html.re27-overlay.part-room #top.cover{top:var(--headroom)}
+  /* The opaque pin protects the edges while inspecting. Give the
+     product row that space back as the assembled bulb scrolls away. */
+  html.re27-overlay .frame-tour #preorder.coda{border-top:0}
+  html.re27-overlay.part-room .frame-tour #exploded.parked:not(.show-message) ~ #preorder.coda{border-top:120px solid black}
+  html.re27-overlay .frame-six #exploded.guided.parked{z-index:2}
+  html.re27-overlay .frame-six #exploded.guided.parked .assembly-pin{
+    --paint-edge:max(160px,calc(100lvh - 100svh + env(safe-area-inset-bottom)));
+    background:black
+  }
+}
+html:is(.re27-overlay,.re27-flower) #exploded.parked.wide-view{touch-action:pinch-zoom}
+html:is(.re27-overlay,.re27-flower) #exploded.parked.wide-view .part-rail{pointer-events:none}
+
+/* Keep the headline behind the lens. Reset the entry offset only once invisible. */
+html.re27-overview #exploded.parked .bench > .campaign-claim{z-index:-1}
+html.re27-overview #exploded.parked.wide-view.has-caption .tour-card.part-readout{
+  transition:opacity .29s ease-out
+}
+html.re27-overview #exploded.parked .campaign-claim h2 span{
+  will-change:transform,opacity;
+  backface-visibility:hidden
+}
+html.re27-overview #exploded.parked:not(.claim-ready) .campaign-claim h2 span{
+  animation:none;opacity:0;transform:translate3d(0,.58em,0);
+  transition:opacity var(--claim-exit) ease-out,transform 0s linear var(--claim-exit)
+}
+html.re27-overview #exploded.parked.claim-ready .campaign-claim h2 span{
+  animation:none;opacity:1;transform:translate3d(0,0,0);
+  transition:opacity .32s ease,transform .395s cubic-bezier(.2,.72,.18,1)
+}
+html.re27-overview #exploded.parked.claim-ready .campaign-claim h2 span+span{transition-delay:.055s}
+/* The lens follows the stage exactly. Only the lower pieces trail it.
+   The wide camera magnifies these local offsets less. */
+html:is(.re27-overlay,.re27-flower) #exploded.parked:is(.intro-in,.stack-arrival) .depth-band{
+  --sequence:min(3,var(--order));
+  --rise:calc(var(--sequence) * 3svh);
+  will-change:translate;
+  animation:open-piece .355s cubic-bezier(.27,.58,.21,1) both;
+  animation-delay:calc(.245s + var(--sequence) * .122s)
+}
+html:is(.re27-overlay,.re27-flower) #exploded.parked:is(.wide-view.intro-in,.stack-arrival) .depth-band{
+  --rise:calc(var(--order) * 4svh);
+  animation-duration:.30s;
+  animation-delay:calc(.135s + var(--order) * .05s)
+}
+@keyframes open-piece{
+  from{translate:0 var(--rise)}
+  to{translate:0 0}
+}
+
+html.re27-scene #exploded.parked.in-scene.show-message{touch-action:pinch-zoom}
+html.re27-flower #exploded.parked.in-scene .assembly-pin::before{background:black}
+html.re27-flower #exploded.parked.in-scene{z-index:2}
+html.re27-flower #exploded.parked.in-scene .assembly-pin{overflow:clip}
+
+html.re27-scene #exploded.parked.page-moving .assembly-pin{
+  clip-path:inset(var(--paint-edge) 0);
+}
+
+/* Only the two chapter layouts have a free-scrolling page on both sides.
+   The native page absorbs incoming momentum while the component rail stays
+   in one place. Exits start at the appropriate edge, with no dead swipe. */
+html.re27-flower .assembly-runway{
+  height:calc(100lvh + 260svh);overflow:visible;overflow-anchor:none
+}
+html.re27-flower .frame-ten.frame-tour .assembly-runway > #exploded.assembly.guided.parked{
+  position:sticky;top:0
+}

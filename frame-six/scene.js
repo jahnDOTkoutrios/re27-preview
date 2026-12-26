@@ -1,0 +1,628 @@
+// Shared film transition, native rail and optional wide opening.
+window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,partsMode,select,change,current,busy,end,scrub,queue,resize,camera,revealLens}){
+  const hero=document.querySelector('#top')
+  const flower=!!trial.flower
+  const lastFilm=flower&&document.querySelector('#assembly .film-track')
+  const overview=trial.mode==='wide'||flower
+  const railMode=trial.mode==='rail'||overview, travel=trial.mode==='travel'
+  const cards=document.querySelector('#versions')
+  const nextSection=flower?document.querySelector('#specifications'):cards
+  // In the long layouts the document can coast through the landing from
+  // either side. The visible section and its separate A-F rail stay still.
+  const runway=flower&&document.createElement('div')
+  if(flower){
+    runway.className='assembly-runway'
+    root.before(runway)
+    runway.append(root)
+  }
+  const edge=bottom=>{
+    const bounds=runway.getBoundingClientRect()
+    return scrollY+(bottom?bounds.bottom-root.offsetHeight:bounds.top)
+  }
+  let approachingCards=false,exitAfterLight=false
+  let pageFrame=0,side=0
+  let cameraAnimations=[]
+  const clamp=v=>Math.max(0,Math.min(1,v))
+  const smooth=v=>{v=clamp(v);return v*v*(3-2*v)}
+  const dialog=()=>document.body.classList.contains('section-trip')||document.querySelector('dialog[open],#sections.expanded')||(window.visualViewport?.scale||1)!==1
+  const origin=()=>scrollY+root.getBoundingClientRect().top
+  const traceStage=i=>trace?.('stage',Math.round(scrollY),i)
+  const capture={capture:true,passive:false}
+  let rail,stopHeight,point=0,phase=0,frame=0,last,engaged=false,tween=0
+  let finger,tail=0,direction=0,savedPart=-1
+  let landing=false,filmAnimation,stageAnimation
+  const html=document.documentElement
+  const notify=()=>window.dispatchEvent(new Event('assemblyview'))
+  function setFilm(visible){
+    trial.film=visible
+    html.classList.toggle('film-home',visible)
+    hero.inert=!visible
+    notify()
+  }
+  // Safari clips anything above document zero. Create real page space
+  // there only during inspection. Counter-scroll in the same layout pass.
+  // The lit bulb stays at zero to catch even a long flick from Editions.
+  function room(on){
+    if(travel||flower||html.classList.contains('part-room')===on)return
+    const before=root.getBoundingClientRect().top
+    html.classList.toggle('part-room',on)
+    const delta=root.getBoundingClientRect().top-before
+    if(delta)scrollTo({top:Math.max(0,scrollY+delta),behavior:'instant'})
+    trace?.('room',+on,Math.round(scrollY),Math.round(root.getBoundingClientRect().top))
+  }
+  function title(on){
+    if(root.classList.contains('claim-ready')===on)return
+    root.classList.toggle('claim-ready',on)
+    trace?.('claim',+on)
+  }
+  trial.settled=i=>title(i===0&&engaged&&!tween)
+  trace?.('engine',trial.mode)
+  function show(i){
+    const showKeys=i>=0&&i<6
+    root.classList.toggle('part-steps',showKeys)
+    root.classList.toggle('assembly-pinned',showKeys)
+    root.classList.toggle('inner-step',!railMode&&showKeys&&i>0)
+    skip.disabled=!showKeys
+    partsMode(showKeys)
+    if(i!==0)title(false)
+    if(i===savedPart)return
+    savedPart=i
+    traceStage(i)
+    if(i<0)select(-1)
+    else if(i!==current())change(i===6?-1:i,!(i===0&&current()<0))
+    if(i===0&&!busy()&&engaged&&!tween)title(true)
+  }
+  function report(){
+    trace?.('view',root.getBoundingClientRect().top,bench.offsetHeight,camera(),busy()||!!frame||!!tween,true)
+  }
+  // The return sequence has its own reversible clock, as in the campaign.
+  function finish(now){
+    frame=0
+    const toLight=point===6
+    phase=clamp(phase+Math.max(0,now-last)/(toLight?1280:-570))
+    last=now
+    const u=clamp((phase*1280-280)/735)
+    const power=smooth((phase*1280-1029)/210)
+    scrub(end*(1-u*(.15+.6*u+.25*u*u)),phase>0,power)
+    if(toLight&&phase===1)room(false)
+    root.classList.toggle('show-message',phase===1)
+    root.classList.toggle('lighting',phase>0&&phase<1)
+    if(!toLight&&u===0&&savedPart!==point)show(point)
+    if(toLight?phase<1:phase>0)frame=requestAnimationFrame(finish)
+    else trace?.('settled',point)
+    report()
+    if(exitAfterLight&&!frame){
+      exitAfterLight=false
+      if(engaged&&toLight&&!dialog())advancePage()
+    }
+  }
+  function choose(i,source){
+    if(i<0||i>6)return
+    exitAfterLight=false
+    if(i<6)room(true)
+    if(i!==point)trace?.('hold',i,source)
+    point=i
+    if(i===6||phase>0||frame){
+      if(i===6)show(6)
+      if(!frame){last=performance.now();frame=requestAnimationFrame(finish)}
+    }else show(i)
+    report()
+  }
+  // One page movement after the light. No document-wide snap points.
+  // Let the browser own vertical scrolling again once the row arrives.
+  function blockPage(e){
+    if(e.cancelable&&!e.ctrlKey&&(!e.touches||e.touches.length===1))e.preventDefault()
+  }
+  function endPage(){
+    pageFrame=0
+    root.classList.remove('page-moving')
+    for(const type of ['wheel','touchmove'])window.removeEventListener(type,blockPage,capture)
+  }
+  // On exit, start at the corresponding end of the sticky range. Both
+  // ends show precisely the same pixels, independent of how far we coasted.
+  function pageTo(goal,name,duration=670,start=scrollY){
+    const from=performance.now()
+    approach=coast=0
+    clearTimeout(restTimer)
+    root.classList.add('page-moving')
+    for(const type of ['wheel','touchmove'])window.addEventListener(type,blockPage,capture)
+    trace?.('pageSnap',name,Math.round(start),Math.round(goal))
+    function tick(now){
+      if(dialog()){endPage();return}
+      const t=clamp((now-from)/duration)
+      const ease=1-(1-t)**3*(1+3*t)
+      scrollTo({top:start+(goal-start)*ease,behavior:'instant'})
+      if(t<1){pageFrame=requestAnimationFrame(tick);return}
+      endPage()
+      trace?.('pageRest',name,Math.round(scrollY))
+      sync()
+    }
+    pageFrame=requestAnimationFrame(tick)
+  }
+  function cardsGoal(){
+    const bounds=cards.getBoundingClientRect()
+    const roomForDock=86
+    const inset=Math.max(0,Math.min(bench.offsetHeight*.10,(bench.offsetHeight-roomForDock-bounds.height)/2))
+    return scrollY+bounds.top-inset
+  }
+  function advancePage(){
+    if(flower)pageTo(scrollY+nextSection.getBoundingClientRect().top,'specifications',510,edge(true))
+    else pageTo(cardsGoal(),'editions')
+  }
+  // In Flower the long Specifications chapter scrolls freely. Only
+  // finish the approach once the last rows have cleared the menu.
+  function flowerCards(){
+    const goal=cardsGoal(),remaining=goal-scrollY
+    if(remaining>bench.offsetHeight*.4)approachingCards=true
+    if(approachingCards&&remaining<=bench.offsetHeight*.14){
+      approachingCards=false
+      if(remaining> -bench.offsetHeight*.25)pageTo(goal,'editions',395)
+    }
+  }
+  // Both layouts share the same entrance and anchored zoom.
+  const slideInMs=760,zoomInMs=490,zoomOutMs=420
+  // Follow the actual compositor clock. Showing the controls must not
+  // interrupt the camera animation or start a second move to A.
+  let cueFrame=0,pendingTap=null
+  function cueLens(flight,zoomStart){
+    function cue(){
+      if(cameraAnimations[0]!==flight)return
+      if((flight.currentTime??0)<zoomStart+65){
+        cueFrame=requestAnimationFrame(cue)
+        return
+      }
+      cueFrame=0
+      select(0)
+      show(0)
+      title(true)
+      trace?.('lensUI',Math.round(flight.currentTime),zoomStart)
+    }
+    cueFrame=requestAnimationFrame(cue)
+  }
+  let previousTop,stackSince=0,approach=0,coast=0,restTimer,touching=false
+  // A partial approach can finish once the browser is really at rest.
+  // Never start an ease under a finger or during native deceleration.
+  function atRest(){
+    clearTimeout(restTimer)
+    if(touching||pageFrame||dialog())return
+    coast=0
+    if(trial.crossing)return
+    const top=root.getBoundingClientRect().top
+    if(approach&&side===approach&&Math.abs(top)>1.5&&Math.abs(top)<=bench.offsetHeight*.48){
+      const distance=Math.abs(top)
+      pageTo(edge(side>0),side>0?'lit':'stack',Math.min(380,165+distance*.6))
+    }else if(top< -1.5&&cards)flowerCards()
+    approach=0
+  }
+  function scheduleRest(){
+    clearTimeout(restTimer)
+    if(!touching)restTimer=setTimeout(atRest,115)
+  }
+  if(flower){
+    // Some web views emit scrollend between two wheel ticks. Use the
+    // same short idle check for momentum, wheel and touch input.
+    addEventListener('touchstart',()=>{touching=true;clearTimeout(restTimer)},{passive:true,capture:true})
+    for(const type of ['touchend','touchcancel'])addEventListener(type,e=>{
+      touching=!!e.touches.length
+      if(!touching&&approach)scheduleRest()
+    },{passive:true,capture:true})
+  }
+  function followPage(){
+    if(pageFrame||dialog())return
+    // Only an unusually long fling can exhaust the sticky travel. Stop
+    // it once inside the stationary portion, before the far side appears.
+    const entering=coast||(side&&Math.abs(previousTop)<bench.offsetHeight*1.7?side:0)
+    if(entering){
+      const bounds=runway.getBoundingClientRect()
+      const left=entering<0?bounds.bottom-root.offsetHeight:-bounds.top
+      if(left<bench.offsetHeight*.55){
+        coast=0
+        trace?.('coastStop',Math.round(left))
+        const stop=left>2?scrollY+entering:scrollY+bounds.top+(bounds.height-root.offsetHeight)/2
+        scrollTo({top:stop,behavior:'instant'})
+      }
+    }
+    sync()
+    scheduleRest()
+  }
+  function resetAbove(){
+    side=-1;engaged=landing=exitAfterLight=false
+    cancelAnimationFrame(frame);frame=phase=point=0
+    root.classList.remove('in-scene','lighting','show-message')
+    show(-1)
+    rail.scrollTop=0
+    scrub(end)
+    change(-2,false)
+  }
+  function staggerStack(){
+    if(root.classList.contains('stack-arrival'))return
+    stackSince=performance.now()
+    root.classList.add('stack-arrival')
+  }
+  function flowerZoom(forward){
+    if(tween)return
+    if(forward)staggerStack()
+    else show(-1)
+    engaged=false
+    trial.crossing=true
+    root.classList.add('wide-view','in-scene')
+    for(const type of ['wheel','touchmove'])window.addEventListener(type,blockPage,capture)
+    // Fast arrivals can overlap the last pieces with the first zoom.
+    const hold=forward?Math.max(0,245-(performance.now()-stackSince)):0
+    const duration=hold+(forward?zoomInMs:315)
+    const motion={duration,fill:'both',direction:forward?'normal':'reverse'}
+    cameraAnimations=revealLens(motion,hold/duration)
+    const flight=cameraAnimations[0]
+    if(forward)cueLens(flight,hold)
+    tween=1
+    trace?.('overview',+forward)
+    flight.onfinish=()=>{
+      if(cameraAnimations[0]!==flight)return
+      change(forward?0:-2,false)
+      completeEntrance()
+      trace?.('overview',+!forward)
+      side=0
+      savedPart=-1
+      if(forward){
+        engaged=true
+        direction=1;tail=performance.now()
+        show(0)
+      }else{
+        root.classList.remove('in-scene')
+        previousTop=0
+        const start=edge(false)
+        pageTo(Math.max(0,start-lastFilm.offsetHeight),'assembly',470,start)
+      }
+    }
+  }
+  function sync(){
+    if(travel||trial.crossing||pageFrame||dialog())return
+    const top=root.getBoundingClientRect().top
+    if(flower){
+      const delta=previousTop===undefined?0:top-previousTop
+      previousTop=top
+      if(Math.abs(delta)>.1)approach=Math.sign(delta)===Math.sign(top)?0:Math.sign(delta)
+      if(top>1.5){
+        if(side!==-1)resetAbove()
+        if(top>=bench.offsetHeight)root.classList.remove('stack-arrival')
+        if(approach<0&&top<bench.offsetHeight*.91)staggerStack()
+        return
+      }
+      if(top< -1.5){
+        root.classList.remove('stack-arrival')
+        side=1
+        if(cards&&cardsGoal()-scrollY>bench.offsetHeight*.4)approachingCards=true
+      }else{
+        if(side){
+          coast=side
+          direction=-side;tail=performance.now()
+          trace?.('land',side,Math.round(scrollY))
+        }
+        side=approach=0
+        if(!engaged&&!landing&&point===0)return flowerZoom(true)
+      }
+    }
+    // Only a deliberate reverse at A can show the film. Negative scroll
+    // offsets from rubber-banding still belong to the lit landing.
+    if(top < -1.5){
+      if(trial.film)setFilm(false)
+      if(engaged){
+        engaged=false
+        root.classList.remove('in-scene')
+        show(-1)
+      }
+      if(phase!==1){
+        cancelAnimationFrame(frame);frame=0
+        point=6;phase=1
+        change(-1,false);scrub(0,true,1)
+        root.classList.add('show-message')
+        root.classList.remove('lighting')
+        if(rail)rail.scrollTop=6*stopHeight
+      }
+      room(false)
+      landing=true
+      return
+    }
+    if(trial.film||engaged)return
+    engaged=true
+    root.classList.add('in-scene')
+    if(landing){
+      // Wheel inertia can keep sending events to the newly revealed
+      // lamp. A new touch or a fresh wheel gesture may reopen it.
+      direction=-1;tail=performance.now()
+      trace?.('reentry',Math.round(scrollY),point,Math.round(rail?.scrollTop||0))
+      landing=false
+    }
+    if(point!==6)room(true)
+    show(point)
+    report()
+  }
+  function glide(forward){
+    room(true)
+    if(overview){
+      root.classList.add('wide-view')
+      if(forward)change(-2,false)
+    }
+    const pin=bench.parentElement
+    // Freeze both distances for the whole gesture. The film must clear
+    // the space above Safari's viewport. Only the film travels that far.
+    const filmHeight=hero.querySelector('.reel').offsetHeight
+    const clearance=html.classList.contains('part-room')?Math.ceil(Math.max(0,scrollY)):0
+    const filmRun=filmHeight+clearance
+    const screenHeight=window.visualViewport?.height||bench.offsetHeight
+    const stageRun=Math.min(hero.offsetHeight,Math.round(screenHeight))
+    // Keep the stagger and zoom on the same timeline, with independent lengths.
+    const slideMs=forward?(overview?slideInMs:893):580
+    const zoomMs=forward?zoomInMs:zoomOutMs
+    const duration=overview?slideMs+zoomMs:(forward?980:645)
+    const easing=forward?'cubic-bezier(.42,0,.14,1)':'cubic-bezier(.55,0,.22,1)'
+    trace?.('intro',forward?'start':'return',filmHeight,filmRun,stageRun)
+    trial.crossing=true
+    hero.classList.add('in-transit')
+    root.classList.add(forward?'intro-in':'intro-out')
+    if(!forward){
+      engaged=false
+      root.classList.remove('in-scene')
+      show(-1)
+    }
+    // Use the same compositor timeline for the outgoing film and incoming
+    // artwork. The film clears the status bar before either layer retires.
+    const offset=px=>({transform:'translate3d(0,'+px+'px,0)'})
+    // In 11 the stack is a pose along the path, never a scroll stop.
+    // Finish the slide before scaling so the rim is stationary.
+    const slideEnd=slideMs/duration
+    const motion={duration,fill:'both',direction:forward?'normal':'reverse'}
+    const path=(from,to)=>overview?[
+      {...offset(from),easing},{...offset(to),offset:slideEnd},offset(to)
+    ]:[{...offset(from),easing},offset(to)]
+    filmAnimation=hero.animate(path(0,-filmRun),motion)
+    stageAnimation=pin.animate(path(stageRun,0),motion)
+    setFilm(!forward)
+    const flight=filmAnimation
+    tween=1
+    if(overview){
+      trace?.('overview',forward?1:0)
+      cameraAnimations=revealLens(motion,slideEnd)
+      if(forward)cueLens(cameraAnimations[0],slideMs)
+    }
+    const done=()=>{
+      if(filmAnimation!==flight)return
+      if(overview){
+        change(forward?0:-2,false)
+        trace?.('overview',forward?0:1)
+      }
+      if(!forward)room(false)
+      trace?.('clearance',Math.round(hero.getBoundingClientRect().bottom),Math.round(bench.getBoundingClientRect().top))
+      completeEntrance()
+      sync()
+      notify()
+      trace?.('intro','done',Math.round(scrollY))
+    }
+    flight.onfinish=done
+  }
+  function completeEntrance(){
+    const target=pendingTap
+    cancel()
+    if(target!==null)requestAnimationFrame(()=>{
+      if(engaged&&!tween&&!dialog()&&point===0)visit(target)
+    })
+  }
+  function cancel(){
+    pendingTap=null
+    cancelAnimationFrame(cueFrame)
+    cueFrame=0
+    if(flower&&tween){
+      root.classList.remove('stack-arrival')
+      for(const type of ['wheel','touchmove'])window.removeEventListener(type,blockPage,capture)
+    }
+    for(const animation of cameraAnimations)animation.cancel()
+    cameraAnimations=[]
+    if(travel)cancelAnimationFrame(tween)
+    filmAnimation?.cancel()
+    stageAnimation?.cancel()
+    filmAnimation=stageAnimation=null
+    tween=0
+    trial.crossing=false
+    root.classList.remove('intro-in','intro-out','wide-view')
+    hero.classList.remove('in-transit')
+  }
+  function fly(forward){
+    if(tween)return
+    if(!travel)return glide(forward)
+    const start=scrollY,goal=forward?Math.ceil(origin()):0
+    const t0=performance.now(),duration=forward?790:610
+    trace?.('intro',forward?'start':'return',Math.round(start),goal)
+    trial.crossing=true
+    hero.classList.add('in-transit')
+    root.classList.add(forward?'intro-in':'intro-out')
+
+    function tick(now){
+      if(dialog()){cancel();return}
+      const u=clamp((now-t0)/duration)
+      const f=1-(1-u)**3*(1+3*u)
+      scrollTo({top:start+(goal-start)*f,behavior:'instant'})
+      if(u<1){tween=requestAnimationFrame(tick);return}
+      if(forward)root.classList.add('at-lens')
+      cancel()
+      queue()
+      trace?.('intro','done',Math.round(scrollY))
+    }
+    tween=requestAnimationFrame(tick)
+  }
+  function action(dir){
+    if(tween||pageFrame)return 'wait'
+    if(trial.film)return dir>0?'film':''
+    if(!travel&&!engaged)return ''
+    const top=root.getBoundingClientRect().top
+    if(travel&&top>1.5)return dir>0?'film':''
+    if(top< -1.5&&!(travel&&current()===0&&dir<0))return ''
+    if((travel?current():point)===0&&dir<0)return busy()?'wait':flower?'previous':'back'
+    if(travel)return ''
+    if(point===6&&dir>0)return phase===1?(nextSection?'advance':''):'wait'
+    if(railMode)return point===6&&phase===1&&dir<0?'undo':''
+    if(busy()&&point!==6||point!==6&&frame)return 'wait'
+    return 'step'
+  }
+  function execute(a,dir,source){
+    if(a==='film'||a==='back')fly(a==='film')
+    else if(a==='advance')advancePage()
+    else if(a==='previous')flowerZoom(false)
+    else if(a==='undo')visit(5)
+    else if(a==='step')choose(point+dir,source)
+    else if(a==='wait')trace?.('blocked',travel?current():point,source)
+  }
+  function wheel(e){
+    if(e.ctrlKey||e.shiftKey||e.metaKey||!e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY)||dialog())return
+    const dir=Math.sign(e.deltaY),now=performance.now()
+    const a=action(dir)
+    const residual=direction===dir&&now-tail<125
+    if(!a&&!residual){direction=0;return}
+    if(!e.cancelable)return
+    e.preventDefault();e.stopPropagation()
+    tail=now;direction=dir
+    if(!residual)execute(a,dir,'wheel')
+  }
+  function start(e){
+    if(!travel)direction=0
+    if(e.touches.length!==1||dialog()||e.target.closest?.('button,a,input,select,textarea,#study-tools')){finger=null;return}
+    const p=e.touches[0]
+    finger={id:p.identifier,x:p.clientX,y:p.clientY,taken:false,locked:!!tween||!!pageFrame||(!travel&&!railMode&&point!==6&&busy())}
+  }
+  function drag(e){
+    if(!finger||e.touches.length!==1||e.touches[0].identifier!==finger.id||!e.cancelable)return
+    if(finger.taken){e.preventDefault();e.stopPropagation();return}
+    const p=e.touches[0],dy=finger.y-p.clientY,dx=finger.x-p.clientX
+    if(Math.abs(dy)<3||Math.abs(dy)<=Math.abs(dx))return
+    const dir=Math.sign(dy)
+    const a=finger.locked?'wait':action(dir)
+    if(!a){finger=null;return}
+    e.preventDefault();e.stopPropagation()
+    const edgeSwipe=flower&&(a==='previous'||a==='advance'||a==='undo')
+    if(Math.abs(dy)<(a==='film'||edgeSwipe?5:18))return
+    finger.taken=true
+    // A fresh outward swipe during the last quarter-second of lighting
+    // can leave as soon as the bulb is on. Never replay the incoming swipe.
+    if(flower&&a==='wait'&&!finger.locked&&dir>0&&point===6&&phase>.8&&frame){
+      exitAfterLight=true
+      return
+    }
+    execute(a,dir,'touch')
+  }
+  for(const node of flower?[root]:[hero,root]){
+    node.addEventListener('wheel',wheel,capture)
+    node.addEventListener('touchstart',start,{capture:true,passive:true})
+    node.addEventListener('touchmove',drag,capture)
+    for(const ev of ['touchend','touchcancel'])node.addEventListener(ev,()=>{finger=null},{capture:true,passive:true})
+  }
+  addEventListener('keydown',e=>{
+    if(dialog()||e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey||e.target.closest?.('input,textarea,button,select,a'))return
+    const dir=['PageUp','ArrowUp'].includes(e.key)||e.key===' '&&e.shiftKey?-1:['PageDown','ArrowDown',' '].includes(e.key)?1:0
+    if(!dir)return
+    const a=action(dir)
+    if(a){e.preventDefault();execute(a,dir,'key')}
+    else if(railMode&&engaged&&point+dir>=0&&point+dir<=6){e.preventDefault();visit(point+dir)}
+  })
+  addEventListener('pagehide',()=>{cancelAnimationFrame(pageFrame);endPage();cancel()})
+  if(travel)return
+  if(!flower)hero.inert=!trial.film
+  trial.arrive=dest=>{
+    if(flower){
+      coast=approach=0;previousTop=undefined
+      if(tween)cancel()
+      if(dest===root){
+        side=0
+        phase=point=0
+        cancelAnimationFrame(frame);frame=0
+        rail.scrollTop=0
+        root.classList.remove('show-message','lighting')
+        scrub(end)
+        change(-2,false)
+        savedPart=-1;engaged=landing=false
+      }else side=0
+      sync()
+      return
+    }
+    if(dest!==hero&&dest!==root)return
+    if(tween)cancel()
+    if(dest===hero&&trial.film)return
+    if(dest===root&&trial.film)return glide(true)
+    if(point!==0){
+      cancelAnimationFrame(frame);frame=0
+      point=phase=0
+      if(rail)rail.scrollTop=0
+      root.classList.remove('show-message','lighting')
+      scrub(end)
+      change(0,false)
+    }
+    savedPart=-1
+    engaged=false
+    if(dest===hero)glide(false)
+    else sync()
+  }
+  addEventListener('hashchange',()=>{
+    if(flower)side=0
+    if(location.hash==='#top')trial.arrive(hero)
+    else if(location.hash==='#exploded')trial.arrive(root)
+  })
+  // The transparent native scroll surface contains only snap positions.
+  // Artwork is a sibling, so the scrollport cannot crop it at either edge.
+  if(railMode){
+    rail=document.createElement('div')
+    rail.className='part-rail'
+    rail.setAttribute('aria-hidden','true')
+    rail.tabIndex=-1
+    for(let i=0;i<7;i++)rail.append(document.createElement('div'))
+    root.append(rail)
+    const measure=()=>{
+      stopHeight=(rail.scrollHeight-rail.clientHeight)/6
+      if(stopHeight)rail.scrollTop=point*stopHeight
+    }
+    measure()
+    new ResizeObserver(measure).observe(rail)
+    let timer
+    rail.addEventListener('scroll',()=>{
+      if(!engaged||tween||!stopHeight)return
+      const x=rail.scrollTop/stopHeight
+      trace?.('rail',Math.round(rail.scrollTop),Math.round(x*100)/100)
+      if(Math.abs(point-x)>.52)choose(Math.round(x),'native')
+      clearTimeout(timer)
+      timer=setTimeout(()=>trace?.('railEnd',point,Math.round(rail.scrollTop)),140)
+    },{passive:true})
+  }
+  function visit(i){
+    if(overview&&tween){
+      // Only explicit controls can request the next move during the zoom.
+      if(root.classList.contains('claim-ready'))pendingTap=i
+      return
+    }
+    trace?.('jump',i)
+    if(rail)rail.scrollTo({top:i*stopHeight,behavior:'instant'})
+    choose(i,'tap')
+  }
+  stops.forEach((key,i)=>{
+    key.addEventListener('click',()=>visit(i))
+    key.addEventListener('locatepart',()=>visit(i))
+    key.addEventListener('keydown',e=>{
+      const dir=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0
+      if(!dir)return
+      e.preventDefault()
+      const next=(i+dir+6)%6
+      stops[next].focus({preventScroll:true})
+      visit(next)
+    })
+  })
+  skip.addEventListener('click',()=>visit(6))
+  model.onpointerdown=model.onpointermove=model.onpointerup=null
+  addEventListener('scroll',flower?followPage:sync,{passive:true})
+  addEventListener('pageshow',sync)
+  new ResizeObserver(()=>{resize();sync()}).observe(bench)
+  new MutationObserver(()=>{
+    if(document.body.classList.contains('section-trip')){
+      side=approach=coast=0;previousTop=undefined;approachingCards=exitAfterLight=false;tail=0
+      clearTimeout(restTimer)
+      if(flower&&tween)cancel()
+    }
+    sync()
+  }).observe(document.body,{attributes:true,attributeFilter:['class']})
+  sync()
+}

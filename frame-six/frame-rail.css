@@ -1,0 +1,1086 @@
+/* Full Frame IV onwards. A dark diffuse surface works over black,
+   stills and panels. Live film optics replace it only where a reel overlaps. */
+/* Preserve the film and dock centre when a dialog locks page scrolling. */
+html{scrollbar-gutter:stable}
+.frame-tour{
+  font-variant-emoji:text;
+  --title:clamp(30px,3.03vw,53px);
+  --copy:clamp(18px,1.35vw,22.5px);
+  --controls:clamp(13.5px,.96vw,15px);
+  --key:max(46px,3.03em);
+  --smoke:linear-gradient(156deg,#ffffff14,transparent 47%,#ffffff05),rgb(22 22 24 / .61);
+  --opal:linear-gradient(161deg,#ffffffad,transparent 57%,#ffffff47),rgb(255 255 255 / .84);
+  --opal-rim:inset .5px 1px 1px #fffd,inset -.5px -1px 1px #0002;
+  --lip:inset .45px .85px 1px #ffffff42,inset -.45px -.65px .9px #ffffff14,0 6px 21px #0002;
+  --diffusion:blur(12px) saturate(.91) brightness(.74);
+  --rail-ease:cubic-bezier(.2,.83,.19,1)
+}
+.frame-tour .cover h1{font-size:clamp(40px,4.22vw,68px)}
+.frame-tour #specifications{border-block:0}
+.frame-tour footer :is(nav,div){font-size:clamp(13px,1vw,14px)}
+.frame-tour .detail h2{font-size:clamp(24px,2.54vw,36px)}
+.frame-tour .notes-body li{font-size:clamp(16px,1.28vw,20px)}
+@media(max-width:800px){
+  .frame-tour .cover h1{font-size:clamp(30px,8.3vw,43px)}
+}
+@media(max-width:860px),(max-width:1024px) and (max-height:470px) and (orientation:landscape){
+  .frame-ten.frame-tour .cover h1{align-self:center;margin-top:0}
+  .frame-tour .cover .reel:after{background:linear-gradient(90deg,#0003,transparent 35% 65%,#0003)}
+}
+@media(max-width:860px) and (orientation:portrait){
+  /* Give the flower breathing room without shrinking the full-bleed
+     stage. Anchor the actual picture to its large viewport bottom. */
+  .frame-tour .cover .shot :is(img,video){
+    top:auto;bottom:0;height:min(68%,140vw);
+    -webkit-mask-image:linear-gradient(to bottom,transparent,#000 12%);
+    mask-image:linear-gradient(to bottom,transparent,#000 12%)
+  }
+  .frame-six .cover:not([data-hero]) .shot :is(img,video){
+    height:min(82%,170vw)
+  }
+}
+@media(min-width:861px){
+  .frame-tour #exploded .model-head h3{font-size:clamp(24px,2.54vw,47px)}
+  .frame-tour .tour-card p{font-size:clamp(16px,1.24vw,21px)}
+}
+.frame-tour #exploded[data-return] .tour-card h4{
+  margin:0 0 .85em;font-size:var(--fact-size);line-height:1.25;letter-spacing:.015em;color:#fffb
+}
+.frame-tour #exploded[data-return] .render{isolation:isolate}
+.frame-tour #exploded[data-return] .between{mix-blend-mode:plus-lighter}
+/* Leave the individual translate property free for the scroll exit. */
+@media(prefers-reduced-motion:no-preference){
+  .frame-tour .cover h1 span{animation:wordmark-in .88s .09s cubic-bezier(.22,.62,.22,1) backwards}
+  .frame-tour .cover h1 span+span{animation-delay:.16s}
+  @keyframes wordmark-in{
+    from{opacity:0;transform:translateY(clamp(12px,.36em,22px))}
+    to{opacity:1;transform:none}
+  }
+  /* The two words arrive together. Match the travel, even though their
+     widths differ. The final positions still come from the cover grid. */
+  :is(.frame-six,.frame-seven) .cover h1 span{
+    --word-travel:clamp(16px,2.3vw,36px);--inset-x:var(--word-travel);
+    animation:wordmark-outward 1.04s .08s cubic-bezier(.21,.66,.24,1) backwards
+  }
+  :is(.frame-six,.frame-seven) .cover h1 span+span{--inset-x:calc(-1 * var(--word-travel));animation-delay:.08s}
+  .frame-six .cover h1{transition:opacity .5s ease-out}
+  .frame-six .cover h1 span{transition:translate .64s var(--rail-ease)}
+  .frame-six .cover h1.departed{--leave:1;transition:opacity .32s ease-in-out}
+  .frame-six .cover h1.departed span{transition:translate .4s cubic-bezier(.32,0,.42,1)}
+  @keyframes wordmark-outward{
+    from{opacity:0;transform:translateX(var(--inset-x))}
+    to{opacity:1;transform:none}
+  }
+}
+.frame-tour nav.dock{
+  padding:0;gap:0;max-width:calc(100% - 16px);background:none;
+  backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;
+  text-shadow:none;--inset:1.28em;--key-gap:.5em
+}
+.frame-tour nav.dock:after{content:none}
+.frame-tour .dock>:not(.tour-index){
+  flex:none;position:relative;display:inline-flex;align-items:center;justify-content:center;
+  height:var(--key);border-radius:99px;min-width:0;
+  padding:0 var(--inset);font-size:inherit;line-height:1.15;
+  color:#fff;touch-action:manipulation
+}
+.frame-tour .dock .menu-key{width:var(--key);padding:0}
+.frame-tour .cross-icon{display:block;flex:none;pointer-events:none}
+.frame-tour .dock .menu-key path{
+  transform-origin:center;transition:transform .34s var(--rail-ease)
+}
+.frame-tour .dock .menu-key path:first-child{transform:translateY(-2px) rotate(-45deg)}
+.frame-tour .dock .menu-key path:last-child{transform:translateY(2px) rotate(45deg)}
+.frame-tour .dock :is(.chapter-label,.reserve){margin-left:var(--key-gap)}
+.frame-tour .dock .chapter-label{
+  overflow:clip;white-space:nowrap;cursor:pointer;
+  transition:background-color .23s,scale .3s var(--ease)
+}
+.frame-tour .dock .chapter-label:active{scale:.96}
+/* Give the rolling labels room to dissolve beyond the cap height and baseline.
+   Keep the original 1.36em line centred and fully opaque at rest. */
+.frame-six :is(.section-name,.tour-names,.detail-name){
+  --roll-mask:linear-gradient(transparent,#000 .44em,#000 calc(100% - .44em),transparent);
+  height:1.84em;line-height:1.36;
+  -webkit-mask-image:var(--roll-mask);mask-image:var(--roll-mask)
+}
+.frame-six :is(.section-name,.tour-names,.detail-name) span{top:.24em}
+@media(prefers-reduced-motion:no-preference){
+  /* Earlier names wait above, later ones below. Only the two visible
+     names travel, so a fast A to C to B never catches B mid-flight. */
+  .frame-six :is(.section-name,.tour-names) span{transform:translateY(-85%)}
+  .frame-six :is(.section-name,.tour-names) .current~span{transform:translateY(85%)}
+  .frame-six :is(.section-name,.tour-names) span.current{transform:translateY(0)}
+  .frame-six :is(.section-name,.tour-names):has(> .departing) > :is(.current,.departing){
+    --roll:.36s cubic-bezier(.2,.78,.17,1);
+    transition:transform var(--roll),opacity var(--roll)
+  }
+}
+/* VI keeps two independent targets on one lens. Only the lens retracts
+   to the close key, leaving the surrounding layout in place. */
+.frame-tour nav.dock .nav-pair{isolation:isolate;padding:0}
+.frame-tour .nav-pair [data-glass]{
+  position:absolute;inset:0 auto 0 0;width:100%;z-index:-1;
+  pointer-events:none;border-radius:inherit
+}
+.frame-tour nav.dock .nav-pair button{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;
+  margin:0;height:100%;border-radius:inherit;touch-action:manipulation;
+  font:inherit;color:inherit;flex:none
+}
+.frame-tour nav.dock .nav-pair .chapter-label{
+  /* Match the gap from the 16px icon to the edge of its square hit area. */
+  padding:0 var(--inset) 0 calc((var(--key) - 16px) / 2 + 1px);
+  overflow:visible
+}
+.frame-tour nav.dock .nav-pair .chapter-label:before{
+  content:"";position:absolute;left:0;top:50%;translate:0 -50%;
+  width:1px;height:1.02em;background:#fff3;
+  pointer-events:none
+}
+.frame-tour:has(#menu[data-rail=wave][open]:is(:not(.leaving),.into-card)) .nav-pair [data-glass]{width:var(--key)}
+@media(max-width:350px){
+  .frame-tour nav.dock{--inset:.86em}
+}
+
+/* The chapter button lifts its own list without dimming the film or
+   taking over the other two controls. Keep the current entry legible. */
+.frame-tour #sections{
+  --picker-width:min(clamp(198px,14em,244px),100vw - 24px);
+  position:fixed;inset:auto 0 calc(var(--bottom) + var(--key) + 9px);z-index:9;
+  transform-origin:center bottom;overflow-y:auto;
+  margin:0 auto;padding:7px;box-sizing:border-box;width:var(--picker-width);
+  max-height:calc(100dvh - var(--bottom) - var(--key) - 28px);
+  border:0;border-radius:29px;font-size:var(--controls);color:white;
+  background:var(--smoke);box-shadow:var(--lip);overscroll-behavior:contain;scrollbar-width:none;
+  backdrop-filter:var(--diffusion);-webkit-backdrop-filter:var(--diffusion)
+}
+.frame-tour #sections a{
+  display:flex;align-items:center;position:relative;opacity:1;
+  border-radius:99px;min-height:44px;padding:0 22px;line-height:1.2;color:#fffd;
+  transition:color .2s,background-color .2s
+}
+.frame-tour #sections a+a{margin-top:4px}
+.frame-tour #sections a:focus-visible{outline-offset:-2px}
+.frame-tour #sections a[aria-current]{background-color:#fff2;color:white}
+@media(hover:hover){
+  .frame-tour #sections a:hover{background-color:#ffffff1c;color:white;opacity:1}
+}
+@media(prefers-reduced-motion:no-preference){
+  .frame-tour #sections{
+    /* Keep the full 9px gap under the picker in both directions. */
+    opacity:0;transform:scale(.94,.86);
+    transition:opacity .2s ease-in,transform .26s cubic-bezier(.4,0,.36,1)
+  }
+  /* Keep every tap target at its final position from the first frame.
+     Stagger the labels and only scale the picker once it is inert. */
+  .frame-tour #sections.expanded{
+    opacity:1;transform:none;transition:opacity .21s
+  }
+  .frame-tour #sections a{
+    opacity:0;
+    transition:opacity .15s,color .2s,background-color .2s
+  }
+  .frame-tour #sections.expanded a{
+    opacity:1;
+    transition:opacity .23s var(--lag,.035s),color .2s,background-color .2s
+  }
+  .frame-tour #sections a:nth-child(-n+5){--lag:.07s}
+  .frame-tour #sections a:nth-child(-n+3){--lag:.105s}
+}
+
+/* The circular key opens the four studio pages. In Wave, the links
+   unfold across a single row, or two shorter rows on small phones. */
+.frame-tour #menu[data-rail]{
+  inset:0;margin:0;width:100%;height:100%;max-height:none;
+  padding:12px 10px var(--bottom);border-radius:0;
+  background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+  animation:none;outline:none
+}
+.frame-tour #menu[data-rail][open]{display:flex;flex-direction:column}
+.frame-tour #menu[data-rail]::backdrop{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+.frame-tour #menu[data-rail] .menu-inner{
+  isolation:auto;width:max-content;margin:auto auto 0;
+  padding:0;gap:.5em;grid-template-columns:auto auto;
+  align-items:center;pointer-events:none;font-size:var(--controls)
+}
+.frame-tour #menu[data-rail] .menu-inner:before,
+.frame-tour #menu[data-rail] .menu-inner:after{display:none}
+.frame-tour #menu[data-rail] nav{
+  display:flex;flex-direction:row;gap:.5em;justify-content:center;grid-area:1/2
+}
+.frame-tour #menu[data-rail] .menu-foot{position:static;grid-area:1/1}
+.frame-tour #menu[data-rail][open] :is(nav,nav>*,.menu-foot){
+  animation:none;opacity:1;transition:none
+}
+.frame-tour #menu[data-rail] nav a{
+  display:flex;justify-content:center;margin:0;opacity:1;
+  padding:0 1.24em;font-size:inherit;line-height:1.15;width:auto;
+  height:var(--key);border-radius:99px;color:#fff
+}
+.frame-tour #menu[data-rail] :is(nav a,.dismiss){
+  position:relative;pointer-events:auto;touch-action:manipulation;translate:none;
+}
+.frame-tour #menu[data-rail] .dismiss{width:var(--key);height:var(--key);font-size:inherit}
+.frame-tour #menu[data-rail][open] :is(nav a,.dismiss){
+  transition:scale .28s var(--ease),background-color .28s
+}
+.frame-tour #menu[data-rail] a:before{
+  left:.56em;width:.29em;height:.29em;box-shadow:none
+}
+.frame-tour #menu[data-rail].leaving :is(a,.dismiss){pointer-events:none}
+.frame-tour:has(#menu[data-rail][open]) .dock{
+  scale:1;opacity:0;transition:opacity .145s ease-in
+}
+.frame-tour:has(#menu[data-rail][open].leaving:not(.into-card)) .dock{
+  opacity:1;transition:opacity .17s .155s ease-out
+}
+/* Keep the original glass key and its moving strokes visible. The modal
+   owns the close hit area so Tab, Escape and pointer input all agree. */
+.frame-tour #menu[data-rail=wave][open]{clip-path:none}
+/* The horizontal menu floats over the document. Pass scrolling straight
+   through its transparent surface, including during the closing animation. */
+html:has(>body.frame-six>#menu[data-rail=wave][open]){overflow:visible}
+.frame-six #menu[data-rail=wave][open]{overflow:clip;overscroll-behavior:auto}
+.frame-tour #menu[data-rail=wave] .menu-inner{
+  margin-left:calc(var(--anchor) - 10px);align-items:end
+}
+.frame-tour:has(#menu[data-rail=wave][open]) nav.dock{opacity:1;scale:1;transition:none}
+.frame-tour:has(#menu[data-rail=wave][open]:is(:not(.leaving),.into-card)) .menu-key path{transform:none}
+/* The cross belongs to the dock below the expanded links. Fade it in place
+   as they retract, keeping the ordinary controls hidden until the card closes. */
+.frame-six:has(>#menu[data-rail=wave][open].into-card) nav.dock{
+  opacity:0;transition:opacity .14s ease-in .12s
+}
+/* The original controls and links share one reversible timeline. Keep the
+   dock in its normal layout, including while the links fold back into it. */
+.frame-tour:has(#menu[data-rail=wave][open]) nav.dock :is(.chapter-label,.reserve){
+  transition:none
+}
+.frame-tour:has(#menu[data-rail=wave][open]:is(:not(.leaving),.into-card)) nav.dock :is(.chapter-label,.reserve){opacity:0}
+@media(max-width:840px){
+  .frame-tour #menu[data-rail=wave] .menu-inner{
+    width:min(24em,100% - var(--anchor));grid-template-columns:auto minmax(0,1fr)
+  }
+  .frame-tour #menu[data-rail=wave] nav{display:grid;grid-template-columns:1fr 1fr}
+  .frame-tour #menu[data-rail=wave] nav a{padding-inline:.32em;white-space:nowrap}
+}
+
+.frame-tour .dock [data-glass],.frame-tour #menu[data-rail] nav a,
+.frame-tour #menu[data-rail] .dismiss,.frame-tour .panel-bar .dismiss,
+.frame-tour #inspection .dismiss,.frame-tour .reel .splice,
+.frame-tour .dock .tour-index button,.frame-tour .drawing-pager,
+.frame-tour :is(.learn,.choice,.figure-switch,.page-body .studio-sheet){
+  isolation:isolate;background:var(--smoke);color:#fff;
+  -webkit-backdrop-filter:var(--diffusion);backdrop-filter:var(--diffusion);box-shadow:var(--lip)
+}
+.frame-tour .reel .splice{box-shadow:0 5px 18px #0002}
+/* The plus is set entirely on black. A separate blur layer can create
+   a rectangular seam beside that white disc in WebKit. */
+.frame-tour .caption-copy .learn{backdrop-filter:none;-webkit-backdrop-filter:none}
+.frame-tour .dock [data-glass].has-film-glass,
+.frame-tour :is(.reel,.caption-copy) [data-glass].has-film-glass{
+  background:none;box-shadow:0 5px 18px #0002;
+  -webkit-backdrop-filter:none;backdrop-filter:none
+}
+@media(hover:hover){
+  .frame-tour .dock :is(.menu-key,.chapter-label,.reserve):hover,
+  .frame-tour #menu[data-rail] :is(a,.dismiss):hover{opacity:1}
+  .frame-tour #menu[data-rail] nav a:after,.frame-tour .dock :is(.menu-key,.chapter-label):after{
+    content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+    background:radial-gradient(ellipse 76px 44px at var(--ray,50%) 0,#edf4ff21,transparent);
+    opacity:0;transition:opacity .32s var(--rail-ease)
+  }
+  .frame-tour #menu[data-rail] nav a:hover:after,.frame-tour .dock :is(.menu-key,.chapter-label):not(.has-film-glass):hover:after{opacity:1}
+  .frame-tour .dock .nav-pair button:after{content:none}
+  .frame-tour #menu[data-rail] nav a:hover,.frame-tour #menu[data-rail] .dismiss:hover,
+  .frame-tour .dock>:is(.menu-key,.chapter-label):not(.has-film-glass):hover,
+  .frame-tour .dock .tour-index button:hover{
+    background-color:rgb(59 59 62 / .66)
+  }
+}
+/* White glass has a solid backing under the live opal lens. Away from
+   the films a fine bevel and translucent white keep the same contrast. */
+.frame-tour nav.dock a.reserve,.frame-tour .versions .reserve{
+  color:#000;text-shadow:none;isolation:isolate;
+  background:var(--opal);
+  box-shadow:var(--opal-rim),0 4px 18px #0002;
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)
+}
+.frame-tour .choice:not(.tracked) [aria-pressed=true],.frame-tour .choice.tracked:before,
+.frame-tour .figure-switch span{
+  background:var(--opal);box-shadow:var(--opal-rim)
+}
+/* The VI key has its own live film reflection. Keep an opaque bevel beneath
+   it so restoring the dock never depends on a second backdrop blur. */
+.frame-six nav.dock a.reserve{
+  background-color:#dadada;overflow:clip;
+  -webkit-backdrop-filter:none;backdrop-filter:none
+}
+.frame-tour nav.dock a.reserve.has-film-glass{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none}
+.frame-tour nav.dock a.reserve:after{
+  background:radial-gradient(ellipse 80px 42px at var(--ray,50%) 20%,#fff9,transparent);
+  z-index:-1;transition:opacity .32s
+}
+@media(hover:hover){
+  .frame-tour nav.dock a.reserve:hover:after{opacity:.72}
+}
+/* VI and VII share a single reflection across the icon and title. Let the
+   film light the bevel. The softer spot also works on the black chapters. */
+:is(.frame-six,.frame-seven) :is(.nav-pair [data-glass],.learn){overflow:clip}
+:is(.frame-six,.frame-seven) nav.dock a.reserve:after,
+:is(.frame-six,.frame-seven) .versions a.reserve:after{
+  opacity:.72;z-index:-1;box-shadow:none;
+  background:radial-gradient(ellipse 80px 42px at 50% 20%,#fff9,transparent);
+  transition:opacity .34s var(--rail-ease)
+}
+@media(hover:hover){
+  :is(.frame-six,.frame-seven) nav.dock a.reserve:hover:after,
+  :is(.frame-six,.frame-seven) .versions a.reserve:hover:after{opacity:0}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference) and (prefers-reduced-transparency:no-preference){
+  .frame-tour .nav-pair [data-glass]:after,
+  :is(.frame-six,.frame-seven) .learn:after{
+    content:"";position:absolute;inset:0 auto 0 -64px;width:128px;pointer-events:none;
+    translate:var(--ray,64px) 0;opacity:0;box-shadow:none;border-radius:0;
+    background:radial-gradient(ellipse 52px 2px at 50% 0,#fffa,transparent),
+      radial-gradient(ellipse 64px 49px at 50% 28%,#fff3,transparent);
+    transition:translate .2s var(--rail-ease),opacity .38s ease-out
+  }
+  .frame-tour .nav-pair:hover [data-glass]:after,
+  :is(.frame-six,.frame-seven) .learn:hover:after{opacity:.88;transition-duration:.2s,.22s}
+  .frame-tour .nav-pair:hover .has-film-glass:after{opacity:.52}
+}
+.frame-tour nav.dock a.reserve:active{scale:.965}
+.frame-tour #menu[data-rail] :is(a,.dismiss):active{scale:.955}
+
+/* Each control rounds down to a disc before the paired keys part.
+   The labels arrive separately so the two sets never print over each other. */
+@media(min-height:568px){
+  .frame-tour .dock.keys-fit .tour-index{display:grid}
+  .frame-tour .dock .tour-index{
+    position:absolute;inset:0 auto auto 50%;translate:-50% 0;width:max-content;
+    grid-template-columns:repeat(6,var(--key));gap:.27em;
+    pointer-events:none;visibility:hidden
+  }
+  .frame-tour .dock.show-parts .tour-index{pointer-events:auto;visibility:visible}
+  /* A separate aperture in each key keeps the glass gaps transparent.
+     A non-adjacent jump lights only its two endpoints. */
+  .frame-tour .dock .tour-index i{display:none}
+  .frame-tour .dock .tour-index button:before{
+    --side:clamp(-1, var(--stop,0) - var(--order), 1);
+    content:"";position:absolute;inset:0;border-radius:inherit;background:var(--opal);box-shadow:var(--opal-rim);
+    clip-path:circle(50% at calc(50% + 100% * var(--side)) 50%);
+    opacity:0;scale:.68
+  }
+  .frame-tour .dock.show-parts .tour-index.selected button:before{opacity:1;scale:1}
+  .frame-tour .dock .tour-index button:after{content:none}
+  .frame-tour .dock .tour-index button{
+    display:grid;place-items:center;min-width:0;height:var(--key);padding:0;
+    opacity:0;transform:translateX(var(--from,0px)) scale(.93);
+    color:white;text-shadow:none
+  }
+  .frame-tour .dock.show-parts .tour-index button{opacity:1;transform:none}
+  .frame-tour .dock .tour-index button span:first-child{
+    font-size:var(--controls);text-align:center;letter-spacing:0;width:auto;position:relative;mix-blend-mode:difference
+  }
+  /* VI keeps the same glass and white type throughout the handoff. */
+  .frame-six .dock .tour-index{gap:calc(.27em + 1px)}
+  .frame-six .dock .tour-index button:before{content:none}
+  .frame-six .dock .tour-index button span:first-child{mix-blend-mode:normal}
+  .frame-six .tour-label{
+    position:absolute;bottom:calc(100% + 12px);left:0;pointer-events:none;
+    font-size:var(--fact-size);height:calc(1.15em + 18px);border-radius:99px;
+    background:var(--smoke);box-shadow:var(--lip);color:white;
+    -webkit-backdrop-filter:var(--diffusion);backdrop-filter:var(--diffusion);
+    overflow:hidden;opacity:0
+  }
+  .frame-six .tour-names{position:absolute;inset:0;margin-block:auto;overflow:hidden}
+  .frame-six .tour-names span{
+    position:absolute;left:50%;translate:-50% 0;padding-inline:14px;
+    width:max-content;white-space:nowrap;opacity:0
+  }
+  .frame-six .tour-label.visible,.frame-six .tour-label span.current{opacity:1}
+  @media(prefers-reduced-motion:no-preference){
+    .frame-six .tour-label{transition:opacity .16s ease-out}
+    .frame-six .tour-label.glide{
+      transition:transform .35s var(--rail-ease),width .32s var(--rail-ease),opacity .16s ease-out
+    }
+  }
+  .frame-tour .dock .tour-index button span+span{
+    position:absolute;bottom:calc(100% + 12px);left:50%;translate:-50% 5px;
+    padding:9px 14px;border-radius:24px;color:#fff;font-size:var(--fact-size);
+    background:var(--smoke);box-shadow:var(--lip);pointer-events:none;opacity:0
+  }
+  .frame-tour .dock.show-parts .tour-index button.previewing{
+    box-shadow:inset 0 0 0 1px #fff4,inset 0 0 22px #ffffff12
+  }
+  .frame-tour .dock.show-parts .tour-index button.previewing span+span,
+  .frame-tour .dock.show-parts.tabbed .tour-index button:focus-visible span+span{opacity:1;translate:-50% 0}
+  @media(hover:hover) and (pointer:fine){
+    .frame-tour .dock.show-parts .tour-index button:hover span+span{opacity:1;translate:-50% 0}
+  }
+  @media(max-width:385px){
+    .frame-tour .dock .tour-index button:first-of-type span+span{left:65%}
+    .frame-tour .dock .tour-index button:last-of-type span+span{left:28%}
+  }
+  .frame-tour .dock.tabbed .tour-index button:focus-visible{outline-offset:2px}
+  .frame-tour .dock.show-parts>:not(.tour-index){
+    pointer-events:none;opacity:0;transform:translateX(var(--to,0px)) scale(.93)
+  }
+  @media(prefers-reduced-motion:no-preference){
+    .frame-tour .dock.keys-fit>:not(.tour-index){
+      clip-path:inset(var(--key-bleed,0px) round var(--key-radius,99px));
+      transition:opacity .1s .145s,transform .34s var(--rail-ease) .18s,
+        clip-path .34s var(--rail-ease) .18s,color .17s .27s,background-color .24s .18s,
+        scale .24s var(--ease),padding .46s var(--ease),margin .46s var(--ease)
+    }
+    .frame-tour .dock.show-parts>:not(.tour-index){
+      color:transparent;clip-path:inset(0 calc(50% - var(--key) / 2) round var(--key-radius,99px));
+      transition:color .085s,background-color .19s,opacity .1s .145s,
+        transform .24s var(--rail-ease),clip-path .21s .035s var(--rail-ease)
+    }
+    .frame-tour nav.dock.show-parts a.reserve{background:#181819}
+    .frame-tour .dock .tour-index{
+      opacity:0;transition:opacity .11s .17s,visibility 0s .28s
+    }
+    .frame-tour .dock.show-parts .tour-index{opacity:1;transition:opacity .12s .115s}
+    .frame-tour .dock .tour-index button{
+      opacity:1;transition:transform .22s cubic-bezier(.45,0,.22,1) calc((2.5 - abs(var(--order) - 2.5))*18ms),background-color .25s
+    }
+    .frame-tour .dock .tour-index button span:first-child{
+      opacity:0;scale:.8;transition:opacity .105s,scale .18s
+    }
+    .frame-tour .dock.show-parts .tour-index button span:first-child{
+      opacity:1;scale:1;transition:opacity .16s var(--wait),scale .36s var(--rail-ease) var(--wait)
+    }
+    .frame-tour .dock:not(.show-parts) .tour-index.origin button{transition:none}
+    .frame-tour .dock.show-parts .tour-index button{
+      --wait:calc(214ms + abs(var(--order) - 2.5)*24ms);
+      transition:transform .44s var(--rail-ease) calc(var(--wait) - 92ms),background-color .25s,box-shadow .24s
+    }
+    .frame-tour .dock .tour-index button span+span{transition:opacity .16s,translate .23s var(--ease)}
+    .frame-tour .dock .tour-index button:is(:hover,:focus-visible) span+span{transition-delay:.23s}
+    .frame-tour .dock .tour-index button:before{
+      transition:scale .32s var(--rail-ease),opacity .18s
+    }
+    .frame-tour .dock.show-parts .tour-index.glide button:is([aria-pressed=true],.departing):before{
+      transition:clip-path .43s cubic-bezier(.21,.71,.17,1)
+    }
+    .frame-tour .dock.show-parts .tour-index button:active{scale:.94}
+  }
+}
+/* Fill the gaps with transparent tap areas without enlarging the glass. */
+@media(pointer:coarse),(max-width:860px){
+  .frame-six .dock.show-parts .tour-index button:after{
+    content:"";position:absolute;inset:-6px calc(-.135em - .5px);border-radius:0;
+    pointer-events:auto;background:none;box-shadow:none;animation:none
+  }
+}
+/* A clip on the pair's parent establishes a backdrop root and prevents
+   the glass lens from sampling the page (especially visible over type).
+   Keep the mask on the lens itself rather than on its ancestor. */
+@media(min-height:568px) and (prefers-reduced-motion:no-preference){
+  .frame-tour nav.dock.keys-fit>.nav-pair{clip-path:none}
+  .frame-tour nav.dock.keys-fit>.nav-pair>[data-glass]{
+    clip-path:inset(var(--key-bleed,0px) round var(--key-radius,99px));
+    transition:clip-path .34s var(--rail-ease) .18s
+  }
+  .frame-tour nav.dock.show-parts>.nav-pair>[data-glass]{
+    clip-path:inset(0 calc(50% - var(--key) / 2) round var(--key-radius,99px));
+    transition:clip-path .21s .035s var(--rail-ease)
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .frame-tour .dock,.frame-tour .dock *,.frame-tour #menu[data-rail] *{transition:none!important;animation:none!important}
+}
+@media(prefers-reduced-transparency:reduce){
+  .frame-tour{--smoke:#191919;--diffusion:none;--opal:white;--opal-rim:inset 0 0 transparent}
+  .frame-tour #menu[data-rail]::backdrop{background:#000;backdrop-filter:none;-webkit-backdrop-filter:none}
+}
+
+/* Give the photograph the full left edge. Title, options and action
+   share the same measure on the right. The bar stays above both. */
+.frame-tour #order{
+  --order-pad:clamp(22px,4vw,46px);
+  --order-gap:clamp(20px,2.8vw,32px);
+  padding:0
+}
+#order .panel-inner{
+  display:grid;padding:0;min-height:min(54vw,564px,82svh);
+  grid-template-columns:46% minmax(0,1fr);
+  grid-template-rows:minmax(64px,1fr) auto auto minmax(42px,1fr)
+}
+#order .panel-bar{grid-area:1/1/-1/-1;align-self:start;margin:0;padding:16px 18px}
+#order .versions{display:contents;animation:none}
+#order .edition-pictures{grid-area:1/1/-1/2;align-self:stretch;height:auto}
+#order .edition-pictures img{object-fit:cover}
+#order h2{
+  grid-area:2/2;margin:0 var(--order-pad) var(--order-gap);
+  font-size:clamp(30px,3.66vw,43px);line-height:1.05
+}
+#order .versions>div:last-child{grid-area:3/2;min-width:0;margin-inline:var(--order-pad)}
+#order .choice button{font-size:clamp(12px,1.35vw,15px)}
+#order .versions p{
+  font-size:clamp(18px,1.98vw,22.5px);line-height:1.18;
+  text-wrap:balance;margin-top:var(--order-gap)
+}
+#order .versions .terms{
+  color:#fffb;font-size:clamp(13px,1.2vw,15px);line-height:1.36;
+  text-wrap:pretty;margin:12px 0 var(--order-gap)
+}
+#order .versions .reserve{width:fit-content;padding-inline:1.45em;min-height:48px;font-size:15px}
+@media(max-width:600px){
+  .frame-tour #order{--order-pad:clamp(16px,5vw,28px);--order-gap:20px}
+  #order .panel-inner{
+    grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;
+    padding-bottom:max(var(--order-pad),env(safe-area-inset-bottom))
+  }
+  #order .panel-bar{padding:14px 16px}
+  #order .edition-pictures{grid-area:1/1;height:clamp(76vw,42svh,96vw)}
+  #order h2{grid-area:2/1;margin-top:var(--order-pad)}
+  #order .versions>div:last-child{grid-area:3/1}
+  #order .choice button{font-size:clamp(11px,3.45vw,15px)}
+}
+@media(max-width:600px) and (max-height:720px){
+  .frame-tour #order{--order-pad:16px;--order-gap:14px}
+  #order .edition-pictures{height:74vw}
+  #order h2{font-size:27px}
+  #order .versions p{font-size:17px}
+  #order .versions .terms{margin-top:8px}
+  #order .versions .reserve{min-height:44px}
+}
+
+/* The white lens is one moving surface. Only the type over its leading
+   edge inverts, so no second label or moving hit area is necessary. */
+.frame-tour.using-pointer :is(a,button,summary,[role=button]):focus-visible{outline:none}
+/* Mark the caption, never the entire photograph, for keyboard navigation. */
+.frame-tour #versions a:focus-visible{outline:none}
+.frame-tour:not(.using-pointer) #versions a:focus-visible span{position:relative}
+.frame-tour:not(.using-pointer) #versions a:focus-visible span:before{
+  content:"";position:absolute;left:-10px;top:50%;translate:0 -50%;
+  width:6px;height:6px;border-radius:50%;background:currentColor
+}
+.frame-tour.frame-five:not(.using-pointer) #versions a:focus-visible span:after{
+  background:var(--plus),var(--opal);color:black
+}
+@media(forced-colors:active){
+  .frame-tour #versions a:focus-visible span{outline:2px solid Highlight}
+}
+/* Keep the label white on smoked glass. Only the circular key lights up. */
+.frame-tour .learn[data-glass] i{background:var(--opal);box-shadow:var(--opal-rim)}
+.frame-tour .learn[data-glass] i:before{content:"";position:absolute;inset:0;background:var(--plus)}
+@media(prefers-reduced-motion:no-preference){
+  .frame-tour .learn[data-glass] i{transition:box-shadow .34s,scale .32s var(--rail-ease)}
+  .frame-tour .learn[data-glass] i:before{transition:rotate .44s var(--rail-ease)}
+  .frame-tour .learn[data-glass]:active i{scale:.92}
+}
+@media(hover:hover) and (pointer:fine){
+  .frame-tour .learn[data-glass]:hover i{box-shadow:var(--opal-rim),0 0 15px #fff3}
+  @media(prefers-reduced-motion:no-preference){
+    .frame-tour .learn[data-glass]:hover:not(:active) i{scale:1.07}
+    .frame-tour .learn[data-glass]:hover i:before{rotate:90deg}
+  }
+}
+/* The upper rim catches the film. Keep the X opaque over bright footage. */
+.frame-tour #menu[data-rail] .dismiss,.frame-tour .panel-bar .dismiss,.frame-tour #inspection .dismiss{
+  --clear-lens:linear-gradient(150deg,#ffffff20,transparent 48%,#ffffff09);
+  background:var(--clear-lens),rgb(15 15 16 / .24);
+  -webkit-backdrop-filter:blur(10px) saturate(.9);backdrop-filter:blur(10px) saturate(.9);
+  box-shadow:inset .5px 1px 1px #ffffff54,inset -.5px -1px 1px #ffffff14,0 4px 18px #0001;
+  transition:background-color .26s,scale .3s var(--ease)
+}
+.frame-tour .dismiss .cross-icon{filter:drop-shadow(0 1px 2px #0009)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .frame-tour{--smoke:rgb(22 22 24 / .8)}
+  .frame-tour .panel-bar .dismiss,.frame-tour :is(#menu[data-rail],#inspection) .dismiss{background:#111b}
+}
+@media(hover:hover){
+  .frame-tour .panel-bar .dismiss:hover,.frame-tour :is(#menu[data-rail],#inspection) .dismiss:hover{background-color:#ffffff26}
+}
+@media(prefers-reduced-transparency:reduce){
+  .frame-tour .panel-bar .dismiss,.frame-tour :is(#menu[data-rail],#inspection) .dismiss{
+    background:#222;-webkit-backdrop-filter:none;backdrop-filter:none
+  }
+}
+/* The film, heading, rows and close key now have individual timelines. */
+.frame-tour .panel:is(.detail,.purchase)[open],
+.frame-tour .panel:is(.detail,.purchase)[open] :is(h2,.notes-body>div,.versions){animation:none}
+.frame-tour .panel:is(.detail,.purchase).leaving .panel-inner{pointer-events:none}
+.frame-tour .panel.detail .reel:after{content:none}
+/* Clip the moving image and poster at one edge, even on fractional rows. */
+.frame-tour .panel.detail .reel .shot:not([data-fit=contain]){height:calc(100% + 2px)}
+.frame-tour .panel.purchase .edition-pictures{isolation:isolate}
+
+.frame-tour #menu[data-rail=wave][open] .dismiss{
+  box-shadow:none;background:none;backdrop-filter:none;-webkit-backdrop-filter:none
+}
+.frame-tour #menu[data-rail=wave] .dismiss .cross-icon{visibility:hidden}
+
+/* The two left links occupy the space before the original button. */
+.frame-six #menu[data-rail=wave] .menu-inner{
+  margin-left:calc(var(--anchor) - 10px - var(--leading,0px));
+  display:flex;width:max-content
+}
+.frame-six #menu[data-rail=wave] nav{position:relative;display:flex;align-items:center}
+.frame-six #menu[data-rail=wave] .menu-foot{display:none}
+.frame-six #menu[data-rail=wave] nav .dismiss{flex:none;padding:0;z-index:1}
+
+/* The cross is drawn by the dock beneath this transparent hit target. */
+@media(hover:hover){
+  .frame-six #menu[data-rail=wave][open] nav .dismiss:after{
+    content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
+    background:linear-gradient(150deg,#ffffff30,#ffffff1c);box-shadow:inset 0 1px 1px #fff3;
+    opacity:0;transition:opacity .24s var(--rail-ease)
+  }
+  .frame-six #menu[data-rail=wave][open] nav .dismiss:hover:after{opacity:1}
+}
+
+/* Anchor is the alternate vertical stack. */
+.frame-tour #menu[data-rail=anchor] .menu-inner{
+  grid-template-columns:auto;justify-items:start;margin-left:clamp(0px,var(--anchor) - 10px,100% - 12em)
+}
+.frame-tour #menu[data-rail=anchor] nav{grid-area:1/1;flex-direction:column;width:12em}
+.frame-tour #menu[data-rail=anchor] nav a{justify-content:flex-start}
+.frame-tour #menu[data-rail=anchor] .menu-foot{grid-area:2/1}
+.frame-tour #menu[data-rail=anchor] .dismiss{background:var(--smoke)}
+@media(prefers-reduced-motion:no-preference){
+  @keyframes unlock{from{rotate:-45deg;opacity:0}}
+  .frame-tour #menu[data-rail=anchor][open] .cross-icon{animation:unlock .38s var(--rail-ease)}
+  .frame-tour #menu[data-rail=anchor].leaving .menu-foot{transition:opacity .14s .16s;opacity:0}
+}
+
+/* Index draws a single frosted directory out of the dock. */
+.frame-tour #menu[data-rail=index] .menu-inner{
+  width:min(100%,26em);grid-template-columns:1fr auto;align-items:start;gap:.35em;
+  padding:.65em;isolation:isolate;pointer-events:auto;border-radius:30px;
+  background:var(--smoke);box-shadow:var(--lip);
+  -webkit-backdrop-filter:var(--diffusion);backdrop-filter:var(--diffusion)
+}
+.frame-tour #menu[data-rail=index] nav{
+  grid-area:1/1;display:grid;grid-template-columns:auto auto;justify-content:stretch;gap:0
+}
+.frame-tour #menu[data-rail=index] .menu-foot{grid-area:1/2}
+.frame-tour #menu[data-rail=index] nav a{
+  justify-content:flex-start;background:none;box-shadow:none;padding-inline:1em;
+  -webkit-backdrop-filter:none;backdrop-filter:none
+}
+.frame-tour #menu[data-rail=index] nav a:hover{background-color:#ffffff14}
+@media(max-width:370px){
+  .frame-tour #menu[data-rail=index] nav a{padding-inline:.64em}
+}
+@media(max-height:435px){
+  .frame-tour #menu[data-rail]:not([data-rail=wave]) .menu-inner{--key:38px}
+  .frame-tour #menu[data-rail] nav a{min-height:var(--key)}
+}
+
+/* One studio sheet. Titles and close control stay put as the content changes. */
+#studio{
+  --gutter:clamp(20px,3.8vw,40px);
+  --space-y:clamp(20px,3.2svh,32px);
+  --studio-title:clamp(24px,2.45vw,32px);
+  --studio-text:clamp(15px,1.34vw,16px);
+  padding:0;height:min(636px,100dvh - 72px);overflow-x:hidden;
+  border:1px solid #fff3;box-shadow:0 24px 100px #0009
+}
+#studio[open],#studio[open] .page-body{animation:none}
+#studio.leaving .panel-inner{pointer-events:none}
+/* Fade at the original, uniform scale. Set up the narrow return pose
+   only once the labels and glass are fully transparent. */
+@media(prefers-reduced-motion:no-preference){
+  .frame-six:has(>:is(.panel,.drawing-gallery)[open]) nav.dock{
+    transform-origin:center;transform:scale(.94);opacity:0;scale:.12 1;
+    transition:opacity .2s,transform .4s var(--ease),scale 0s .2s
+  }
+  /* Closing the desktop menu resets its links and glass before showModal().
+     Never paint that intermediate pose, even on an early selection. */
+  .frame-six:has(>#studio[open]:not(.from-dock)) nav.dock{transition:none}
+}
+#studio .panel-inner{
+  position:relative;min-height:100%;display:grid;grid-template-rows:auto 1fr;
+  padding:0 var(--gutter)
+}
+#studio .page-body.departing{
+  position:absolute;top:var(--past-y);inset-inline:var(--gutter);pointer-events:none
+}
+#studio .panel-bar{
+  pointer-events:auto;background:black;margin:0;gap:12px;
+  padding-block:18px
+}
+#studio .dismiss{flex:none}
+#studio nav{
+  display:flex;gap:clamp(18px,2.7vw,34px);align-items:center;
+  font-size:var(--studio-text);line-height:1.1
+}
+#studio nav a{
+  display:flex;align-items:center;position:relative;min-height:44px;
+  color:#fff9;transition:color .22s
+}
+#studio nav a:is(:hover,:focus-visible,[aria-current]){opacity:1;color:white}
+#studio nav a:focus-visible{border-radius:12px;outline-offset:3px}
+#studio nav .studio-dot{
+  position:absolute;bottom:0;left:50%;translate:-50% 0;pointer-events:none;
+  width:5px;height:5px;border-radius:50%;background:white
+}
+#studio .page-body{
+  --studio-gap:clamp(16px,2.7vw,32px);
+  align-self:center;min-width:0;font-size:var(--studio-text);
+  line-height:1.31;padding:var(--space-y) 0 var(--gutter)
+}
+#studio :is(figcaption,.studio-label,.studio-line h3){
+  font-size:var(--studio-text);color:#fffb;line-height:1.3;margin:7px 0 0
+}
+#studio .studio-pair:not(.studio-line) h3{
+  margin:0;font-size:var(--studio-title);line-height:1.08
+}
+#studio .studio-line{margin-top:var(--space-y);padding-top:18px;border-color:#fff3}
+#studio .studio-line h3{margin:0}
+#studio .studio-copy p:first-of-type{margin-top:var(--space-y)}
+#studio .studio-copy p+p{margin-top:.82em}
+#studio .studio-copy p{max-width:45ch}
+#studio #about figure{align-self:stretch;display:grid;grid-template-rows:minmax(0,1fr) auto}
+#studio #about img{height:100%;min-height:0;object-fit:cover}
+#studio .studio-shades{gap:calc(var(--studio-gap) * .5 - 1px);margin-top:var(--space-y)}
+#studio .studio-shades figcaption{color:white}
+#studio .studio-line ul{
+  display:grid;grid-template-columns:1.15fr 1fr;gap:6px 14px;
+  font-size:var(--studio-text);line-height:1.25;text-wrap:pretty
+}
+#studio .studio-line li{margin:0}
+#studio .studio-files a{
+  position:relative;line-height:1.12
+}
+#studio .studio-files img{height:clamp(160px,29svh,255px);margin-bottom:18px}
+#studio .studio-files a:after{
+  content:"";width:14px;height:15px;position:absolute;right:0;
+  top:calc(clamp(160px,29svh,255px) + 21px);
+  background:currentColor;transition:translate .36s var(--ease);
+  clip-path:polygon(44% 0,56% 0,56% 80%,92% 46%,100% 54%,50% 100%,0 54%,8% 46%,44% 80%)
+}
+#studio .studio-sheet{border:0;font-size:var(--studio-text)}
+#studio #downloads .studio-line p{margin-top:8px}
+#studio .studio-email{gap:.45em}
+#studio .studio-email:after{
+  content:"";width:.68em;height:.68em;background:currentColor;
+  transition:translate .36s var(--ease);
+  clip-path:polygon(12% 0,100% 0,100% 88%,88% 88%,88% 21%,8% 100%,0 92%,79% 12%,12% 12%)
+}
+#studio #contact .studio-pair:first-child{display:block}
+#studio #contact .studio-pair:first-child h3{font-size:var(--studio-text);color:#fffb}
+#studio #contact p{font-size:var(--studio-title);line-height:1.14;max-width:32ch;margin:16px 0 8px}
+#studio #contact .studio-email{font-size:var(--studio-title);line-height:1.12}
+#studio #contact .studio-line{margin-top:clamp(40px,8svh,78px)}
+@media(hover:hover){
+  #studio .studio-files a:hover:after{translate:0 3px}
+  #studio .studio-email:hover:after{translate:.1em -.1em}
+}
+@media(max-width:680px){
+  #studio{
+    --gutter:clamp(16px,5vw,24px);--space-y:24px;
+    --studio-text:clamp(14px,3.55vw,15px);
+    height:min(790px,100dvh - max(28px,env(safe-area-inset-top)))
+  }
+  #studio .panel-inner{padding-bottom:env(safe-area-inset-bottom)}
+  #studio .panel-bar{gap:8px;padding:25px 0 12px}
+  #studio nav{gap:clamp(9px,2.55vw,20px)}
+  #studio .studio-pair{gap:20px}
+  #studio #about .studio-copy{order:-1}
+  #studio #about img{height:auto}
+  #studio .studio-shades{gap:16px 12px}
+  #studio .studio-line ul{grid-template-columns:1fr;gap:6px}
+  #studio #contact .studio-line{grid-template-columns:1fr 1fr}
+  #studio .studio-files{gap:12px}
+  #studio .studio-files img{height:min(41vw,180px)}
+  #studio .studio-files a:after{top:0;width:12px;height:13px}
+  #studio .studio-files .studio-label{text-wrap:balance}
+}
+@media(max-width:380px){
+  #studio nav{display:grid;grid-template-columns:auto auto;gap:0 20px}
+  #studio nav a{width:max-content}
+  #studio nav .studio-dot{width:4px;height:4px}
+}
+@media(max-height:470px) and (orientation:landscape){
+  #studio .panel-bar{padding-block:6px}
+  #studio .panel-bar:before{display:none}
+}
+@media(min-width:681px) and (max-height:780px){
+  #studio{--space-y:20px}
+  #studio #collaborations{padding-bottom:var(--space-y)}
+}
+@media(prefers-reduced-motion:reduce){
+  #studio :is(nav a,.studio-files a:after,.studio-email:after),.frame-tour #sections a{transition:none}
+}
+
+/* A quiet outer edge distinguishes the card from the black page.
+   Keep the studio's internal groups separated by space, not rules. */
+.frame-tour .panel{border:1px solid #ffffff29}
+.frame-tour #studio{border-color:#ffffff29}
+@media(max-width:680px){
+  /* Keep Safari's page viewport intact behind the modal. The sheet
+     contains scrolling and its backdrop absorbs outside gestures. */
+  @supports (-webkit-touch-callout:none) and (overscroll-behavior:contain){
+    html:has(>body.frame-six>.panel[open]){overflow:visible;overscroll-behavior-y:none}
+    .frame-six:has(>.panel[open])>main,.frame-six .panel::backdrop{touch-action:none}
+  }
+  /* The sheet meets the screen on three sides. Remove the inset rim too. */
+  .frame-tour dialog.panel,.frame-tour #studio{
+    border-width:1px 0 0;box-shadow:0 -12px 44px #0004
+  }
+}
+:is(.frame-six,.frame-seven) #studio .studio-line{border:0}
+:is(.frame-six,.frame-seven) #studio :is(.studio-files a,.studio-email):after{content:none}
+@media(max-width:680px){
+  /* Safari clips viewport-fixed layers at its floating toolbar. Keep the
+     modal in the top layer, but position it in document coordinates.
+     The toolbar can cover content even when both viewport units agree. */
+  .frame-six dialog.panel:is(.detail,#studio,#order){
+    --sheet-bleed:max(96px,100lvh - 100dvh,env(safe-area-inset-bottom));
+    --sheet-top:max(12dvh,env(safe-area-inset-top) + 24px);
+    position:absolute;inset:calc(var(--sheet-y,0px) + var(--sheet-top)) 0 auto;
+    height:calc(100dvh - var(--sheet-top) + var(--sheet-bleed));
+    max-height:none;scroll-padding-bottom:var(--sheet-bleed);overscroll-behavior-y:none
+  }
+  .frame-six dialog.panel#order{border:0}
+  .frame-six dialog.panel::backdrop{
+    /* The document can paint above scrollY behind Safari's status bar.
+       Extend the blur by the inset plus room for its sampling radius. */
+    --veil-top:max(112px,env(safe-area-inset-top) + 48px);
+    position:absolute;inset:calc(var(--sheet-y,0px) - var(--veil-top)) 0 auto;
+    height:calc(100dvh + var(--veil-top) + var(--sheet-bleed,96px))
+  }
+  html:has(>body.frame-six>.panel[open])::after{content:none}
+  .frame-six dialog.panel.detail{
+    padding-bottom:calc(var(--sheet-bleed) + max(14px,env(safe-area-inset-bottom)))
+  }
+  .frame-six #studio .panel-inner{padding-bottom:calc(var(--sheet-bleed) + max(14px,env(safe-area-inset-bottom)))}
+  /* Use the complete installation photo in the single-column sheet. */
+  .frame-six #studio #about img{aspect-ratio:4/5}
+  /* The handle is the close control. Preserve its button semantics and
+     a generous target for both taps and downward drags. */
+  .frame-six .panel .panel-bar{min-height:44px;touch-action:none;pointer-events:auto}
+  .frame-six .detail .panel-bar{margin-inline:calc(-1 * var(--inset))}
+  .frame-six #studio nav a{-webkit-user-drag:none}
+  .frame-six #studio .panel-bar{
+    margin-inline:calc(-1 * var(--gutter));padding:44px var(--gutter) 12px
+  }
+  .frame-six #studio nav{
+    display:flex;flex-wrap:wrap;justify-content:space-between;width:100%;gap:0 8px
+  }
+  .frame-six .panel .panel-bar:before,.frame-six .panel-bar .dismiss .cross-icon{display:none}
+  .frame-six .panel .panel-bar .dismiss{
+    position:absolute;top:0;left:50%;translate:-50% 0;width:88px;height:44px;
+    border-radius:22px;background:none;box-shadow:none;touch-action:none;
+    -webkit-backdrop-filter:none;backdrop-filter:none
+  }
+  .frame-six .panel .panel-bar .dismiss:before{
+    content:"";position:absolute;top:15px;left:50%;translate:-50% 0;
+    width:36px;height:4px;border-radius:4px;pointer-events:none;
+    background:#ffffffbf;box-shadow:0 1px 2px #0005
+  }
+  .frame-six .panel .panel-bar .dismiss:active:before{background:white}
+  @media(hover:hover){
+    .frame-six .panel .panel-bar .dismiss:hover:before{background:white}
+  }
+  @media(prefers-reduced-motion:no-preference){
+    .frame-six .panel .panel-bar .dismiss:before{transition:background-color .2s ease}
+  }
+}
+
+/* End on the lamp. Use the same margins as the opening words, keeping
+   both lines clear of the flower and its pool of light. */
+.frame-tour footer#finale{
+  display:block;padding:0;margin:0;border:0;isolation:isolate
+}
+#finale .sign-off{
+  position:absolute;inset:0;z-index:2;pointer-events:none;
+  padding-inline:var(--pad);overflow:clip;
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:clamp(20px,2.28vw,40px);line-height:1.12
+}
+#finale .sign-off h2,#finale .sign-off p{
+  margin:0;padding:0;font:inherit;letter-spacing:0;max-width:38%;text-wrap:balance
+}
+#finale .sign-off p{text-align:right}
+@media(max-aspect-ratio:6/5),(max-width:820px){
+  #finale .sign-off{
+    top:37%;bottom:auto;translate:0 -50%;flex-direction:column;
+    gap:.25em;font-size:clamp(17px,4.85vw,28px)
+  }
+  #finale .sign-off h2,#finale .sign-off p{max-width:100%;text-align:center}
+}
+@media(prefers-reduced-motion:no-preference){
+  #finale .sign-off{
+    --closing-travel:clamp(64px,11vw,220px);
+    --closing-inset:clamp(12px,2vw,40px);
+    --closing-x:calc(var(--closing-inset) - (var(--closing-inset) + var(--closing-travel)) * (1 - var(--closing-progress,1)));
+    opacity:1;transition:opacity .28s ease-out
+  }
+  #finale .sign-off :is(h2,p){opacity:min(1,calc(var(--closing-progress,1) * 1.65))}
+  #finale .sign-off h2{translate:var(--closing-x) 0}
+  #finale .sign-off p{translate:calc(-1 * var(--closing-x)) 0}
+  #finale.unlit .sign-off{opacity:0;transition:none}
+  @media(max-aspect-ratio:6/5),(max-width:820px){
+    /* When the sign-off stacks, both lines rise inside the film rather
+       than being clipped at the natural height of the text container. */
+    #finale .sign-off{overflow:visible}
+    #finale .sign-off :is(h2,p){
+      translate:0 calc(.8em * (1 - var(--closing-progress,1)))
+    }
+  }
+}
+
+/* VI Film fills the same viewport as the flower. The horizontal edit
+   can crop at the sides on portrait screens, but never shrinks the stage. */
+.frame-tour .cover[data-hero=film] .shot :is(img,video){
+  inset:0;width:100%;height:100%;translate:none;
+  mask-image:none;-webkit-mask-image:none;object-fit:cover;object-position:center
+}
+.frame-ten.frame-tour .cover[data-hero=film] h1{
+  align-self:center;margin-top:0;transform:none;
+  color:#fff;mix-blend-mode:normal
+}
+
+/* The complete VI sheet lines up with the three existing specification tables. */
+#specifications.sheet-complete :is(.sheet-title,.sheet-notes){
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4vw;align-items:start
+}
+#specifications.sheet-complete .sheet-title p{
+  grid-column:span 2;max-width:63ch;font-size:var(--copy);line-height:1.36;text-wrap:pretty
+}
+#specifications.sheet-complete .sheet-notes{
+  margin-block:clamp(40px,5vw,84px) clamp(48px,6vw,100px);
+  font-size:var(--fact-size);line-height:1.42;letter-spacing:.012em
+}
+#specifications.sheet-complete .sheet-notes h3{
+  margin-bottom:1em;font-size:var(--copy);line-height:1.28;letter-spacing:normal
+}
+.sheet-notes :is(p,address){font-style:normal;max-width:48ch;text-wrap:pretty}
+.sheet-notes :is(p+p,.sheet-links){margin-top:.85em}
+.sheet-links{display:flex;flex-wrap:wrap;gap:.4em 1.3em}
+.sheet-links a:hover{opacity:.7}
+@media screen{
+  #specifications.sheet-complete :is(.register dt,.sheet-notes p,.sheet-notes address){color:#fffc}
+  #specifications.sheet-complete .sheet-links{color:#fff}
+}
+@media screen and (max-width:980px){
+  #specifications.sheet-complete :is(.sheet-title,.sheet-notes){
+    grid-template-columns:minmax(0,1fr);gap:32px
+  }
+  #specifications.sheet-complete .sheet-title{gap:20px}
+  #specifications.sheet-complete .sheet-title p{grid-column:auto}
+  #specifications.sheet-complete .sheet-notes h3{margin-bottom:.6em}
+}
+@media print{
+  #specifications.sheet-complete :is(.sheet-title,.register,.sheet-notes){
+    grid-template-columns:repeat(3,minmax(0,1fr));gap:5mm
+  }
+  #specifications.sheet-complete :is(.sheet-title p,.sheet-notes h3,.register h3){font-size:10pt}
+  #specifications.sheet-complete :is(.register,.sheet-notes){font-size:8pt;margin:0 0 6mm}
+}
+
+/* VI reads across the columns and down the rows. On a phone each
+   stacked group starts its own sequence. Keep each rule with its row. */
+@media screen and (prefers-reduced-motion:no-preference){
+  .frame-six #specifications .sheet-row{
+    --lag:calc(var(--column-delay,0ms) + var(--row) * 36ms);
+    transition:opacity .4s ease-out var(--lag),translate .54s var(--rail-ease) var(--lag)
+  }
+  .frame-six #specifications .sheet-row.from-top{
+    --lag:calc(var(--reverse-column-delay,0ms) + var(--reverse-row) * 36ms);
+    --table-edge:-14px
+  }
+  .frame-six #specifications .sheet-row:not(.in-view):not(:focus-within){
+    opacity:0;translate:0 var(--table-edge,14px);
+    transition-duration:.17s,.23s;transition-delay:calc(var(--lag) * .18)
+  }
+  .frame-six #specifications .sheet-row:focus-within{transition:none}
+  @media(min-width:981px){
+    .frame-six #specifications :is(.register,.sheet-notes)>div:first-child{--reverse-column-delay:180ms}
+    .frame-six #specifications :is(.register,.sheet-notes)>div:nth-child(2){
+      --column-delay:90ms;--reverse-column-delay:90ms
+    }
+    .frame-six #specifications :is(.register,.sheet-notes)>div:nth-child(3){--column-delay:180ms}
+  }
+}
+
+/* VI keeps each pill visible until its silhouette meets the outer disc.
+   The dark face fades independently of the white hover reflection. */
+@media(min-height:568px) and (prefers-reduced-motion:no-preference){
+  .frame-six nav.dock.keys-fit>.nav-pair,
+  .frame-six nav.dock.keys-fit>a.reserve{
+    transition:transform .42s var(--rail-ease) .085s,clip-path .38s var(--rail-ease) .085s,
+      opacity .14s .055s,color .17s .23s,box-shadow .32s var(--rail-ease),scale .22s var(--rail-ease)
+  }
+  .frame-six nav.dock.keys-fit>.nav-pair>[data-glass]{
+    transition:clip-path .38s var(--rail-ease) .085s
+  }
+  .frame-six nav.dock.keys-fit>a.reserve:before{
+    content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+    background:#171719;box-shadow:var(--lip);opacity:0;transition:opacity .25s .095s
+  }
+  .frame-six nav.dock.show-parts>a.reserve:before{opacity:1;transition:opacity .24s .055s}
+  .frame-six nav.dock.show-parts>.nav-pair,
+  .frame-six nav.dock.show-parts>a.reserve{
+    transform:translateX(var(--to,0px));
+    transition:transform .38s var(--rail-ease),clip-path .32s var(--rail-ease),
+      opacity .12s .265s,color .09s,box-shadow .18s
+  }
+  .frame-six nav.dock.show-parts>.nav-pair>[data-glass]{transition:clip-path .32s var(--rail-ease)}
+  .frame-six nav.dock.keys-fit .tour-index{
+    transition:opacity .16s .11s,visibility 0s .27s
+  }
+  .frame-six nav.dock.show-parts .tour-index{transition:opacity .16s .175s}
+  .frame-six nav.dock.keys-fit .tour-index button:is(:first-of-type,:last-of-type){transform:none}
+  .frame-six nav.dock.show-parts .tour-index button{
+    --wait:calc(235ms + (2.5 - abs(var(--order) - 2.5))*28ms)
+  }
+}
+
+/* Opt-in studio footer. The final film stays full bleed and the dock
+   occupies the open space between the two groups on wide screens. */
+#finale .studio-footer{
+  position:absolute;z-index:4;inset:auto var(--pad) var(--bottom);
+  display:flex;align-items:center;gap:clamp(22px,2.6vw,54px);
+  font-size:clamp(14px,1.04vw,17px);line-height:1.16;color:white
+}
+#finale .studio-footer a{min-height:26px;white-space:nowrap}
+#finale .studio-footer .studio-home{font-size:clamp(34px,3.1vw,56px);line-height:1;min-height:44px}
+#finale .studio-footer address{font:inherit;line-height:26px;color:#fffb}
+#finale .studio-footer address a{color:white}
+#finale .studio-footer [role=navigation]{
+  display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,1fr);
+  column-gap:clamp(28px,4vw,86px);margin-left:auto;font:inherit
+}
+#finale:not([data-directory]):has(.studio-footer) .sign-off{--closing-inset:0px}
+#finale:not([data-directory]) .studio-footer::before{
+  content:"";position:absolute;inset:-8svh calc(-1 * var(--pad)) calc(-1 * var(--bottom));
+  z-index:-1;background:linear-gradient(transparent,#000a);pointer-events:none
+}
+@media(hover:hover){
+  #finale .studio-footer a:hover{opacity:.62}
+}
+@media(prefers-reduced-motion:no-preference){
+  #finale .studio-footer{transition:opacity .48s ease}
+  #finale .studio-footer:not(.visible,:focus-within){opacity:0;pointer-events:none}
+}
+@media(max-width:960px),(pointer:coarse){
+  #finale .studio-footer{
+    bottom:calc(var(--bottom) + var(--key) + 14px);gap:12px;font-size:clamp(13px,3.65vw,16px)
+  }
+  #finale .studio-footer address{display:none}
+  #finale .studio-footer .studio-home{font-size:clamp(29px,8.4vw,42px)}
+  #finale .studio-footer [role=navigation]{column-gap:clamp(16px,6vw,54px)}
+  #finale .studio-footer a{min-height:42px}
+  #finale:not([data-directory]) .studio-footer::before{
+    bottom:calc(-1 * (var(--bottom) + var(--key) + 14px));
+    background:linear-gradient(transparent,#000b 40%,#000c)
+  }
+  .frame-six footer#finale[data-directory]:has(.studio-footer){
+    padding-bottom:calc(var(--bottom) + var(--key) + 144px)
+  }
+}
+
+@media(min-width:861px){
+  .frame-tour .dock .tour-label,
+  .frame-tour .dock .tour-index button span+span{display:none}
+}

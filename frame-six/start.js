@@ -1,0 +1,21 @@
+// The assembly uses the same rail in both page sequences. Older studies
+// and reduced-motion visitors keep the ordinary document layout.
+(() => {
+  const params=new URLSearchParams(location.search)
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches||navigator.connection?.saveData||
+    !matchMedia('(min-height:568px) and (min-width:320px)').matches||
+    ['classic','open','snap'].includes(params.get('assembly'))||params.get('caption')==='top')return
+  const flower=document.currentScript.dataset.layout==='chapters'
+  const state=window.re27Study={mode:flower?'flower':'wide',scene:true,series:true,locked:true,nativeParts:true,flower}
+  const html=document.documentElement
+  html.classList.add('re27-scene','re27-overview',flower?'re27-flower':'re27-overlay')
+  if(!flower){
+    state.film=!location.hash||location.hash==='#top'||location.hash==='#menu'
+    html.classList.toggle('film-home',state.film)
+  }
+  const link=document.createElement('link')
+  link.rel='preload'
+  link.as='image'
+  link.href='../assembly/detail-4096.webp?v=15hwgey'
+  document.head.append(link)
+})()

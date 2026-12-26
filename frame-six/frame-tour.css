@@ -1,0 +1,1070 @@
+/* Full Frame III and IV. Keep the page black. Give only the things you can touch a rim. */
+.frame-tour{
+  --edge-light:inset 0 0 0 1px #ffffff24,inset 0 1px 0 #ffffff30,inset 0 -1px 0 #ffffff0d;
+  --lens:linear-gradient(154deg,#ffffff17,transparent 35% 66%,#ffffff0a),rgb(0 0 0 / .22);
+  --polish:blur(12px) saturate(1.08) brightness(.74)
+}
+.frame-tour .chapter+.chapter .chapter-lead,.frame-tour footer{border:0}
+/* In IV only the dock itself darkens the content under it. */
+body.frame-tour:has(.coda)::after{content:none}
+.frame-tour .chapter-lead{grid-template-columns:26% 1fr}
+.frame-tour .caption{align-items:center}
+.frame-tour .chapter .caption-copy .reel{
+  height:auto;min-height:0;aspect-ratio:16/9;margin-top:clamp(28px,3.2vw,64px)
+}
+.frame-tour .chapter .caption-copy .reel .shot{cursor:default}
+.frame-tour #specifications{border-bottom:0}
+.frame-tour #specifications .register dl div{border-color:#ffffff40}
+/* Use the glass reflection for touch feedback. Keyboard users keep the
+   focus-visible outlines, including the shared outline on Solid / Outline. */
+.frame-tour :is(a,button,summary,[role=button]){
+  -webkit-tap-highlight-color:transparent;-webkit-text-fill-color:currentColor
+}
+.frame-tour button{-webkit-appearance:none;appearance:none}
+.frame-tour :is(a,button,summary):focus:not(:focus-visible){outline:none}
+.frame-tour a[x-apple-data-detectors]{
+  color:inherit!important;text-decoration:none!important;font:inherit!important
+}
+.frame-tour .dock{
+  width:max-content;max-width:calc(100% - 20px);
+  --dock-pad:clamp(12px,5vw,19px);
+  transition:left .7s var(--ease),translate .7s var(--ease),opacity .2s,scale .4s var(--ease)
+}
+.frame-tour .dock:not(.tabbed) :is(button,a):focus-visible{outline:none}
+.frame-tour .dock .menu-key{min-width:0;padding-inline:var(--dock-pad)}
+.frame-tour .dock .menu-key i{flex:none}
+.frame-tour .dock .menu-key:has(.section-name span:first-child.current){gap:0}
+@media(prefers-reduced-motion:no-preference){
+  .frame-tour .dock .menu-key{transition:gap .46s var(--ease)}
+}
+.frame-tour .dock .reserve{flex:none;padding-inline:calc(var(--dock-pad) + 3px)}
+.frame-tour .section-name{
+  display:block;position:relative;height:1.36em;line-height:1.36;
+  width:var(--name-width,0px);min-width:0;overflow:hidden;overflow:clip;text-align:left
+}
+.frame-tour .section-name span{
+  position:absolute;left:0;top:0;white-space:nowrap;width:max-content;opacity:0
+}
+.frame-tour .section-name span.current{opacity:1}
+/* Reserve the first label's real width before the chapter script measures
+   it. Subsequent changes still interpolate between measured widths. */
+.frame-six .section-name{width:var(--name-width,max-content)}
+.frame-six .section-name span:first-child{position:relative;display:block}
+@media(prefers-reduced-motion:no-preference){
+  .frame-tour .section-name{transition:width .46s var(--ease)}
+}
+.frame-tour :is(.dock,.splice,.menu-inner,.learn,.choice,.figure-switch,.panel-bar button,.more-info),
+.frame-tour #exploded.assembly .bench .wire-view,.frame-tour #preorder .reserve{
+  background:var(--lens);box-shadow:var(--edge-light),0 6px 22px #0002;
+  backdrop-filter:var(--polish);-webkit-backdrop-filter:var(--polish)
+}
+.frame-tour :is(.learn,.choice,.figure-switch,.more-info,.panel-bar button),
+.frame-tour #exploded.assembly .bench .wire-view,.frame-tour #preorder .reserve{
+  background-color:#ffffff12
+}
+.frame-tour #menu{
+  background:linear-gradient(142deg,#ffffff10,transparent 48%,#ffffff08),#0008;
+  backdrop-filter:blur(26px);-webkit-backdrop-filter:blur(26px);
+  box-shadow:var(--edge-light),0 18px 78px #0006
+}
+.frame-tour #menu .menu-inner{position:relative;isolation:isolate;background:none;backdrop-filter:none;box-shadow:none}
+.frame-tour #menu nav{align-items:stretch}
+.frame-tour #menu nav a{transition:color .26s;translate:none;justify-content:flex-start}
+.frame-tour #menu nav a:hover:before{scale:0}
+.frame-tour #menu nav a[aria-current]:before{scale:1;box-shadow:0 0 9px #fff7}
+.frame-tour #menu .menu-inner:before{
+  content:"";pointer-events:none;position:absolute;z-index:-1;
+  inset:0;opacity:var(--lit,0);border-radius:30px;
+  background:
+    radial-gradient(ellipse 20% 1.4px at clamp(9%,var(--x,50%),91%) 0,#ffffff5e,transparent),
+    radial-gradient(ellipse 54px 25px at var(--x,50%) var(--y,50%),#ffffff19,transparent),
+    radial-gradient(ellipse 31% 47px at var(--glint-x,50%) var(--glint-y,50%),#ffffff20,#ffffff0d 48%,transparent);
+  transition:opacity .3s var(--ease)
+}
+@media(prefers-reduced-motion:reduce),(prefers-reduced-transparency:reduce){
+  .frame-tour #menu .menu-inner:before{display:none}
+}
+.frame-tour .panel{box-shadow:var(--edge-light),0 24px 100px #0009}
+.frame-tour :is(.learn,.more-info,.reserve,.choice){position:relative}
+.frame-tour :is(.dock,.learn,.more-info,.splice,.reserve,.choice,.figure-switch,.wire-view,.menu-inner,.tour-index button,.panel-bar button):after{
+  content:"";pointer-events:none;position:absolute;inset:0;z-index:4;
+  opacity:0;border-radius:inherit;
+  background:radial-gradient(ellipse 95px 60px at var(--x,50%) var(--y,50%),#ffffff47,transparent);
+  box-shadow:inset 0 1px 0 #ffffff36
+}
+.frame-tour .menu-inner:after{border-radius:30px}
+.frame-tour .reserve:after{background:radial-gradient(ellipse 78px 42px at var(--x,50%) var(--y,50%),#0002,transparent)}
+.frame-tour .lit:after{animation:illuminate .74s var(--ease)}
+@keyframes illuminate{0%{opacity:0}12%{opacity:1}100%{opacity:0}}
+.frame-tour #menu[open] .menu-inner{animation:none}
+.frame-tour #menu[open] .menu-inner:after{
+  animation:refraction .89s var(--ease) both;
+  background:
+    linear-gradient(116deg,transparent 42%,#edf5ff0b 48%,#ffffff1c 50%,#ffe1b806 54%,transparent 58%) 100% 50% / 265% 100% no-repeat,
+    radial-gradient(ellipse 67% 62% at 25% 104%,#fff1,transparent);
+  box-shadow:none
+}
+@keyframes refraction{
+  from{background-position:100% 50%,center;opacity:0}
+  24%{opacity:.92}
+  to{background-position:0 50%,center;opacity:0}
+}
+.frame-tour #menu .dismiss,.frame-tour .panel-bar .dismiss,.frame-tour #inspection .dismiss{
+  position:relative;border-radius:50%;width:44px;height:44px;margin:0;
+  background:var(--lens);background-color:#ffffff16;box-shadow:var(--edge-light);
+  backdrop-filter:var(--polish);-webkit-backdrop-filter:var(--polish)
+}
+.frame-tour .panel-bar .dismiss:only-child{margin-left:auto}
+.frame-tour #menu .menu-foot{
+  position:absolute;top:12px;right:12px;z-index:2
+}
+.frame-tour #menu .menu-inner{padding:12px clamp(21px,5vw,26px) 18px}
+.frame-tour #menu nav :is(a,span){
+  height:44px;margin:0;padding:0;line-height:1.15;text-align:left;justify-content:flex-start
+}
+.frame-tour #menu nav :first-child{min-height:44px;margin:0 0 2px}
+.frame-tour #menu nav+nav :first-child{margin-right:34px}
+.frame-tour #menu nav a.reserve{display:flex;width:100%;box-shadow:none}
+.frame-tour #menu nav a.reserve:after{content:none}
+.frame-tour #menu .dismiss:hover,.frame-tour .panel-bar .dismiss:hover,.frame-tour #inspection .dismiss:hover{background-color:#ffffff26}
+@media(max-width:360px){
+  .frame-tour #menu .menu-inner{column-gap:12px}
+  .frame-tour #menu nav :is(a,span){font-size:14px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .frame-tour .panel[open]{animation:sheet-in .48s var(--ease) backwards}
+  .frame-tour #menu[open]{
+    animation:menu-rise .53s cubic-bezier(.19,.78,.16,1) backwards;
+    clip-path:inset(0 0 0 round 32px);transform-origin:50% bottom
+  }
+  .frame-tour #menu[open] nav{animation:none}
+  .frame-tour #menu[open] nav>*{animation:menu-label .39s .145s var(--ease) backwards}
+  .frame-tour #menu[open] nav>:nth-child(2){animation-delay:.125s}
+  .frame-tour #menu[open] nav>:nth-child(3){animation-delay:.105s}
+  .frame-tour #menu[open] nav>:nth-child(4){animation-delay:.085s}
+  .frame-tour #menu[open] nav>:nth-child(5){animation-delay:.065s}
+  .frame-tour #menu[open] nav>:nth-child(6){animation-delay:.045s}
+  .frame-tour #menu[open] .menu-foot{animation:menu-label .36s .17s var(--ease) backwards}
+  .frame-tour #menu[open].leaving :is(nav,.menu-foot){opacity:0;transition:opacity .145s}
+  .frame-tour :is(#menu,.panel)[open]::backdrop{animation:veil .36s ease-out both}
+  .frame-tour :is(#menu,.panel)[open].leaving::backdrop{animation:unveil var(--exit) ease both}
+  @keyframes sheet-in{from{opacity:0;transform:translateY(26px) scale(.962)}}
+  @keyframes menu-label{from{opacity:0;transform:translateY(8px)}}
+  @keyframes menu-rise{
+    from{opacity:.3;clip-path:inset(calc(100% - 52px) max(0px,50% - var(--mouth,100px)) 0 round 27px)}
+    58%{opacity:1;clip-path:inset(2% .4% 0 round 33px)}
+    to{clip-path:inset(0 0 0 round 32px)}
+  }
+  @keyframes veil{from{opacity:0}to{opacity:1}}
+  @keyframes unveil{from{opacity:1}to{opacity:0}}
+  @keyframes sheet-lift{from{transform:translateY(100%)}}
+  @media(max-width:680px){
+    .frame-tour .panel[open]{animation:sheet-lift .55s cubic-bezier(.19,.84,.16,1) backwards}
+  }
+}
+.frame-tour .panel-bar .dismiss:after{display:none}
+.frame-tour .panel-bar .dismiss i{filter:drop-shadow(0 1px 2px #000a)}
+.frame-tour .dismiss:hover i{rotate:none}
+@media(prefers-reduced-motion:reduce),(prefers-reduced-transparency:reduce){
+  .frame-tour #menu[open] .menu-inner:after{animation:none;opacity:0}
+}
+/* This button is always on black. Paint the rim and the circular end
+   on one surface so a blur tile cannot cut through the plus. */
+.frame-tour .learn{
+  -webkit-backdrop-filter:none;backdrop-filter:none;isolation:isolate;
+  background:linear-gradient(140deg,#ffffff21,transparent 32% 66%,#ffffff0a),#ffffff12
+}
+.frame-tour .learn i{box-shadow:none;position:relative;z-index:1}
+.frame-tour .learn:after{z-index:0}
+@media(prefers-reduced-motion:no-preference){
+  .frame-tour .learn[data-grow].entered{animation:surface .58s var(--ease) backwards}
+}
+.frame-tour .dock{color:white;text-shadow:0 1px 4px #0008}
+.frame-tour .dock,.frame-tour .splice{
+  --polish:blur(12px) saturate(1.12) brightness(.7)
+}
+.frame-tour .dock .menu-key{text-shadow:inherit}
+.frame-tour .dock .reserve{
+  color:inherit;background:linear-gradient(155deg,#ffffff24,transparent 60%),#ffffff1f;
+  border:0;box-shadow:none
+}
+.frame-tour .dock .reserve:after{
+  box-shadow:none;
+  background:radial-gradient(ellipse 78px 42px at var(--x,50%) var(--y,50%),#fff4,transparent)
+}
+@media(hover:hover){
+  .frame-tour .dock .reserve:hover{background-color:#ffffff32}
+}
+.frame-tour #menu .menu-foot{border:0;justify-content:flex-end;padding:0}
+.frame-tour #menu .menu-inner{gap:0 20px}
+.frame-tour .dock :is(.menu-key,.reserve):active,.frame-tour .learn:active{scale:1}
+.frame-tour .learn:hover i{rotate:none}
+.frame-tour :is(.dock,.figure-switch,.wire-view,.learn,.splice,.tour-index) button{touch-action:manipulation}
+
+/* One uninterrupted stage, with the captions in the margins. */
+html .frame-ten.frame-tour #exploded.assembly{height:auto;position:relative;overflow-anchor:none}
+html .frame-ten.frame-tour #exploded.assembly.guided{height:560svh}
+/* Keep the opening and closing runs at their original speed. Give each
+   letter a full step, including the lens and the base at either end. */
+html .frame-ten.frame-tour #exploded.assembly.guided[data-return]{
+  --part-step:max(100svh,600px);
+  --rejoin:calc(460svh * .325 + 6 * var(--part-step));
+  height:calc(100svh + var(--rejoin) + 460svh * .48)
+}
+.frame-tour #exploded :is(#reassemble,#light-on){position:absolute;top:0;pointer-events:none}
+.frame-tour #exploded.guided #reassemble{top:var(--rejoin)}
+.frame-tour #exploded.guided #light-on{top:calc(100% - 100svh)}
+/* The light is a second Cycles exposure in the same camera. Its soft
+   spill sits behind the lens and recedes with the light on reverse scroll. */
+/* The light can load before or after the motion canvas. */
+.frame-tour #exploded .render .illuminated{z-index:1;opacity:var(--power,0)}
+.frame-tour .assembly-motion{
+  position:absolute;inset:0 25%;width:50%;height:100%;pointer-events:none
+}
+.frame-tour .assembly-light{
+  position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
+  background-repeat:no-repeat;filter:brightness(1.32);opacity:0
+}
+.frame-tour .assembly-light.relit{filter:none}
+.frame-tour .assembly-light.optic{--highlight:.73}
+.frame-tour .assembly-light.on{opacity:var(--highlight,1)}
+@media(prefers-reduced-motion:no-preference){
+  .frame-tour .assembly-light{transition:opacity .28s ease-in-out .065s}
+  .frame-tour .assembly-light.on{transition:opacity .32s cubic-bezier(.33,0,.2,1) .035s}
+  @starting-style{.frame-tour .assembly-light.on{opacity:0}}
+}
+.frame-tour .render.depth .object{opacity:0}
+.frame-tour .depth-band{display:none;position:absolute;left:37.5%;width:25%;background-repeat:no-repeat;pointer-events:none}
+.frame-tour .render.depth .depth-band{display:block}
+.frame-tour .render.depth>.assembly-light{display:none}
+/* Keep the zoomed texture on the same layer on both sides of hover. */
+.frame-six .render.depth .depth-band{filter:brightness(1)}
+.frame-six .render.depth .depth-band.lit{filter:brightness(var(--hover-gain,1))}
+@media(any-hover:hover) and (any-pointer:fine){
+  .frame-six .render.depth .depth-band{will-change:filter}
+}
+@media(prefers-reduced-motion:no-preference){
+  .frame-six .render.depth .depth-band{transition:filter .28s ease-in-out .045s}
+  .frame-six .render.depth .depth-band.lit{transition:filter .32s cubic-bezier(.33,0,.2,1)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .frame-tour #exploded .render.seated .illuminated,
+  .frame-tour #exploded .render.seated.wired:before{transition:opacity .34s var(--ease),scale .45s var(--ease)}
+}
+/* Keep the lit exposure on its own layer when the opacity transition ends.
+   Once the closing copy appears at full power, retire the dark frame.
+   Reverse scrolling restores it immediately underneath the fading light. */
+.frame-six #exploded .render.wired.seated .illuminated{will-change:opacity}
+.frame-six #exploded.show-message .render.wired.seated .assembly-motion{
+  visibility:hidden;transition:visibility 0s .34s
+}
+.frame-tour #exploded .render.wired:before{
+  /* Offset the paint box without moving the emitter. The entire halo must
+     reach transparency inside the box, including above the lens. */
+  content:"";position:absolute;inset:-15% 0 15%;pointer-events:none;opacity:var(--power,0);
+  background:
+    radial-gradient(ellipse 34% 13% at 50% 29%,#fff5df57 35%,#ffe9c51a 74%,transparent),
+    radial-gradient(ellipse 46% 29% at 50% 32%,#ffe9c53b 22%,#ffdda818 52%,transparent 98%);
+  transform-origin:50% 32%;scale:calc(.82 + var(--power,0)*.18)
+}
+.frame-tour #exploded .render:has(.wire-art):before{
+  background:radial-gradient(ellipse 42% 29% at 50% 34%,#ffffff40 18%,#ffffff10 60%,transparent 94%)
+}
+.frame-tour #exploded .render:has(.wire-art) .illuminated,
+.frame-tour #exploded .render:has(.object[hidden]) .illuminated,
+.frame-tour #exploded .render:has(.object[hidden]):before{display:none}
+html .frame-ten.frame-tour #exploded.assembly .bench{
+  display:block;isolation:isolate;position:relative;overflow:clip;z-index:2;
+  padding:0;min-height:568px;height:100svh;top:0;
+  --clear:calc(var(--bottom) + 50px)
+}
+html .frame-ten.frame-tour #exploded.assembly.guided .bench{position:sticky}
+#exploded .assembly-pin{display:contents}
+@media(max-width:860px),(pointer:coarse){
+  /* Pin a small transparent box in the middle of the screen. The stage
+     stays full size without making its top edge a sticky Safari header.
+     The two insets and the pin together occupy exactly one stage. */
+  html .frame-ten.frame-tour #exploded.assembly.guided[data-overview]{
+    padding-block:40svh
+  }
+  #exploded.guided .assembly-pin{
+    display:block;position:sticky;top:40svh;width:50%;height:20svh;z-index:2
+  }
+  html .frame-ten.frame-tour #exploded.assembly.guided .assembly-pin .bench{
+    position:relative;top:-40svh;width:200%
+  }
+  #exploded.guided.before-assembly .assembly-pin{position:relative;top:0}
+  #exploded.guided.past-assembly .assembly-pin{position:absolute;top:auto;bottom:40svh}
+}
+.frame-tour #exploded .model-head{
+  position:absolute;top:5.6%;left:var(--pad);z-index:1;display:flex;align-items:center
+}
+.frame-tour #exploded .model-head h3{font-size:clamp(26px,2.7vw,50px)}
+.frame-tour #exploded .model{
+  position:absolute;inset:0 25% var(--bottom);
+  display:flex;flex-direction:column;align-items:center
+}
+.frame-tour #exploded .viewport{
+  position:relative;isolation:isolate;min-height:0;flex:auto;
+  width:100%;overflow:clip;touch-action:pan-y pinch-zoom
+}
+.frame-tour #exploded[data-return] .viewport:has(.render.wired.seated){overflow:visible}
+.frame-six #exploded[data-overview] .render{cursor:default}
+/* The final lit pose belongs to page scrolling. Restore dragging on reversal. */
+.frame-six #exploded[data-overview] .render.seated{pointer-events:none}
+/* Keep the original vignette in Full Frame III only. */
+.frame-tour #exploded:not([data-return]) .viewport{
+  --veil:linear-gradient(transparent var(--margin,0%),#000 var(--fade,1%) calc(100% - var(--fade,1%)),transparent calc(100% - var(--margin,0%)));
+  -webkit-mask-image:var(--veil);mask-image:var(--veil)
+}
+.frame-tour #exploded .bench .viewport .render{
+  position:absolute;left:50%;top:50%;translate:-50% -50%;
+  width:auto;height:100%;margin:0;max-width:none;touch-action:pan-y pinch-zoom
+}
+.frame-tour #exploded .bench .wire-view{margin:4px 0 0;max-width:100%;--cell:calc((100% - 8px)/2)}
+.frame-tour #exploded .bench .wire-view:before{inset:4px auto 4px 4px;width:var(--cell);box-shadow:0 0 16px #fff2}
+.frame-tour #exploded .bench .wire-view.lines:before{transform:translateX(100%)}
+.frame-tour #exploded .bench .wire-view button{
+  min-width:0;width:6.25em;height:38px;min-height:38px;transition:color .28s
+}
+.frame-tour .tour-copy,.frame-tour .tour-index{
+  position:absolute;top:calc((100% - var(--clear)) / 2);translate:0 -50%
+}
+.frame-tour .tour-copy{left:var(--pad);width:21%;display:grid;pointer-events:none}
+.frame-tour .tour-card{grid-area:1/1;align-self:center}
+.frame-tour .tour-card[aria-hidden=true]{opacity:0;pointer-events:none}
+.frame-tour .tour-card small{
+  display:block;font-size:var(--fact-size);font-variant-numeric:tabular-nums;opacity:.75;
+  letter-spacing:.015em;margin-bottom:18px
+}
+.frame-tour .tour-card h4{
+  margin:0 0 14px;font:inherit;font-size:clamp(24px,2.5vw,46px);line-height:1.08;
+  text-wrap:balance
+}
+.frame-tour .tour-card p{font-size:clamp(16px,1.31vw,22px);line-height:1.32;max-width:28ch;text-wrap:pretty}
+.frame-tour .tour-index{
+  right:var(--pad);width:clamp(165px,14vw,232px);display:grid;isolation:isolate
+}
+.frame-tour .tour-index button{
+  position:relative;border-radius:40px;height:clamp(46px,5.6svh,66px);
+  display:flex;align-items:center;text-align:left;opacity:.66;
+  padding-left:1.3em;font-size:var(--controls)
+}
+.frame-tour .tour-index button span:first-child{width:2.2em;font-size:var(--fact-size);letter-spacing:.025em}
+.frame-tour .tour-index button:is(:hover,:focus-visible,[aria-pressed=true]){opacity:1}
+.frame-tour .tour-index i{
+  position:absolute;inset:2px 0 auto;height:calc(100%/6 - 4px);border-radius:50px;
+  background:linear-gradient(153deg,#fff3,#ffffff12 55%,#ffffff1a);box-shadow:var(--edge-light);
+  pointer-events:none;opacity:0;translate:0 calc(var(--stop,0) * (100% + 4px));
+  transition:translate .46s var(--ease),opacity .28s
+}
+.frame-tour .tour-index.selected i{opacity:1}
+.frame-tour .tour-skip{
+  position:absolute;right:var(--pad);bottom:var(--bottom);height:52px;
+  display:flex;align-items:center;font-size:var(--controls);opacity:.77
+}
+.frame-tour .tour-skip:hover{opacity:1}
+@media(min-width:861px){
+  .frame-tour.in-tour:not(:has(.coda)) .dock{left:var(--pad);translate:0 0}
+  .frame-tour #exploded[data-return] .model{bottom:calc(var(--bottom) + 58px)}
+  /* Crop at the stage edge. On phones the caption needs its own space. */
+  .frame-tour #exploded[data-return] .viewport{overflow-y:visible}
+  .frame-tour.in-tour:not(:has(.coda)) #menu{margin-left:var(--pad);transform-origin:20% bottom}
+}
+@media(max-width:860px){
+  .frame-tour .chapter-lead{grid-template-columns:1fr}
+  html .frame-ten.frame-tour #exploded.assembly .bench{--clear:calc(254px + var(--bottom))}
+  .frame-tour #exploded .model-head{top:0;left:var(--pad);height:52px}
+  .frame-tour #exploded .model-head h3{font-size:clamp(21px,5.5vw,28px)}
+  .frame-tour .tour-skip{top:0;bottom:auto;font-size:var(--fact-size)}
+  .frame-tour #exploded .model{inset:48px 0 calc(var(--clear) - 16px)}
+  .frame-tour #exploded:not(.inspecting) .model{bottom:calc(var(--bottom) + 112px)}
+  @media(prefers-reduced-motion:no-preference){
+    .frame-tour #exploded .model{transition:bottom .47s var(--ease)}
+  }
+  .frame-tour .tour-copy{width:calc(100% - 2*var(--pad));top:auto;bottom:calc(111px + var(--bottom));translate:none;height:110px}
+  .frame-tour .tour-card{align-self:center;position:relative}
+  .frame-tour .tour-card h4{margin-bottom:7px;font-size:clamp(22px,5.8vw,30px)}
+  .frame-tour .tour-card small{position:absolute;left:60%;top:5px;font-size:12px}
+  .frame-tour .tour-card p{font-size:16px;max-width:40ch}
+  .frame-tour .tour-index{
+    width:min(88%,390px);top:auto;right:50%;bottom:calc(61px + var(--bottom));translate:50% 0;
+    grid-template-columns:repeat(6,1fr)
+  }
+  .frame-tour .tour-index button{justify-content:center;height:44px;padding:0}
+  .frame-tour .tour-index button span:first-child{width:auto;font-size:14px}
+  .frame-tour .tour-index button span+span{display:none}
+  .frame-tour .tour-index i{inset:2px auto auto 0;width:calc(100% / 6);height:40px;translate:calc(var(--stop,0) * 100%) 0}
+}
+@media(max-height:700px) and (max-width:860px){
+  html .frame-ten.frame-tour #exploded.assembly .bench{--clear:calc(232px + var(--bottom))}
+  .frame-tour .tour-copy{height:94px;bottom:calc(109px + var(--bottom))}
+  .frame-tour .tour-card p{font-size:15px}
+  .frame-tour .tour-card h4{font-size:21px;margin-bottom:4px}
+}
+@media(max-width:365px){
+  .frame-tour .tour-card p{font-size:14px}
+  .frame-tour .tour-card h4{font-size:21px}
+  .frame-tour #exploded .bench .wire-view button{width:6em}
+}
+/* Trace the inside rim of the lit key, leaving the letter at full size. */
+.frame-six .tour-index .part-progress{
+  position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
+  opacity:0;stroke-dashoffset:0
+}
+.frame-six .tour-index [aria-current=step] .part-progress{opacity:1}
+@media(prefers-reduced-motion:no-preference){
+  /* An inactive ring rests fully retracted. Manual selection draws from
+     the current arc, while scrolling follows the fractional pose directly. */
+  .frame-six .tour-index .part-progress{
+    stroke-dashoffset:100;
+    transition:stroke-dashoffset .32s cubic-bezier(.45,0,.35,1),opacity .14s .18s
+  }
+  /* A forward exit leaves a complete arc. Start a fresh trace even
+     when the next gesture immediately selects that same key again. */
+  .frame-six .tour-index.snap-keys [aria-current=step] .part-progress{
+    stroke-dashoffset:0;transition:opacity .14s;
+    animation:trace-part .46s cubic-bezier(.25,.65,.24,1) backwards
+  }
+  @keyframes trace-part{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+  .frame-six .tour-index.zoomed [aria-pressed=true] .part-progress{
+    stroke-dashoffset:0;
+    transition:stroke-dashoffset .46s cubic-bezier(.25,.65,.24,1),opacity .14s
+  }
+  .frame-six .tour-index:not(.zoomed,.snap-keys) [aria-current=step] .part-progress{
+    stroke-dashoffset:calc(93 - .93 * var(--part-fill,0));
+    transition:opacity .16s ease-out
+  }
+  .frame-six .tour-index:not(.zoomed) .departing .part-progress{
+    transition:opacity .16s,stroke-dashoffset .22s ease-out
+  }
+  .frame-six .tour-index.advancing .departing .part-progress{
+    stroke-dashoffset:0;transform:scale(1.09);transform-origin:center;
+    transition:stroke-dashoffset .1s ease-out,transform .26s var(--ease),opacity .18s ease-out .04s
+  }
+}
+/* IV moves the index to the fixed navigation on desktop. */
+.frame-tour #exploded[data-return] .tour-index,
+.frame-tour .dock .tour-index{display:none}
+@media(prefers-reduced-motion:no-preference){
+  /* Finish the shared unfold immediately if someone reaches the keys
+     or focuses the menu before its mask has opened. */
+  .frame-six .dock:is(.show-parts,:focus-within){animation-delay:0s;animation-duration:0s}
+}
+/* Only intermediate stops own both vertical directions. Keep the document
+   scrollable at all times, including on the first and final gestures. */
+.frame-six #exploded.inner-step,
+.frame-six:has(#exploded.inner-step) .dock .tour-index{touch-action:none}
+html:has(#exploded.part-steps){scrollbar-color:transparent transparent}
+@media(max-width:860px),(pointer:coarse){
+  html:has(#exploded.part-steps.overlay-scrollbar){scrollbar-width:none}
+  html:has(#exploded.part-steps.overlay-scrollbar)::-webkit-scrollbar{display:none}
+}
+.frame-six #exploded .skip-parts{display:none}
+.frame-six #exploded.guided .skip-parts{
+  display:grid;place-items:center;position:relative;
+  width:44px;height:44px;padding:0;border:0;border-radius:50%;touch-action:none;
+  color:white;background:var(--smoke);box-shadow:var(--lip);
+  -webkit-backdrop-filter:var(--diffusion);backdrop-filter:var(--diffusion);
+  transition:background-color .26s,opacity .24s ease,visibility 0s
+}
+.frame-six #exploded.guided .skip-parts:before{
+  content:"";position:absolute;inset:-6px
+}
+.frame-six #exploded.guided .skip-parts:disabled{
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .15s ease,visibility 0s .15s
+}
+.frame-six #exploded.guided .skip-parts:enabled{pointer-events:auto}
+@media(min-width:861px) and (hover:hover){
+  .frame-six #exploded.guided .skip-parts:enabled:hover{opacity:1;background-color:#ffffff26}
+}
+.frame-tour #exploded[data-return] .tour-skip:not(:focus-visible){
+  clip-path:inset(50%);pointer-events:none
+}
+@media(max-width:860px){
+  .frame-tour #exploded[data-return]{
+    --tour-top:max(12px,env(safe-area-inset-top));--tour-head:32px;--tour-gap:14px
+  }
+  html .frame-ten.frame-tour #exploded.assembly[data-return] .bench{
+    display:grid;grid-template:"head" minmax(var(--tour-head),auto) "copy" auto "model" minmax(0,1fr) / minmax(0,1fr);
+    align-items:stretch;gap:var(--tour-gap) 0;
+    --model-reserve:calc(var(--bottom) + var(--key,46px) + 12px);
+    padding:var(--tour-top) 0 var(--model-reserve)
+  }
+  .frame-tour #exploded[data-return] .model-head{
+    position:relative;inset:auto;height:auto;min-height:var(--tour-head);grid-area:head;
+    margin-inline:var(--pad)
+  }
+  /* Centre the exit on Inside without changing the header or camera height. */
+  .frame-six #exploded.guided .skip-parts{position:absolute;right:0;top:50%;translate:0 -50%}
+  .frame-six #exploded.guided .model-head h3{opacity:0;transition:opacity .26s ease}
+  .frame-six #exploded.guided.assembly-pinned .model-head h3{opacity:1}
+  .frame-tour #exploded[data-return] .tour-copy{
+    position:relative;inset:auto;translate:none;grid-area:copy;
+    height:auto;width:auto;margin-inline:var(--pad);z-index:1
+  }
+  .frame-tour #exploded[data-return] .tour-card{align-self:start}
+  .frame-tour #exploded[data-return] .tour-card p{max-width:100%;text-wrap:pretty}
+  .frame-tour #exploded[data-return] .model,
+  .frame-tour #exploded[data-return]:not(.inspecting) .model{
+    grid-area:model;position:relative;inset:auto;min-height:0;transition:none
+  }
+  /* Keep the stable stage height for the scroll math, but paint the
+     neighbouring part all the way down when Safari collapses its bars. */
+  html .frame-ten.frame-tour #exploded.assembly[data-return].guided.inspecting .bench{
+    /* Safari's floating toolbar can cover more than the viewport delta,
+       even when both viewport units agree. Extend both clips together. */
+    --bleed:calc(100lvh - 100svh + max(96px,env(safe-area-inset-bottom)));
+    overflow:visible;clip-path:inset(0 0 calc(-1 * var(--bleed)) 0)
+  }
+  .frame-tour #exploded[data-return].inspecting .viewport{
+    overflow:visible;clip-path:inset(0 0 calc(-1 * var(--model-reserve) - var(--bleed,0px)) 0)
+  }
+  .frame-tour #exploded[data-return].inspecting .model:before,
+  .frame-tour #exploded[data-overview].magnified .model:before{
+    /* Cover the clip boundary even when it falls between physical pixels. */
+    content:"";position:absolute;inset:-2px 0 auto;height:22px;z-index:1;
+    pointer-events:none;background:linear-gradient(#000 4px,transparent)
+  }
+}
+@media(max-height:567px){
+  .frame-tour.in-tour .dock{opacity:0;pointer-events:none}
+  .frame-tour.in-tour .dock:focus-within{opacity:1;pointer-events:auto}
+}
+@media(prefers-reduced-motion:reduce){
+  .frame-tour #exploded .tour-index i,.frame-tour .dock{transition:none}
+}
+/* Keep section anchors aligned while the lit bulb gives way to the
+   drawings, product photographs and footer. */
+@media screen and (prefers-reduced-motion:no-preference){
+  /* Only the earlier, paced tours move the following sections. The VI
+     content stays on the document surface under Safari's toolbars. */
+  .frame-tour #exploded[data-return]:not([data-overview]).guided .bench,
+  .frame-tour #exploded[data-return]:not([data-overview]).guided ~ :is(#specifications,#preorder,footer,#finale){
+    translate:0 var(--travel-y,0px)
+  }
+  .frame-tour #exploded[data-return].guided ~ :is(#specifications,#preorder){
+    display:flow-root;margin-top:var(--approach,0px)
+  }
+  .frame-tour #exploded[data-return].guided ~ #preorder{margin-bottom:var(--depart,0px)}
+  .frame-tour:has(.coda) :is(#specifications,#preorder,#versions,#finale){
+    scroll-margin-top:var(--travel-y,0px)
+  }
+}
+/* A standalone product row leads to the footer. The flower is the last frame. */
+.frame-tour #preorder.coda{display:block;padding:0;background:#000}
+.frame-six #specifications .register:last-child{padding-bottom:clamp(42px,6vw,84px)}
+.frame-tour #versions{
+  --gutter:clamp(12px,1.4vw,36px);display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,.8vw,18px);
+  padding:clamp(32px,4vw,84px) var(--gutter) clamp(88px,16svh,228px);
+  text-align:left;background:#000
+}
+.frame-tour #versions a{display:block;min-width:0}
+.frame-tour #versions img{display:block;width:100%;height:auto;aspect-ratio:3/4;object-fit:cover}
+.frame-tour #versions span{display:block;margin-top:16px;font-size:var(--copy)}
+.frame-tour #versions a:focus-visible{outline-offset:3px}
+.frame-tour #finale .reel{width:100%;height:max(100svh,56.25vw);margin:0}
+.frame-tour.last-shot .dock:not(.tabbed:focus-within){opacity:0;pointer-events:none}
+/* Keep the three photographs on one rail. The existing dock and
+   each edition link open the same order sheet. */
+.frame-tour.frame-six #versions{
+  --gutter:0px;
+  width:clamp(min(90%,780px),80vw,1200px);margin-inline:auto;gap:16px;
+  padding-block:clamp(32px,4vw,76px) clamp(28px,4vw,72px)
+}
+.frame-tour.frame-six #versions picture{display:block;overflow:hidden;border-radius:clamp(15px,1.25vw,26px)}
+.frame-tour.frame-six #versions img{aspect-ratio:4/5}
+.frame-tour.frame-six #versions span{
+  display:flex;align-items:center;justify-content:flex-start;
+  margin-top:10px;gap:8px;line-height:1.15
+}
+/* A visual cue on the link, keeping a single hit area and accessible name. */
+.frame-compact-campaign .chapter-card h3::after,
+.frame-tour.frame-six #versions span::after{
+  content:"";flex:none;width:36px;height:36px;border-radius:50%;
+  background:var(--plus),var(--smoke);box-shadow:var(--lip)
+}
+@media(max-width:700px){
+  .frame-tour.frame-six #versions{--gutter:var(--pad);width:auto;gap:12px}
+  .frame-tour.frame-six #versions a{flex-basis:clamp(212px,66.667vw,328px)}
+}
+@media(hover:hover){
+  .frame-tour.frame-six #versions a:hover{opacity:1}
+  .frame-tour.frame-six #versions a:hover img{filter:brightness(1.05)}
+  .frame-compact-campaign .chapter-card:hover h3::after,
+  .frame-tour.frame-six #versions a:hover span::after{background-color:#fff2;box-shadow:var(--lip),0 0 14px #fff2}
+}
+@media(prefers-reduced-motion:no-preference){
+  .frame-tour.frame-six #versions img{transition:filter .24s var(--ease)}
+  .frame-compact-campaign .chapter-card h3::after,
+  .frame-tour.frame-six #versions span::after{transition:background-color .24s,box-shadow .24s}
+  /* Only vertical entry of the entire rail starts a reveal. A sideways
+     swipe can move any card fully offscreen without resetting its opacity. */
+  .frame-tour #versions.entered{animation:none}
+  .frame-tour #versions.entered a{animation:edition-in .85s var(--ease) backwards}
+  @keyframes edition-in{from{opacity:0;transform:translateY(12px);clip-path:inset(0 0 7%)}to{clip-path:inset(-6px)}}
+  /* The rounded frame stays fixed. Only the photograph settles inside it. */
+  .frame-tour.frame-six #versions.entered a{animation:none}
+  .frame-tour.frame-six #versions.entered a>picture{
+    animation:edition-fade .56s ease-out var(--edition-delay,0s) backwards
+  }
+  .frame-tour.frame-six #versions.entered a picture img{
+    animation:edition-photo .84s var(--ease) var(--edition-delay,0s) backwards
+  }
+  .frame-tour.frame-six #versions.entered a>span{
+    animation:edition-fade .42s ease-out calc(var(--edition-delay,0s) + .1s) backwards
+  }
+  .frame-tour.frame-six #versions.entered a:focus-visible :is(picture,img,span){
+    animation-duration:0s;animation-delay:0s
+  }
+  @keyframes edition-fade{from{opacity:0}to{opacity:1}}
+  @keyframes edition-photo{from{transform:scale(1.035)}to{transform:none}}
+  @media(min-width:701px){
+    .frame-tour #versions a:nth-child(2){animation-delay:.085s}
+    .frame-tour #versions a:nth-child(3){animation-delay:.17s}
+    .frame-tour.frame-six #versions a:nth-child(2){--edition-delay:.09s}
+    .frame-tour.frame-six #versions a:nth-child(3){--edition-delay:.18s}
+  }
+}
+@media(max-width:700px){
+  .frame-tour #versions{
+    display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;
+    scrollbar-width:none;scroll-padding-inline:var(--gutter)
+  }
+  .frame-tour #versions::-webkit-scrollbar{display:none}
+  .frame-tour #versions a{flex:0 0 90%;scroll-snap-align:start}
+  .frame-tour #versions span{margin-top:12px}
+}
+@media(max-width:860px),(max-width:1024px) and (max-height:470px) and (orientation:landscape),
+       (hover:none) and (pointer:coarse){
+  /* Use the large viewport so the picture still reaches behind the
+     browser chrome when the toolbars appear. Keep the pinned travel
+     interval independent of changes in the visible viewport height. */
+  .frame-tour:has(.coda) .cover,
+  .frame-tour:has(.coda) :is(.film-track>.reel,#finale .reel){
+    height:100vh;height:100lvh;min-height:0
+  }
+  /* Extend the picture under the bottom toolbar. The wordmark stays
+     centred in the original viewport when the toolbar changes size. */
+  @supports(height:100lvh){
+    .frame-six .cover#top{
+      --bleed:clamp(32px,5lvh,60px);
+      height:calc(100lvh + var(--bleed));padding-bottom:var(--bleed)
+    }
+  }
+  .frame-tour:has(.coda) .film-track>.reel{background:transparent}
+  /* The black page surface scrolls with the document rather than being
+     provided by an opaque, viewport-constrained film or body canvas. */
+  html:has(.frame-tour .coda){color-scheme:dark;background:transparent}
+  .frame-tour:has(.coda){background:transparent}
+  .frame-tour:has(.coda) main{background:#000}
+}
+/* Keep the sticky dock and chapter overlays out of Safari's edge colour
+   sampling. Neither edge participates in layout, hit testing or scrolling. */
+@supports (-webkit-touch-callout:none){
+  html:has(.frame-tour:not(.frame-six) .coda)::before,html:has(.frame-tour .coda)::after{
+    content:"";position:fixed;inset-inline:0;height:6px;z-index:999;
+    background:transparent;pointer-events:none
+  }
+  html:has(.frame-tour:not(.frame-six) .coda)::before{top:-2px}
+  html:has(.frame-tour .coda)::after{bottom:-2px}
+}
+/* In IV the progress indicator belongs to its own film. Clip preserves
+   the page as the nearest scroll container for sticky positioning. */
+.frame-tour:has(.coda) .film-track>.reel{
+  --inset:calc(max(16px,env(safe-area-inset-top)) + 6px);
+  overflow:clip;padding-block:var(--inset) 22px
+}
+.frame-tour:has(.coda) .film-track>.reel .splice{
+  display:flex;position:sticky;top:var(--inset);bottom:auto;left:auto;
+  width:max-content;margin-inline:auto;translate:none;z-index:1
+}
+/* One interval per shot, with extra room to watch the last film before
+   release. Without the spacer the reel retains ordinary playback. */
+@media screen and (min-height:480px) and (prefers-reduced-motion:no-preference){
+  .frame-seven .film-track{--last-hold:.8}
+  .film-track::after{content:"";display:block;height:calc((var(--shots,3) + var(--last-hold,0)) * 45svh)}
+  .frame-tour .film-track>.reel{position:sticky;top:0}
+}
+@media screen and (min-width:861px) and (min-height:640px) and (prefers-reduced-motion:no-preference){
+  .frame-tour:has(.coda) :is(#light,#material) .caption{align-items:start}
+  .frame-tour:has(.coda) .caption-copy:has(.reel) .reel{margin-top:clamp(48px,12svh,148px)}
+  .frame-tour:has(.coda) .caption .study{
+    position:sticky;top:clamp(48px,calc(50svh - 14vw - 32px),32svh)
+  }
+}
+@media screen and (max-width:740px) and (prefers-reduced-motion:no-preference){
+  .frame-six #specifications .register h3{padding-block:14px}
+  .frame-tour:not(.frame-six):has(.coda) #specifications .register h3{
+    /* Counter the sheet's scroll offset so the heading stays at the screen edge. */
+    position:sticky;top:calc(0px - var(--travel-y,0px));background:#000;z-index:1;
+    padding-block:max(14px,env(safe-area-inset-top)) 14px
+  }
+}
+/* Compact visual footprint with a larger touch area. */
+.frame-tour .reel .splice{
+  left:50%;translate:-50% 0;bottom:max(16px,calc(var(--bottom) + 60px + var(--film-edge,0px)));
+  height:34px;padding:0 3px;border:0;box-shadow:none
+}
+.frame-tour .reel .splice:after{box-shadow:none}
+.frame-tour .splice button{width:32px;height:44px}
+.frame-tour .splice button i{width:6px;height:6px}
+.frame-tour .splice button[aria-pressed=true]{width:62px}
+.frame-tour .splice button[aria-pressed=true] i{width:46px}
+.frame-tour .splice button:focus-visible{outline-offset:-6px}
+@media(prefers-reduced-motion:no-preference){
+  .frame-tour .reel .splice.entered{animation:reel-arrival .54s var(--ease) backwards}
+  .frame-tour .reel .splice.entered button i{animation:reel-mark .42s .12s var(--ease) backwards}
+  .frame-tour .reel .splice.entered button:nth-child(2) i{animation-delay:.17s}
+  .frame-tour .reel .splice.entered button:nth-child(3) i{animation-delay:.22s}
+  @keyframes reel-arrival{from{opacity:0;transform:translateY(10px) scale(.9)}to{opacity:1;transform:none}}
+  @keyframes reel-mark{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  /* IV opens from a small disc. Leave the sticky box, glass sample and
+     button positions fixed while the marks separate above the film. */
+  .frame-tour .reel .splice[data-glass].entered{
+    animation:reel-open .68s cubic-bezier(.3,.76,.18,1) backwards
+  }
+  .frame-tour .reel .splice[data-glass].entered button i{
+    animation:reel-spread .54s .13s var(--ease) backwards
+  }
+  .frame-tour .splice[data-glass] button{--from-x:calc((var(--shots) - 1) * 16px)}
+  .frame-tour .splice[data-glass] button:nth-of-type(2){--from-x:calc((var(--shots) - 3) * 16px)}
+  .frame-tour .splice[data-glass] button:nth-last-of-type(2){--from-x:calc((3 - var(--shots)) * 16px)}
+  .frame-tour .splice[data-glass] button:last-of-type{--from-x:calc((1 - var(--shots)) * 16px)}
+  .frame-tour .reel .splice[data-glass].entered button:not(:first-of-type,:last-of-type) i{animation-delay:.08s}
+  @keyframes reel-open{
+    from{opacity:0;clip-path:inset(10px calc(50% - 7px) round var(--seed-radius,99px))}
+    34%{opacity:1}
+    to{clip-path:inset(-5px round var(--open-radius,99px))}
+  }
+  @keyframes reel-spread{
+    from{opacity:0;transform:translateX(var(--from-x,0px)) scale(.48)}
+    to{opacity:1;transform:none}
+  }
+}
+@media(prefers-reduced-transparency:reduce){
+  .frame-tour .dock .reserve{background:#fff;color:#000;text-shadow:none}
+  .frame-tour :is(.dock,.learn,.splice,.figure-switch,.panel-bar button),.frame-tour #menu{background:#000}
+  .frame-tour .lit:after,.frame-tour #menu .menu-inner:before{display:none}
+}
+
+/* Drawing gallery. Keep one viewing scale, even on a small screen. */
+.frame-tour:has(.coda) #specifications .spec-figures button{cursor:pointer}
+/* Reuse the measured outline and detail delays at a shorter hover tempo. */
+.frame-six .spec-figures .tracing.ink{display:none}
+@media screen and (prefers-reduced-motion:no-preference){
+  .frame-six .spec-figures button{position:relative}
+  .frame-six .spec-figures .tracing.ink{
+    display:block;position:absolute;top:0;left:4%;opacity:0;
+    transition:opacity .18s ease-out .86s
+  }
+  /* Let the pass finish even if the pointer slips off. Restore the base
+     before retiring the overlay so the two strokes never dim together. */
+  .frame-six .spec-figures .retracing .tracing.ink{opacity:1;transition:opacity .1s}
+  @starting-style{.frame-six .spec-figures .retracing .tracing.ink{opacity:0}}
+  .frame-six .spec-figures button:has(.ink.trace-active) .tracing.draw{
+    animation:trace-bed .84s ease-in-out
+  }
+  @keyframes trace-bed{
+    0%,100%{opacity:1}
+    24%,65%{opacity:.42}
+  }
+  .frame-six .spec-figures .ink.trace-active path{
+    animation:trace-line .46s cubic-bezier(.24,.63,.22,1) calc(var(--delay) * .48) backwards
+  }
+}
+.frame-tour #inspection.drawing-gallery{
+  padding:max(16px,env(safe-area-inset-top)) var(--edge-in) var(--bottom);
+  overscroll-behavior:contain;overflow:hidden;outline:none
+}
+#inspection.drawing-gallery .inspection-head .dismiss{min-height:44px}
+.drawing-gallery .inspection-head{padding:0}
+.drawing-gallery :is(#inspection-title,#drawing-caption){display:grid;align-items:start}
+.drawing-gallery :is(#inspection-title,#drawing-caption)>span{grid-area:1/1}
+.drawing-gallery :is(#inspection-title,#drawing-caption)>[aria-hidden=true]{opacity:0}
+@media(prefers-reduced-motion:no-preference){
+  .drawing-gallery :is(#inspection-title,#drawing-caption)>span{transition:opacity .25s ease-out .12s}
+  .drawing-gallery :is(#inspection-title,#drawing-caption)>[aria-hidden=true]{transition:opacity .12s ease-in}
+}
+.drawing-gallery .drawing-stage{
+  position:relative;overflow:clip;cursor:grab;touch-action:pan-y pinch-zoom;
+  user-select:none;-webkit-user-select:none
+}
+.drawing-gallery .drawing-stage.dragging{cursor:grabbing}
+.drawing-stage svg{position:absolute;inset:4% 5%;width:90%;height:92%}
+.drawing-notes{display:flex;flex-direction:column;gap:18px;align-items:center;padding-top:12px}
+.drawing-notes p{
+  font-size:var(--controls);line-height:1.35;text-align:center;
+  text-wrap:balance;max-width:48ch;margin:0;min-height:1.35em
+}
+.drawing-pager{
+  display:flex;align-items:center;justify-content:center;width:max-content;
+  height:50px;padding-inline:3px;border-radius:100px;background:var(--lens);
+  background-color:#ffffff0a;box-shadow:var(--edge-light);
+  -webkit-backdrop-filter:var(--polish);backdrop-filter:var(--polish)
+}
+.drawing-pager button{
+  display:flex;justify-content:center;align-items:center;border-radius:24px;flex:none;
+  width:clamp(27px,8.1vw,35px);height:44px;outline-offset:-4px
+}
+.drawing-pager [data-step]{width:42px}
+.drawing-pager [data-step] i{width:9px;height:9px;border-top:1.5px solid;border-right:1.5px solid;rotate:45deg;translate:-2px}
+.drawing-pager [data-step="-1"] i{rotate:-135deg;translate:2px}
+.drawing-pager [data-slide] i{display:block;width:6px;height:6px;background:#fff7;border-radius:12px}
+.drawing-pager [aria-pressed=true]{width:clamp(58px,16vw,72px)}
+.drawing-pager [aria-pressed=true] i{width:72%;background:#fff}
+@property --elapsed{syntax:'<percentage>';inherits:false;initial-value:0%}
+.drawing-gallery.playing [aria-pressed=true] i{background:linear-gradient(to right,#fff var(--elapsed),#fff5 var(--elapsed))}
+@media(hover:hover){
+  .drawing-pager [data-step] i{opacity:.74}
+  .drawing-pager [data-step]:hover,.drawing-pager [data-step]:hover i{opacity:1}
+  .drawing-pager [data-slide]:not([aria-pressed=true]):hover i{background:#fff}
+}
+@media(max-width:700px){
+  .drawing-stage svg{inset:2% 0;width:100%;height:96%}
+  .drawing-notes p{max-width:35ch;min-height:2.7em}
+  .drawing-notes{gap:15px}
+}
+@media(max-height:480px){
+  .drawing-notes{padding-top:0;gap:6px}
+  .drawing-notes p{min-height:0;max-width:100%}
+  .drawing-stage svg{inset:0;width:100%;height:100%}
+}
+@media(prefers-reduced-motion:no-preference){
+  #inspection.drawing-gallery[open],#inspection.drawing-gallery[open]::backdrop{animation:veil .36s var(--ease) both}
+  .drawing-gallery .drawing-stage .tracing.draw path{animation-fill-mode:both}
+  #inspection.drawing-gallery.leaving::backdrop{animation:unveil .22s ease-in-out var(--erase-delay,0ms) both}
+  .drawing-gallery.leaving :is(.inspection-head,.drawing-notes){
+    animation:unveil .18s ease-out both
+  }
+  .drawing-pager button,.drawing-pager button i{transition:width .48s var(--ease),background-color .22s}
+  .drawing-pager [data-step] i{transition:translate .26s var(--ease),opacity .18s}
+  @media(hover:hover){
+    .drawing-pager [data-step="1"]:hover i{translate:1px}
+    .drawing-pager [data-step="-1"]:hover i{translate:-1px}
+  }
+  .drawing-gallery[open] .drawing-pager{animation:reel-arrival .5s .09s var(--ease) backwards}
+}
+@media(prefers-reduced-motion:reduce){
+  #inspection.drawing-gallery[open]{animation:none}
+}
+/* Soften just the seam with the footer, clear of the pendant itself. */
+.frame-tour #finale{position:relative}
+.frame-tour #finale::after{
+  content:"";position:absolute;inset:-2px 0 auto;z-index:3;pointer-events:none;
+  height:min(9svh,9%);
+  background:linear-gradient(#000 3px,#000e 20%,#0007 52%,#0002 76%,transparent)
+}
+@media screen and (prefers-reduced-motion:no-preference){
+  .frame-tour #exploded[data-return].guided ~ #finale .shot{translate:0 var(--flower-y,0px)}
+  /* The lamp snaps on first. Let the spill reach the petals and the
+     pedestal as the short highlight in the glass falls away. The 16:9
+     shot is cropped around 47.5%, with the emitter at 48.8% by 17%. */
+  .frame-tour #finale .shot{
+    --source:calc(47.5% + max(1.3vw,2.31svh)) 17%;
+    transition:opacity 105ms cubic-bezier(.24,0,.12,1),filter 110ms ease-out
+  }
+  .frame-tour #finale .shot::after{
+    content:"";position:absolute;inset:0;pointer-events:none;opacity:0;
+    background:
+      radial-gradient(ellipse max(6.75vw,12svh) 11% at var(--source),#fff8df40 20%,transparent),
+      radial-gradient(ellipse max(13.5vw,24svh) 25% at var(--source),transparent 14%,#000b 46%,#000f 86%,#000);
+    transition:opacity .48s cubic-bezier(.22,.73,.2,1) 55ms
+  }
+  .frame-tour #finale.unlit .shot{opacity:.105;filter:brightness(.62) contrast(4) grayscale(1);transition:none}
+  .frame-tour #finale.unlit .shot::after{opacity:1;transition:none}
+}
+
+/* Keep each detail link within its own caption. The inset film can slide
+   underneath it and the next heading pushes it away. */
+@media(min-height:590px) and (prefers-reduced-motion:no-preference){
+  .frame-six .caption-copy .learn{
+    position:sticky;top:max(20px,env(safe-area-inset-top));z-index:3;
+    background:var(--smoke);-webkit-backdrop-filter:var(--diffusion);backdrop-filter:var(--diffusion)
+  }
+  .frame-six #assembly .caption-copy{padding-bottom:64px;margin-bottom:-64px}
+}
+/* The archived scroll-driven ending reaches full power at 137svh.
+   The default tour sets 60svh per part and a short hold at the lit stop. */
+html .frame-ten.frame-tour #exploded.assembly.guided[data-overview]{
+  --rejoin:270svh;--assembly-travel:calc(var(--rejoin) + 221svh);
+  height:calc(100svh + var(--assembly-travel))
+}
+/* In the guided tour the camera returns to the full view after F. */
+html .frame-ten.frame-tour #exploded.assembly.guided[data-start-open]{
+  --rejoin:calc(var(--part-travel,270svh) + 24svh)
+}
+@media screen and (prefers-reduced-motion:no-preference){
+  /* Translate the individual pieces in screen pixels. The camera owns
+     transform, and sees no entrance offsets once the stage is pinned. */
+  .frame-six .render.depth.arriving .depth-band{
+    translate:0 0;
+    transition:translate .72s cubic-bezier(.2,.72,.16,1) var(--rise-delay,0ms),
+      filter .28s ease-in-out .045s
+  }
+  .frame-six .render.depth.arriving .depth-band.rise-pending{
+    translate:0 clamp(52px,9svh,112px);transition:none
+  }
+}
+.frame-six .light-message{
+  position:absolute;inset:0 0 var(--model-reserve,var(--bottom));z-index:1;
+  display:grid;grid-template-columns:repeat(2,clamp(24%,50% - 27svh,32%));justify-content:space-between;
+  align-items:center;margin:0;pointer-events:none;visibility:hidden;
+  font-size:min(2.8vw,54px);line-height:1.08;letter-spacing:0;
+  transition:visibility 0s .28s
+}
+.light-message span{
+  opacity:0;transform:translateX(1.1em);
+  transition:opacity .24s ease,transform .28s var(--ease)
+}
+.light-message span:first-child{text-align:right;transform:translateX(-1.1em)}
+.guided.show-message .light-message{visibility:visible;transition-delay:0s}
+.guided.show-message .light-message span{
+  opacity:1;transform:none;
+  transition:opacity .5s ease .12s,transform .78s var(--rail-ease) .12s
+}
+.frame-six #exploded.guided.show-message .model-head h3{opacity:0}
+@media(min-width:861px){
+  .frame-six #exploded .model-head h3{display:none}
+}
+@media(max-width:860px){
+  .guided.show-message .light-message span+span{transition-delay:.22s}
+  .frame-six .light-message{
+    inset:max(28px,env(safe-area-inset-top) + 12px) var(--pad) auto;
+    display:block;text-align:center;font-size:clamp(23px,min(7.5vw,4.2svh),36px)
+  }
+  .light-message span,.light-message span:first-child{
+    display:block;text-align:center;transform:translateY(-.55em)
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .frame-six .light-message{display:none}
+}
+/* Share a first baseline, including when the description wraps. The
+   incoming delay also keeps skipped captions quiet during a fast swipe. */
+@media(prefers-reduced-motion:no-preference){
+  #exploded[data-overview] .tour-card{
+    transition:opacity .29s ease-out .16s
+  }
+  #exploded[data-overview] .tour-card[aria-hidden=true]{
+    transition:opacity .16s ease-in
+  }
+}
+#exploded[data-overview] .tour-card{
+  align-self:start;display:grid;grid-template-columns:auto 1fr;align-items:start;
+  column-gap:clamp(12px,1vw,19px)
+}
+#exploded[data-overview] .part-letter{
+  grid-column:1;grid-row:1/3;display:grid;place-items:center;
+  width:2.15em;height:2.15em;border-radius:50%;margin-top:-.43em;
+  color:#fff;font-size:var(--fact-size);line-height:1;
+  background:var(--smoke);box-shadow:inset 0 0 0 1px #ffffff30
+}
+#exploded[data-overview] .tour-card :is(h4,p){grid-column:2}
+#exploded .tour-card.part-readout{display:none}
+@media(min-width:861px){
+  #exploded[data-overview] .tour-copy{width:min(30%,434px)}
+  #exploded[data-overview] .tour-card p{max-width:30ch}
+}
+/* Keep the exit at the same screen coordinates through both fades. */
+.frame-six #exploded.guided > .model-head{
+  position:fixed;inset:max(32px,env(safe-area-inset-top)) var(--edge-in) auto auto;
+  z-index:3;pointer-events:none
+}
+@media(max-width:860px){
+  .frame-six #exploded.guided > .model-head{
+    inset:var(--tour-top) 0 auto;transform:translateZ(0)
+  }
+  /* The caption stays opaque across all six stops. Only fade it when
+     leaving the parts. Keep the underlying grid height constant. */
+  #exploded.guided .single-caption .tour-card:not(.part-readout){opacity:0;transition:none}
+  #exploded.guided .tour-card.part-readout{
+    display:grid;position:fixed;z-index:3;pointer-events:none;transform:translateZ(0);
+    inset:calc(var(--tour-top) + var(--tour-head) + var(--tour-gap)) var(--pad) auto;
+    opacity:0;transition:opacity .16s ease-in
+  }
+  #exploded.guided.has-caption .tour-card.part-readout{opacity:1;transition:none}
+  /* A clip-path alone still contributes the zoomed width to the page.
+     Keep the vertical bleed beneath the dock without a horizontal gutter. */
+  html .frame-ten.frame-tour #exploded.assembly[data-overview].guided.inspecting .bench{
+    overflow-x:clip
+  }
+  /* Keep the lower edge open through the whole return to overview.
+     Switching to overflow:clip while the image is still shrinking can
+     leave a row of zoomed pixels above the dock on Safari. */
+  .frame-tour #exploded[data-overview] .viewport:not(:has(.render.wired.seated)){
+    overflow:clip visible;
+    clip-path:inset(0 0 calc(-1 * var(--model-reserve) - var(--bleed,max(0px,100lvh - 100svh))) 0)
+  }
+}
+
+/* Vertical scrolling never selects or pins a VI clip. Its indicator
+   remains sticky inside the reel, independent of the surrounding sections. */
+.frame-six .film-track::after{content:none}
+.frame-six .film-track>.reel{position:relative;top:auto}
+
+/* VI mobile captions sit above the letters. The archived top layout
+   retains the original camera framing and header. */
+@media(max-width:860px){
+  /* One camera paints both the visible stage and the areas under Safari's
+     bars. Keep native sticky positioning when scroll timelines are absent. */
+  html .frame-ten.frame-tour.bottom-caption #exploded.assembly[data-overview].guided.inspecting .bench{
+    overflow:clip visible;clip-path:none
+  }
+  @supports (view-timeline-name:--parts) and (animation-range:exit-crossing 0% exit-crossing 100svh){
+    .bottom-caption #exploded.guided{
+      view-timeline-name:--parts;
+      view-timeline-inset:0
+    }
+    /* Give Safari real pixels beyond both bars on the same moving layer.
+       Keep the measured stage at 100svh so the snap and release stay put. */
+    .bottom-caption #exploded.guided .assembly-pin{
+      --overscan:max(160px,calc(100lvh - 100svh + env(safe-area-inset-bottom,0px)));
+      position:absolute;inset:calc(-1 * var(--overscan)) 0 auto;
+      width:100%;height:calc(100svh + 2 * var(--overscan));
+      overflow:clip;pointer-events:none;
+      animation:follow-parts linear both;
+      animation-timeline:--parts;
+      animation-range:exit-crossing 0% exit-crossing var(--assembly-travel)
+    }
+    html .frame-ten.frame-tour.bottom-caption #exploded.assembly.guided .assembly-pin .bench{
+      top:var(--overscan);width:100%;pointer-events:auto
+    }
+    @keyframes follow-parts{
+      from{transform:translate3d(0,0,0)}
+      to{transform:translate3d(0,var(--assembly-travel),0)}
+    }
+  }
+  .frame-six.bottom-caption #exploded[data-overview].inspecting .bench .model .viewport{
+    overflow:clip visible;
+    clip-path:none
+  }
+  .frame-six.bottom-caption #exploded[data-overview] .model::before,
+  .bottom-caption #exploded .model-head h3,
+  .bottom-caption .dock .tour-label,
+  .bottom-caption .dock .tour-index button span+span,
+  .bottom-caption #exploded .part-readout .part-letter{display:none}
+  .bottom-caption #exploded:not(.guided) .single-caption .tour-card{opacity:0}
+  .bottom-caption #exploded:not(.guided).has-caption .tour-card.part-readout{
+    display:grid;position:absolute;opacity:1;pointer-events:none;z-index:3
+  }
+  .bottom-caption #exploded[data-overview] .tour-card.part-readout{
+    inset:auto 0 calc(var(--bottom) + var(--key) + 20px);
+    padding-inline:var(--pad);grid-template-columns:1fr;
+    text-shadow:0 1px 4px #0009
+  }
+  .bottom-caption #exploded .part-readout :is(h4,p){grid-column:1}
+  .bottom-caption #exploded .part-readout h4{color:#fffc;margin-bottom:6px}
+  .bottom-caption #exploded .part-readout p{min-height:2lh}
+}
+
+@media(max-width:860px){
+  /* Keep the camera on the same clip while going from wide to A. */
+  html .frame-ten.frame-tour.bottom-caption #exploded.assembly[data-overview].guided.stable-entry .bench,
+  .frame-six.bottom-caption #exploded[data-overview].stable-entry .bench .model .viewport{
+    overflow:clip visible;clip-path:none
+  }
+  .frame-six #exploded.stable-entry .render.depth .depth-band:not(.lit){filter:none}
+}
