@@ -107,12 +107,35 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     }else show(i)
     report()
   }
-  // One page movement after the light. No document-wide snap points.
-  // Let the browser own vertical scrolling again once the row arrives.
+  // The gesture that leaves the lamp owns the snap. A new gesture can
+  // take over as soon as the cards arrive under the pointer or finger.
+  let shopSnap=null
+  function releaseShop(){
+    cancelAnimationFrame(pageFrame)
+    endPage()
+    sync()
+    trace?.('pageRelease','editions',Math.round(scrollY))
+  }
   function blockPage(e){
+    if(shopSnap&&e.type==='wheel'){
+      if(e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return
+      const now=performance.now()
+      const fresh=now-shopSnap.lastWheel>80||Math.sign(e.deltaY)!==shopSnap.direction
+      shopSnap.lastWheel=now
+      if(fresh&&e.deltaY){
+        releaseShop()
+        return
+      }
+    }
     if(e.cancelable&&!e.ctrlKey&&(!e.touches||e.touches.length===1))e.preventDefault()
   }
   function endPage(){
+    if(shopSnap){
+      // The assembly's wheel filter must not keep renewing its lock
+      // over the product links after control returns to the document.
+      direction=0
+      shopSnap=null
+    }
     pageFrame=0
     root.classList.remove('page-moving')
     for(const type of ['wheel','touchmove'])window.removeEventListener(type,blockPage,capture)
@@ -121,6 +144,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
   // ends show precisely the same pixels, independent of how far we coasted.
   function pageTo(goal,name,duration=670,start=scrollY){
     const from=performance.now()
+    if(flower&&name==='editions')shopSnap={lastWheel:from,direction:Math.sign(goal-start)}
     approach=coast=0
     clearTimeout(restTimer)
     root.classList.add('page-moving')
@@ -154,7 +178,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     measureCards.observe(bench)
   }
   function advancePage(){
-    pageTo(cardsGoal(),'editions',flower?510:670,flower?edge(true):scrollY)
+    pageTo(cardsGoal(),'editions',flower?450:670,flower?edge(true):scrollY)
   }
   // Both layouts share the same entrance and anchored zoom.
   const slideInMs=760,zoomInMs=490,zoomOutMs=420
@@ -189,10 +213,10 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
       const distance=Math.abs(top)
       pageTo(edge(side>0),side>0?'lit':'stack',Math.min(380,165+distance*.6))
     }else if(top< -1.5&&approach>0&&cards){
-      // Returning from Specifications, complete a partial swipe only after
-      // momentum stops. A long flick can still reach the lit lamp directly.
+      // Only settle between the lamp and the cards. Reading the first
+      // lines of Specifications must not pull the page back to Editions.
       const goal=cardsGoal(),distance=scrollY-goal
-      if(Math.abs(distance)>2&&distance<Math.min(cards.offsetHeight*.5,bench.offsetHeight*.32)){
+      if(Math.abs(distance)>2&&distance<=0){
         pageTo(goal,'editions',Math.min(380,165+Math.abs(distance)*.6))
       }
     }
@@ -205,7 +229,11 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
   if(flower){
     // Some web views emit scrollend between two wheel ticks. Use the
     // same short idle check for momentum, wheel and touch input.
-    addEventListener('touchstart',()=>{touching=true;clearTimeout(restTimer)},{passive:true,capture:true})
+    addEventListener('touchstart',()=>{
+      touching=true
+      clearTimeout(restTimer)
+      if(shopSnap)releaseShop()
+    },{passive:true,capture:true})
     for(const type of ['touchend','touchcancel'])addEventListener(type,e=>{
       touching=!!e.touches.length
       if(!touching&&approach)scheduleRest()
