@@ -277,6 +277,7 @@
   const seams=[0,1740,2370,3088,3690,5360,6818,8192]
   const axes=[centers[0],.25,...centers.slice(1)]
   const planes=[]
+  let rasterScale=1
   let exposure='',entering=false,revealed=axes.length,nextReveal=0
   function buildPlanes(){
     if(planes.length)return
@@ -291,7 +292,7 @@
       layer.style.backgroundPosition='50% '+top/(1-size)*100+'%'
       layer.style.transformOrigin='50% '+(center-top)/size*100+'%'
       model.append(layer)
-      planes.push({layer,center,size})
+      planes.push({layer,center,top,size})
     }
   }
   function revealOverview(top,lift){
@@ -352,6 +353,7 @@
         layer.style.backgroundSize=(detail?'100% ':'400% ')+100/size+'%'
       }
     }
+    if(optional&&window.re27BandScale)rasterScale=window.re27BandScale(planes,height,rasterScale)
     const focus=.5-pose.y/pose.z
     const strength=smooth((z-1)/1.12)*(pose.depthMix??1)
     for(const {layer,center} of planes){
@@ -360,7 +362,7 @@
       const lift=strength*(.046-.15*falloff)
       // The VI camera scales the entire stage, including this local offset.
       const drift=distance*strength*falloff*height*.078/(optional?z:1)
-      layer.style.transform='translateY('+drift+'px) scale('+(1+lift)+')'
+      layer.style.transform='translateY('+drift+'px) scale('+(1+lift)/rasterScale+')'
       layer.style.opacity=1-.32*falloff*strength
     }
     model.classList.add('depth')

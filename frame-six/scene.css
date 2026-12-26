@@ -133,9 +133,28 @@ html.re27-overview #exploded.parked.claim-ready .campaign-claim h2 span{
   transition:opacity .32s ease,transform .395s cubic-bezier(.2,.72,.18,1)
 }
 html.re27-overview #exploded.parked.claim-ready .campaign-claim h2 span+span{transition-delay:.055s}
-/* Film Campaign exit study. Both lines lose contrast together, in place. */
-html.re27-overview #exploded.parked.quiet-exit:not(.claim-ready) .campaign-claim h2 span{
+/* Film Campaign exit studies. Only the A-to-part handoff sets data-exit. */
+html.re27-overview #exploded.parked[data-exit]:not(.claim-ready) .campaign-claim h2 span{
   transition-timing-function:cubic-bezier(.3,.08,.2,1),linear
+}
+html.re27-overview #exploded.parked[data-exit="lines"]:not(.claim-ready) .campaign-claim h2 span{
+  transition-duration:calc(var(--claim-exit) - 65ms),0s;
+  transition-delay:var(--line-delay,0ms),var(--claim-exit)
+}
+#exploded[data-exit="lines"] .campaign-claim h2 span+span{--line-delay:65ms}
+/* Let the characters carry the opacity. Reset the parent only after the last one. */
+html.re27-overview #exploded.parked[data-exit="letters"]:not(.claim-ready) .campaign-claim h2 span{
+  transition:opacity 0s linear var(--claim-exit),transform 0s linear var(--claim-exit)
+}
+#exploded .campaign-claim h2 i{font:inherit}
+#exploded[data-exit="letters"]:not(.claim-ready) .campaign-claim h2 i{
+  opacity:0;transition:opacity 110ms ease-in-out var(--delay)
+}
+html.re27-overview #exploded.parked[data-exit="lift"]:not(.claim-ready) .campaign-claim h2{
+  transform:translateY(-.48em);transition:transform var(--claim-exit) cubic-bezier(.28,.04,.32,1)
+}
+html.re27-overview #exploded.parked[data-exit="soft"]:not(.claim-ready) .campaign-claim h2{
+  filter:blur(.11em);transition:filter var(--claim-exit) ease-in
 }
 html.re27-overview #exploded.parked.claim-cleared:not(.claim-ready) .campaign-claim h2{
   visibility:hidden

@@ -4,14 +4,34 @@
   if(!trial?.scene||trial.flower)return
   const params=new URLSearchParams(location.search)
   const mode=params.get('motion')
-  trial.sharp=params.get('detail')==='sharp'
-  if(mode==='fade'){
-    trial.fade=160
+  const exits={fade:160,lines:205,letters:240,lift:195,soft:190}
+  if(Object.hasOwn(exits,mode)){
+    trial.fade=exits[mode]
     const root=document.querySelector('#exploded')
-    root.classList.add('quiet-exit')
-    // No opacity tail can survive the first moving camera frame, even if
-    // the CSS transition starts a frame late or a tap retargets the camera.
-    trial.clearHeadline=()=>root.classList.add('claim-cleared')
+    if(mode==='letters'){
+      const heading=document.querySelector('.campaign-claim h2')
+      const lines=[...heading.children]
+      heading.setAttribute('aria-label',lines.map(line=>line.textContent).join(' '))
+      lines.forEach((line,row)=>{
+        const chars=Array.from(line.textContent)
+        line.replaceChildren(...chars.map((character,i)=>{
+          if(character===' ')return character
+          const glyph=document.createElement('i')
+          glyph.textContent=character
+          glyph.style.setProperty('--delay',Math.round(row*24+i*106/(chars.length-1))+'ms')
+          return glyph
+        }))
+      })
+    }
+    trial.exitHeadline=()=>{
+      root.classList.remove('claim-cleared')
+      root.dataset.exit=mode
+    }
+    // End the effect before the first moving frame, including on a retarget.
+    trial.clearHeadline=()=>{
+      root.classList.add('claim-cleared')
+      delete root.dataset.exit
+    }
   }
   if(mode!=='spring')return
 

@@ -295,6 +295,7 @@
   const seams=[0,1740,2370,3088,3690,5360,6818,8192]
   const axes=[centers[0],.25,...centers.slice(1)]
   const planes=[]
+  let rasterScale=1
   let exposure='',entering=false,revealed=axes.length,nextReveal=0
   function buildPlanes(){
     if(planes.length)return
@@ -383,21 +384,6 @@
       depth(Math.min(maxZoom,pose.z))
     }
   }
-  // Draw each band on a larger surface and scale it back about its own
-  // optical centre. The source, cut lines and visible framing stay fixed.
-  let rasterScale=1
-  function sizeBands(){
-    if(!trial.sharp||!height)return
-    const factor=Math.max(1,Math.min(3,4096/(height*devicePixelRatio)))
-    if(factor===rasterScale)return
-    rasterScale=factor
-    for(const {layer,center,top,size} of planes){
-      layer.style.width=25*factor+'%'
-      layer.style.left=50-12.5*factor+'%'
-      layer.style.height=size*factor*100+'%'
-      layer.style.top=(center+(top-center)*factor)*100+'%'
-    }
-  }
   function depth(z){
     if(trial?.flow)return
 
@@ -422,6 +408,7 @@
         layer.style.backgroundSize=(detail?'100% ':'400% ')+100/size+'%'
       }
     }
+    if(optional&&window.re27BandScale)rasterScale=window.re27BandScale(planes,height,rasterScale)
     const focus=.5-pose.y/pose.z
     const strength=smooth((z-1)/1.12)*(pose.depthMix??1)
     for(const {layer,center,spacingOffset} of planes){
@@ -1269,7 +1256,6 @@
       overview.frameShift=window.re27Reassembly.offset(landingHeight,phone.matches)
       focusLift=phone.matches?height*.105+landingHeight*.08:0
       model.style.height=height+'px'
-      sizeBands()
       const a=cameras[0]
       const easeIn=phone.matches?.047:.05
       const z=Math.min(a.z,maxZoom)
@@ -1311,7 +1297,7 @@
       if(i>=0)model.dispatchEvent(new Event('assemblyinspect'))
       const leaving=active===0&&i>0&&!trial.spring
       if(trial.fade){
-        if(leaving)root.classList.remove('claim-cleared')
+        if(leaving)trial.exitHeadline()
         else if(i!==0)trial.clearHeadline()
       }
       move(i===-2?fullStack:cameras[i]||overview,animate,0,leaving?claimExit:0)
