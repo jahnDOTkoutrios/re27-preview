@@ -2,7 +2,17 @@
 (() => {
   const trial=window.re27Study
   if(!trial?.scene||trial.flower)return
-  const mode=new URLSearchParams(location.search).get('motion')
+  const params=new URLSearchParams(location.search)
+  const mode=params.get('motion')
+  trial.sharp=params.get('detail')==='sharp'
+  if(mode==='fade'){
+    trial.fade=160
+    const root=document.querySelector('#exploded')
+    root.classList.add('quiet-exit')
+    // No opacity tail can survive the first moving camera frame, even if
+    // the CSS transition starts a frame late or a tap retargets the camera.
+    trial.clearHeadline=()=>root.classList.add('claim-cleared')
+  }
   if(mode!=='spring')return
 
   // Unit step of a spring with mass 1, stiffness 280 and damping 60.

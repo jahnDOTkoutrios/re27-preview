@@ -312,7 +312,7 @@
       // Keep the C/D/E group intact. The cut lines and transform origins
       // still refer to the unshifted source strip.
       const spacingOffset=(i>=3&&i<=5) ? .011 : 0
-      planes.push({layer,center,size,spacingOffset})
+      planes.push({layer,center,top,size,spacingOffset})
     }
   }
   // The lens stays at the A camera on both sides of the pin. Stagger
@@ -383,6 +383,21 @@
       depth(Math.min(maxZoom,pose.z))
     }
   }
+  // Draw each band on a larger surface and scale it back about its own
+  // optical centre. The source, cut lines and visible framing stay fixed.
+  let rasterScale=1
+  function sizeBands(){
+    if(!trial.sharp||!height)return
+    const factor=Math.max(1,Math.min(3,4096/(height*devicePixelRatio)))
+    if(factor===rasterScale)return
+    rasterScale=factor
+    for(const {layer,center,top,size} of planes){
+      layer.style.width=25*factor+'%'
+      layer.style.left=50-12.5*factor+'%'
+      layer.style.height=size*factor*100+'%'
+      layer.style.top=(center+(top-center)*factor)*100+'%'
+    }
+  }
   function depth(z){
     if(trial?.flow)return
 
@@ -420,7 +435,7 @@
       // endpoints now have the same local rim, even between keyframes.
       const offset=pose.anchorLens&&layer===planes[0].layer
         ? mix(drift,(center-lensRim)*lift*height,pose.anchorLens) : drift
-      layer.style.transform='translateY('+(offset+gap*height)+'px) scale('+(1+lift)+')'
+      layer.style.transform='translateY('+(offset+gap*height)+'px) scale('+(1+lift)/rasterScale+')'
       // Reduce the reflected highlights of distant components behind the
       // phone caption. Use the same camera angle in both directions.
       const shade=trial?.scene&&phone.matches&&distance>.25?.32*smooth((distance-.25)/.21):0
@@ -491,7 +506,9 @@
     select(to.part)
     if(moving)cancelAnimationFrame(moving)
     moving=0
+    let clearHeadline=clearText ? trial?.clearHeadline : null
     if((!animate&&!snap)||reduce.matches||!visible){
+      clearHeadline?.()
       pose=target
       shift(targetLead)
       paint()
@@ -502,10 +519,14 @@
     function step(now){
       trace?.("frame",now)
       const stepDuration=trial?.scene?(trial.mode==='travel'?500:445):trialEnabled&&bottomCaption&&phone.matches?360:500
-      // Include the fade in the existing step, even on a long jump from A to F.
+      // Keep the camera travel time fixed when testing a longer headline fade.
       const spring=stepping&&trial?.spring
-      const duration=spring?1050:stepping?stepDuration:optional?440:snap?300:530
+      const duration=spring?1050:stepping?stepDuration+(trial?.fade&&clearText?clearText-75:0):optional?440:snap?300:530
       const t=clamp((now-start-clearText)/(duration-clearText))
+      if(t>0&&clearHeadline){
+        clearHeadline()
+        clearHeadline=null
+      }
       // Separate first so the camera follows a recognisable part.
       if(spread<end&&+slider.value<end)scrub(mix(spread,end,1-(1-clamp(t*1.65))**2))
       const f=spring?spring(t):optional?1-(1-t)**3*(1+(pullback||stepping?3:1.55)*t):snap?smooth(t):1-Math.pow(1-t,4)
@@ -1248,6 +1269,7 @@
       overview.frameShift=window.re27Reassembly.offset(landingHeight,phone.matches)
       focusLift=phone.matches?height*.105+landingHeight*.08:0
       model.style.height=height+'px'
+      sizeBands()
       const a=cameras[0]
       const easeIn=phone.matches?.047:.05
       const z=Math.min(a.z,maxZoom)
@@ -1283,11 +1305,16 @@
     }
     if(parked)root.classList.add('parked')
     init()
-    const claimExit=wide?75:0
+    const claimExit=wide?(trial.fade||75):0
     if(wide)root.style.setProperty('--claim-exit',claimExit+'ms')
     const change=(i,animate=true)=>{
       if(i>=0)model.dispatchEvent(new Event('assemblyinspect'))
-      move(i===-2?fullStack:cameras[i]||overview,animate,0,active===0&&i>0&&!trial.spring?claimExit:0)
+      const leaving=active===0&&i>0&&!trial.spring
+      if(trial.fade){
+        if(leaving)root.classList.remove('claim-cleared')
+        else if(i!==0)trial.clearHeadline()
+      }
+      move(i===-2?fullStack:cameras[i]||overview,animate,0,leaving?claimExit:0)
     }
     // In the joined ending a single clock owns both the render and camera.
     // Start at the displayed pose even if F was still coming into view.
