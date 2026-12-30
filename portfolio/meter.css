@@ -14,3 +14,19 @@
 @media(prefers-reduced-motion:no-preference){
   .nav-pair .gallery-meter{transition:opacity .2s var(--rail-ease)}
 }
+
+/* A soft edge passes through the lettering only. Keep the progressbar
+   available to assistive technology even when its glass fill is hidden. */
+[data-meter=text] .nav-pair .gallery-meter{
+  width:1px;height:1px;clip-path:inset(50%)
+}
+@supports (background-clip:text) or (-webkit-background-clip:text){
+  @media(forced-colors:none){
+    [data-view=flow][data-meter=text] .section-name .gallery-name{
+      background:linear-gradient(90deg,#fff 42%,rgb(255 255 255 / .71) 58%);
+      background-size:200% 100%;
+      background-position:calc(100% - var(--gallery-fill,0) * 100%) center;
+      -webkit-background-clip:text;background-clip:text;color:transparent
+    }
+  }
+}

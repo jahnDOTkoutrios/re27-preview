@@ -511,19 +511,19 @@ html[data-snap="off"] .frame-tour :is(#versions,#sections[data-nav="5"],.picture
 /* The pair follows the outside edges and image gap of A closer look.
    Both inter-page gap and rounded corners disappear at the pin. */
 @media(prefers-reduced-motion:no-preference) and (min-height:451px){
-  [data-entry=spread] .work{
+  [data-entry=spread]:not([data-heading=studio]) .work{
     --outside:calc(var(--edge) * var(--pad));
     --inside:calc(var(--edge) * var(--gutter) * .5);
     clip-path:inset(0 var(--inside) 0 var(--outside) round var(--radius))
   }
-  [data-entry=spread] .work:nth-child(even){
+  [data-entry=spread]:not([data-heading=studio]) .work:nth-child(even){
     clip-path:inset(0 var(--outside) 0 var(--inside) round var(--radius))
   }
-  [data-entry=spread] .work:first-child img{translate:calc((var(--outside) - var(--inside)) * .5) 0}
-  [data-entry=spread] .work:nth-child(2) img{translate:calc((var(--inside) - var(--outside)) * .5) 0}
+  [data-entry=spread]:not([data-heading=studio]) .work:first-child img{translate:calc((var(--outside) - var(--inside)) * .5) 0}
+  [data-entry=spread]:not([data-heading=studio]) .work:nth-child(2) img{translate:calc((var(--inside) - var(--outside)) * .5) 0}
 }
 @media(max-width:760px),(max-aspect-ratio:10/11){
-  [data-entry=spread] .work{--inside:var(--outside)}
+  [data-entry=spread]:not([data-heading=studio]) .work{--inside:var(--outside)}
 }
 
 /* Eight views. Centre each photograph in its own aperture, maintaining
@@ -675,4 +675,79 @@ html[data-snap="off"] .frame-tour :is(#versions,#sections[data-nav="5"],.picture
 @media(max-width:390px){
   [data-heading=margin] #collaborations .exhibition{grid-template-columns:auto minmax(0,1fr)}
   [data-heading=pair] .venue{max-width:15ch}
+}
+
+/* Collaborations. The heading and first two photographs share a spine.
+   Only scale the visible pair. The horizontal scroll distance never changes. */
+[data-heading=studio] #collaborations{
+  --initial-scale:.58;
+  padding-top:clamp(82px,12svh,170px)
+}
+[data-heading=studio] #collaborations .exhibition{
+  width:calc(100% * var(--initial-scale) + var(--gutter));
+  margin-inline:auto;padding:0 0 clamp(28px,4.6svh,64px)
+}
+[data-heading=studio] #collaborations .intro{
+  max-width:41ch;padding-top:.15em;text-wrap:pretty
+}
+@media(max-width:1140px){
+  [data-heading=studio] #collaborations{--initial-scale:.69}
+}
+@media(prefers-reduced-motion:no-preference) and (min-height:451px) and (min-width:761px) and (min-aspect-ratio:10/11){
+  [data-heading=studio] .work:nth-child(-n+2){
+    --size:calc(1 - (1 - var(--initial-scale)) * var(--edge));
+    --seam:calc(var(--edge) * var(--gutter) * .5);
+    transform-origin:top right;
+    transform:translateX(calc(-1 * var(--seam))) scale(var(--size));
+    border-radius:calc(var(--radius) / var(--size))
+  }
+  [data-heading=studio] .work:nth-child(2){
+    transform-origin:top left;
+    transform:translateX(var(--seam)) scale(var(--size))
+  }
+}
+
+/* Keep the title with the prints on phones. The next edge is visible,
+   captions sit on black and the dock has its own space below the names. */
+@media(max-width:760px),(max-aspect-ratio:10/11){
+  [data-heading=studio] #collaborations{
+    margin-top:clamp(56px,9svh,120px);padding-top:0;
+    --print-width:min(81vw,49svh);
+    --caption-height:max(3.25em,58px)
+  }
+  [data-heading=studio] #collaborations .artworks{
+    display:grid;grid-template-columns:minmax(0,1fr);align-content:center;
+    grid-template-rows:auto minmax(0,calc(1.25 * var(--print-width) + var(--caption-height)));
+    padding-block:clamp(20px,4svh,60px) calc(var(--key) + var(--bottom) + 12px)
+  }
+  [data-heading=studio] #collaborations .exhibition{
+    width:100%;display:block;margin:0;padding:0 var(--pad) clamp(20px,3.4svh,42px)
+  }
+  [data-heading=studio] #collaborations .intro{
+    margin-top:clamp(12px,2svh,22px);padding:0
+  }
+  [data-heading=studio] #collaborations .pictures{
+    min-height:0;height:100%;container-type:size;
+    gap:var(--gutter);padding-inline:var(--pad)
+  }
+  [data-heading=studio] #collaborations .work{
+    width:var(--print-width);display:grid;
+    width:min(var(--print-width),max(170px,(100cqh - var(--caption-height)) * .8));
+    grid-template-rows:minmax(0,1fr) var(--caption-height);clip-path:none
+  }
+  [data-heading=studio] #collaborations .work img{
+    min-height:0;border-radius:var(--curve);translate:none
+  }
+  [data-heading=studio] #collaborations .work figcaption{
+    position:static;padding:12px 0 0;background:none;opacity:1;gap:.85em
+  }
+  [data-heading=studio] .spreads{grid-row:2;top:12px}
+  @media(max-height:660px){
+    [data-heading=studio] #collaborations{--caption-height:64px}
+    [data-heading=studio] #collaborations .work figcaption{font-size:var(--controls)}
+  }
+}
+@media(prefers-reduced-motion:no-preference) and (min-height:451px) and (max-width:760px),
+      (prefers-reduced-motion:no-preference) and (min-height:451px) and (max-aspect-ratio:10/11){
+  [data-heading=studio] #collaborations .artworks{height:100svh}
 }

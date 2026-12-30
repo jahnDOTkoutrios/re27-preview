@@ -93,10 +93,11 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     trace?.('view',root.getBoundingClientRect().top,bench.offsetHeight,camera(),busy()||!!frame||!!tween,true)
   }
   // The return sequence has its own reversible clock, as in the campaign.
+  const joinMs=edges?920:window.re27Reassembly.duration
   function finish(now){
     frame=0
     const toLight=point===6
-    const duration=join?(toLight?window.re27Reassembly.duration:-720):(toLight?1280:-570)
+    const duration=join?(toLight?joinMs:-720):(toLight?1280:-570)
     phase=clamp(phase+Math.max(0,now-last)/duration)
     last=now
     // Consume the remaining sticky distance while the bulb reassembles.
@@ -112,7 +113,9 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     }
     const u=join?phase:clamp((phase*1280-280)/735)
     if(join){
-      join(phase)
+      // Give the pullback a slight lead, then ease into the socket.
+      // The camera, part spacing and light all sample the same clock.
+      join(edges&&toLight?phase+.12*phase*(1-phase):phase)
       // A native scroll callback can run in the same frame as this tick.
       // Zero elapsed time is a valid first sample, not a completed reversal.
       if(toLight?phase===1:phase===0)join=null

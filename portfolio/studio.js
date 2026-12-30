@@ -17,16 +17,30 @@
   const nav = params.get('nav') || '0'
   const entrance = document.documentElement.dataset.entry
   const heading = document.documentElement.dataset.heading || 'original'
-  if (heading !== 'original') {
+  const compactSpread = heading === 'studio'
+  const stage = pictures.parentElement
+  if (compactSpread) {
+    header.replaceChildren(document.querySelector('#studio-intro').content.cloneNode(true))
+    // On a phone keep the introduction and the shorter cards in one
+    // sticky frame. Move the same heading back above it on desktop.
+    function placeIntro() {
+      if (narrow.matches) stage.prepend(header)
+      else stage.before(header)
+    }
+    placeIntro()
+    narrow.addEventListener('change',placeIntro)
+  } else if (heading !== 'original') {
     // Arrange the same four lines on a common grid. Reveal them as one unit.
     const head = header.querySelector('.project-head')
     head.removeAttribute('data-reveal')
     for (const line of head.children) line.setAttribute('data-reveal','')
   }
+  const introInside = () => header.parentElement === stage
+  const pinTop = () => introInside() ? show.getBoundingClientRect().top : header.getBoundingClientRect().bottom
   // One portrait width to open eight slices into the normal 01D layout.
   // This is part of the runway, so the last photograph ends at the same pin.
   const opening = () => entrance === 'strip' ? works[0].offsetWidth : 0
-  const meter = params.get('meter') === 'dots' ? 'dots' : 'fill'
+  const meter = document.documentElement.dataset.meter
   // Keep the other choices when comparing one aspect in the D drawer.
   const ending = document.documentElement.dataset.return || 'focus'
   const snap = document.documentElement.dataset.snap
@@ -46,13 +60,13 @@
       const entry = item.typeStudy ? 'spread' : item.entryStudy || (!item.cardStudy && entrance)
       if (entry) url.searchParams.set('entry',entry)
       const type = item.typeStudy || heading
-      if (entry === 'spread' && type !== 'original') url.searchParams.set('type',type)
+      if (entry === 'spread' && (item.typeStudy || entrance === 'spread')) url.searchParams.set('type',type)
       url.searchParams.set('meter',item.meterStudy || meter)
     }
     url.searchParams.set('nav',item.menuStudy || nav)
     if ((item.returnStudy || ending) === 'wipe') url.searchParams.set('return','wipe')
     const nextScroll = item.scrollStudy || scrollMode
-    if (nextScroll !== 'guided') url.searchParams.set('snap',nextScroll === 'free' ? 'off' : nextScroll)
+    url.searchParams.set('snap',nextScroll === 'free' ? 'off' : nextScroll)
     if (item.aboutStudy || params.has('about') || (!item.study && nextView !== view)) url.searchParams.set('about',item.aboutStudy || about)
     if ((item.cardStudy || card) === 'grey') url.searchParams.set('card','grey')
     link.href = url.href
@@ -155,6 +169,10 @@
     pictures.addEventListener('pointercancel',() => { down = null })
     pictures.addEventListener('click',e => {
       if (!down || Math.hypot(down[0]-e.clientX,down[1]-e.clientY)>9) return
+      if (compactSpread && !narrow.matches && drive.enabled() && pinTop() > 2) {
+        if (e.target.closest('.work')) choose(0)
+        return
+      }
       // The opening strip consists of the real photographs. Select the
       // spread that contains the clicked piece, even halfway through opening.
       if (entrance === 'strip' && drive.enabled() && header.getBoundingClientRect().bottom + opening() > 2) {
@@ -192,7 +210,7 @@
       if (getComputedStyle(frame).position !== 'sticky') return
       const y = scrollY
       const rect = box.getBoundingClientRect()
-      const intro = box === show && view !== 'sequence' ? header.getBoundingClientRect().height : 0
+      const intro = box === show && view !== 'sequence' && !introInside() ? header.getBoundingClientRect().height : 0
       const start = y + rect.top + intro
       const travel = rect.height - intro - frame.getBoundingClientRect().height
       const to = y + trip.dest.getBoundingClientRect().top
@@ -232,7 +250,7 @@
   function horizontalScroll() {
     const mode = matchMedia('(prefers-reduced-motion:no-preference) and (min-height:451px)')
     const enabled = () => mode.matches
-    const position = () => -header.getBoundingClientRect().bottom - opening()
+    const position = () => -pinTop() - opening()
     const reach = () => pictures.scrollWidth - pictures.clientWidth
     function render() {
       if (!enabled() || show.classList.contains('held')) return
@@ -302,10 +320,13 @@
     const draw = () => {
       if (show.classList.contains('held')) return
       const rect = header.getBoundingClientRect()
-      const bottom = show.classList.contains('passing')
-        ? rect.bottom - show.closest('#collaborations').getBoundingClientRect().top : rect.bottom
+      const top = show.closest('#collaborations').getBoundingClientRect().top
+      const bottom = (introInside() ? show.getBoundingClientRect().top : rect.bottom) -
+        (show.classList.contains('passing') ? top : 0)
       const inset = opening()
-      const t = reduce.matches || (entrance && innerHeight <= 450) ? 0 : entrance
+      const t = reduce.matches || introInside() || (entrance && innerHeight <= 450) ? 0 : compactSpread
+        ? clamp(bottom / (rect.bottom - top))
+        : entrance
         ? clamp((bottom + inset) / (rect.height + inset))
         : clamp((bottom - rect.height*.09) / (rect.height + innerHeight*.13))
       // Grow the visible width by the same ratio at each step. A linear
