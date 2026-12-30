@@ -58,8 +58,8 @@
     extent = Math.max(1,track.offsetHeight)
     const player = film = createSequence(canvas,{
       last:count, initial:progress(), present,
-      still:index => directory + String(index).padStart(3,'0') + '.webp',
-      src:index => directory + String(index).padStart(2,'0') + '.bin'
+      still:index => directory + String(index).padStart(3,'0') + '.webp?v=4',
+      src:index => directory + String(index).padStart(2,'0') + '.bin?v=4'
     })
     previous = -1
     update()

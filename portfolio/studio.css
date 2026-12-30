@@ -647,7 +647,7 @@ html[data-snap="off"] .frame-tour :is(#versions,#sections[data-nav="5"],.picture
 .studio-plates figure:first-child img{object-position:50% 40%}
 #about .studio-plates figcaption{
   margin-top:clamp(14px,1.3vw,24px);max-width:36ch;text-wrap:pretty;
-  line-height:1.24;font-size:max(var(--copy),clamp(18px,1.55vw,27px))
+  font-size:inherit
 }
 /* Match the fixed, rounded photo window of the Editions cards. */
 .edition-entry>picture{display:block;overflow:hidden;border-radius:var(--curve,clamp(14px,1.4vw,24px))}

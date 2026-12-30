@@ -26,7 +26,7 @@ html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-inde
 }
 #exploded:is(.intro-in,.intro-out) .entry-stack{visibility:visible}
 #exploded .entry-stack .depth-band{
-  display:block;position:static;width:100%;background-image:url(entry.webp)
+  display:block;position:static;width:100%;background-image:url(entry.webp?v=4)
 }
 /* On phones, let the screws pass the caption before the text appears. */
 @media(max-width:860px){
