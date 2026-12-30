@@ -1,0 +1,21 @@
+/* Each pass borrows the exact crop and raster scale of the original band.
+   Combine the two angular samples first, then screen that light onto the part. */
+.depth-band > .studio-light,
+.depth-band > .studio-light > span {
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background-position:inherit;
+  background-size:inherit;
+  background-repeat:no-repeat;
+}
+.depth-band > .studio-light {
+  mix-blend-mode:screen;
+  -webkit-mask:var(--part-mask) var(--part-position) / var(--part-size) no-repeat;
+  mask:var(--part-mask) var(--part-position) / var(--part-size) no-repeat;
+}
+.depth-band > .studio-light > span {
+  opacity:0;
+  mix-blend-mode:plus-lighter;
+}
+.depth-band > .studio-light[hidden] { display:none }
