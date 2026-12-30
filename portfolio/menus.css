@@ -313,8 +313,11 @@
 /* 03B. The first strip label and the first studio link share a line.
    Nest the outer corner around the still with the same inset on both sides. */
 .frame-tour #sections[data-nav="3b"]{
-  --measure:782px;--gutter:18px;--still-radius:10px;--line:32px;
+  --measure:782px;--gutter:18px;--still-radius:10px;--line:36px;
   border-radius:calc(var(--gutter) + var(--still-radius))
+}
+@media(min-width:741px) and (max-width:769px){
+  .frame-tour #sections[data-nav="3b"]{--line:40px}
 }
 #sections[data-nav="3b"] .nav-layout{display:grid;grid-template-columns:minmax(0,1fr) 10.5em}
 #sections[data-nav="3b"] .nav-layout>div{padding:var(--gutter)}
@@ -329,8 +332,18 @@
   min-height:var(--line);align-items:center
 }
 @media(min-width:741px) and (pointer:fine){
-  /* Let the two lower links share exactly the height of the stills. */
-  .frame-tour #sections[data-nav="3b"] .nav-layout>div:last-child a+a{flex:1;min-height:24px}
+  /* Align the first baseline with Film and the last with the foot of the
+     photographs. Three equal intervals keep the four links evenly spaced. */
+  #sections[data-nav="3b"] .nav-layout>div:last-child{
+    --hit:24px;display:grid;align-items:start;
+    grid-template-rows:auto repeat(3,1fr) var(--hit);
+    padding-bottom:calc(var(--gutter) - var(--hit) / 2 + .37 * var(--label-size))
+  }
+  #sections[data-nav="3b"] .nav-layout>div:last-child p{
+    margin-bottom:calc(6px + (var(--line) - var(--hit)) / 2)
+  }
+  .frame-tour #sections[data-nav="3b"] .nav-layout>div:last-child a{min-height:var(--hit)}
+  #sections[data-nav="3b"] .nav-layout>div:first-child{align-content:space-between}
 }
 .frame-tour #sections[data-nav="3b"] .nav-layout>div:first-child a{
   display:grid;grid-template-columns:minmax(0,1fr);align-content:start
@@ -340,7 +353,8 @@
   min-height:var(--line);text-align:center
 }
 #sections[data-nav="3b"] .nav-picture{border-radius:var(--still-radius)}
-/* Turn the Duo portrait sideways so the full pair sits in a landscape frame. */
+#sections[data-nav="3b"] .nav-picture[data-chapter=exploded]{object-fit:cover;object-position:center}
+/* Let the pair and the exploded view use the full width of the filmstrip. */
 #sections[data-nav="3b"] picture{
   display:grid;grid-template:100% / 100%;place-items:center;
   aspect-ratio:16/9;overflow:hidden;border-radius:var(--still-radius);background:black
@@ -349,6 +363,7 @@
   width:calc(100% * 9 / 16);height:calc(100% * 16 / 9);
   transform:rotate(90deg);object-position:center;border-radius:0
 }
+#sections[data-nav="3b"] picture .nav-picture[data-chapter=exploded]{transform:rotate(-90deg)}
 /* Alternate 03B caption placement. The tint keeps lettering visible over
    both the white diagram and the brightest part of the film still. */
 .frame-tour #sections[data-nav="3b"][data-labels="on"]{--line:24px}

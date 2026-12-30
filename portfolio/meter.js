@@ -9,7 +9,7 @@
   if (!menu || !button || !pictures) return
 
   const labels = [...button.querySelectorAll('.section-name > span')]
-  const chapters = [...menu.querySelectorAll('a')].map((link,i) => ({
+  const chapters = [...menu.querySelectorAll('a[href^="#"]')].map((link,i) => ({
     link, label:labels[i], section:document.querySelector(link.hash)
   }))
   const movie = document.querySelector('#top video')

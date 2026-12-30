@@ -697,9 +697,9 @@ html[data-snap="off"] .frame-tour :is(#versions,#sections[data-nav="5"],.picture
 [data-heading=studio] #collaborations .intro{
   grid-column:2/-1;max-width:41ch;padding-top:.15em;text-wrap:pretty
 }
-/* The blue backdrop ends just below the reflector. Keep the lower edge
-   fixed at row 1650 of the 1800px photograph for either cover direction. */
-[data-heading=studio] #collaborations .work img.reflector{
+/* Both BIG-GAME and Panter & Tourron show the floor below row 1650.
+   Keep that row at the bottom of the frame for either cover direction. */
+[data-heading=studio] #collaborations .work img.trim-floor{
   height:calc(100% * 12 / 11);object-position:50% calc(100% * 11 / 12)
 }
 @media(max-width:1140px) and (max-aspect-ratio:8/5){
@@ -707,14 +707,11 @@ html[data-snap="off"] .frame-tour :is(#versions,#sections[data-nav="5"],.picture
 }
 @media(prefers-reduced-motion:no-preference) and (min-height:451px){
   [data-heading=studio] .work:nth-child(-n+3){
-    --start:0;
-    --rest:clamp(0,1 - (var(--approach,1) - var(--start)) / .72,1);
+    --rest:calc(1 - var(--approach,1));
     --lift:calc(var(--rest) * var(--rest));
     translate:0 calc(var(--lift) * clamp(108px,23svh,250px));
     opacity:calc(1 - .78 * var(--lift))
   }
-  [data-heading=studio] .work:nth-child(2){--start:.14}
-  [data-heading=studio] .work:nth-child(3){--start:.28}
 }
 @media(prefers-reduced-motion:no-preference) and (min-height:451px) and (min-width:761px) and (min-aspect-ratio:10/11){
   [data-heading=studio] .pictures{translate:0 var(--pin-offset,0px)}
@@ -770,7 +767,7 @@ html[data-snap="off"] .frame-tour :is(#versions,#sections[data-nav="5"],.picture
   [data-heading=studio] #collaborations .work img{
     min-height:0;border-radius:var(--curve);translate:none
   }
-  [data-heading=studio] #collaborations .work img.reflector{
+  [data-heading=studio] #collaborations .work img.trim-floor{
     border-radius:0;clip-path:inset(0 0 calc(100% / 12) round var(--curve))
   }
   [data-heading=studio] #collaborations .work figcaption{

@@ -31,7 +31,7 @@
     compactMenu.addEventListener('change',destination)
     destination()
   }
-  const targets=all(split?'#sections a':'#menu nav:first-child a').map(a=>[a,q(a.hash)])
+  const targets=all(split?'#sections a[href^="#"]':'#menu nav:first-child a').map(a=>[a,q(a.hash)])
   const names=all('.dock .section-name span')
   const chapter=split&&q('.dock .chapter-label')
   const sections=split&&q('#sections')
@@ -168,11 +168,13 @@
     })
     addEventListener('scroll',dismissSections,{passive:true})
     sections.addEventListener('keydown',e=>{
-      const i=targets.findIndex(([link])=>link===e.target)
-      const to={ArrowDown:i+1,ArrowUp:i-1,Home:0,End:targets.length-1}[e.key]
+      // External links are keyboard destinations, but never scroll targets.
+      const links=[...sections.querySelectorAll('a[href]')]
+      const i=links.indexOf(e.target)
+      const to={ArrowDown:i+1,ArrowUp:i-1,Home:0,End:links.length-1}[e.key]
       if(to===undefined)return
       e.preventDefault()
-      targets[(to+targets.length)%targets.length][0].focus()
+      links[(to+links.length)%links.length].focus()
     })
   }
   // Reuse the same button so a label change cannot lose focus or a touch.

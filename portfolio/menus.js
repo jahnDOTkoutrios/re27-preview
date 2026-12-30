@@ -9,6 +9,12 @@
   if (params.get('open') === '1') preview()
   if (study === '0') return
 
+  if (study === '3b') {
+    const services = document.createElement('a')
+    services.href = 'https://services.iiode.com/'
+    services.textContent = 'Services'
+    menu.append(services)
+  }
   const links = [...menu.querySelectorAll('a')]
   const current = () => menu.querySelector('a[aria-current]') || links[0]
   const body = document.createElement('div')
@@ -52,10 +58,17 @@
     '#about':'site/group.webp',
     '#contact':'site/iiode.svg'
   }
-  if (study.startsWith('3') && study !== '3') {
+  const parts = study === '3b' && params.get('stills') === 'parts'
+  if (study === '3b') {
     Object.assign(pictures, {
-      '#top':study === '3b' ? 'portfolio/film-macro.webp' : 'media/Re27_C3S1_05_web-1920.webp',
-      '#versions':study === '3b' ? 'site/duo-1200.webp' : 'site/pendant-1200.webp',
+      '#top':'portfolio/film-full.webp',
+      '#exploded':parts ? 'assembly/024.webp' : 'cuts/Re27_C3S1_06.webp',
+      '#specifications':parts ? 'site/part-a.svg' : 'site/part-f.svg'
+    })
+  } else if (study === '3a' || study === '3c') {
+    Object.assign(pictures, {
+      '#top':'media/Re27_C3S1_05_web-1920.webp',
+      '#versions':'site/pendant-1200.webp',
       '#specifications':'site/part-b.svg',
       '#contact':'site/iiode-touch.png'
     })
@@ -95,7 +108,7 @@
       else {
         const label = document.createElement('span')
         label.textContent = link.textContent
-        if (study === '3b' && link.hash === '#versions') {
+        if (study === '3b' && (link.hash === '#versions' || (parts && link.hash === '#exploded'))) {
           const frame = document.createElement('picture')
           frame.append(img)
           link.replaceChildren(frame,label)
