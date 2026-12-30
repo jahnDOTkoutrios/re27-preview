@@ -31,7 +31,9 @@
   function pack(key, sharp=false) {
     const file = String(key).padStart(2,'0') + '.bin?v='
     if (!sharp && focus !== 'sharp' && focusPack(key)) {
-      const version = key >= 28 && key <= 43 ? '2' : '1'
+      // B appears during inspection and again as the camera pulls back.
+      const board = key <= 23 || key === 61 || key === 62
+      const version = board ? '3' : key >= 28 && key <= 43 ? '2' : '1'
       return './focus/' + focus + '/' + layout + file + version
     }
     return dir + file + packVersion(key)
