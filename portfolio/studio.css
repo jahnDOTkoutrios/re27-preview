@@ -387,6 +387,14 @@ html[data-view]{scroll-behavior:auto}
 }
 .return-film img,.return-veil img{display:block;width:100%;height:100%;object-fit:cover}
 .return-film>span{display:none}
+[data-view]:not([data-return=wipe]) .return-film picture{top:0;bottom:auto}
+.return-film picture::after{content:"";position:absolute;inset:0;background:var(--edge-shade,none)}
+/* On replay keep only the remaining black page above the real film. */
+#contact.replaying{z-index:7;pointer-events:none}
+#contact.replaying .contact-body{position:fixed;inset:0 0 auto}
+#contact.replaying .contact-body::before{
+  content:"";position:absolute;inset:auto 0 100%;height:100vh;background:#000
+}
 [data-view=index] .contact-body{
   display:grid;grid-template-columns:1fr 1fr;gap:var(--pad);align-content:start;
   padding-top:clamp(37px,4vw,100px)
@@ -402,7 +410,7 @@ html[data-view]{scroll-behavior:auto}
 [data-view=index] .return-film>span{display:block;font-size:var(--title)}
 [data-view=sequence] #contact .enquiries{font-size:var(--copy);max-width:36ch}
 .return-veil{position:fixed;inset:0;background:#000;z-index:7;overflow:clip;touch-action:pinch-zoom;isolation:isolate}
-body:has(.return-veil) nav.dock{pointer-events:none}
+body:has(.return-veil,#contact.replaying) nav.dock{pointer-events:none}
 @media(hover:hover){
   #contact .mail:hover,[data-view=index] .return-film:hover{opacity:.65}
   #contact .get-files:hover{background-color:#333}
@@ -588,25 +596,13 @@ html[data-snap="off"] .frame-tour :is(#versions,#sections[data-nav="5"],.picture
    of the campaign's existing three-column photographic directory. */
 #about.triptych{
   --gutter:clamp(12px,1.45vw,24px);--curve:clamp(14px,1.4vw,24px);
-  display:block;padding:clamp(84px,8vw,162px) var(--pad)
+  display:block;padding:clamp(136px,14vw,280px) var(--pad) clamp(84px,8vw,162px)
 }
 #about.triptych .practice{margin:0 0 clamp(32px,4vw,72px)}
 #about.triptych h2{margin:0;line-height:1.1}
 .studio-plates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gutter)}
-.studio-plates figure>img,.studio-plates .plate-film{
-  display:block;position:relative;width:100%;height:auto;aspect-ratio:16/10;
-  border-radius:var(--curve);object-position:50% 40%;overflow:hidden
-}
-.studio-plates .plate-film{
-  appearance:none;margin:0;border:0;padding:0;background:none;cursor:pointer;isolation:isolate
-}
-/* Clip both media layers once, just inside their last row of pixels.
-   Video and still layers can round a fractional grid edge differently. */
-#about .plate-film :is(video,img){
-  display:block;position:absolute;inset:-1px;width:calc(100% + 2px);height:calc(100% + 2px);object-fit:cover
-}
-.plate-film video{opacity:0;transition:opacity .28s var(--rail-ease)}
-.plate-film video.visible{opacity:1}
+.studio-plates figure>img{height:auto;aspect-ratio:16/10;border-radius:var(--curve)}
+.studio-plates figure:first-child>img{object-position:50% 40%}
 #about .studio-plates figcaption{
   margin-top:clamp(14px,1.3vw,24px);max-width:36ch;text-wrap:pretty;
   line-height:1.25;font-size:var(--copy)
@@ -677,34 +673,58 @@ html[data-snap="off"] .frame-tour :is(#versions,#sections[data-nav="5"],.picture
   [data-heading=pair] .venue{max-width:15ch}
 }
 
-/* Collaborations. The heading and first two photographs share a spine.
-   Only scale the visible pair. The horizontal scroll distance never changes. */
+/* Use the same text columns as A closer look. Three smaller prints open
+   into the two-up rail without changing its measured scroll distance. */
 [data-heading=studio] #collaborations{
-  --initial-scale:.58;
+  --initial-scale:.46;
   padding-top:clamp(82px,12svh,170px)
 }
 [data-heading=studio] #collaborations .exhibition{
-  width:calc(100% * var(--initial-scale) + var(--gutter));
-  margin-inline:auto;padding:0 0 clamp(28px,4.6svh,64px)
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  padding:0 var(--pad) clamp(52px,8.5svh,112px)
 }
 [data-heading=studio] #collaborations .intro{
-  max-width:41ch;padding-top:.15em;text-wrap:pretty
+  grid-column:2/-1;max-width:41ch;padding-top:.15em;text-wrap:pretty
 }
-@media(max-width:1140px){
-  [data-heading=studio] #collaborations{--initial-scale:.69}
+/* The blue backdrop ends just below the reflector. Keep the lower edge
+   fixed at row 1650 of the 1800px photograph for either cover direction. */
+[data-heading=studio] #collaborations .work img.reflector{
+  height:calc(100% * 12 / 11);object-position:50% calc(100% * 11 / 12)
+}
+@media(max-width:1140px) and (max-aspect-ratio:8/5){
+  [data-heading=studio] #collaborations{--initial-scale:.54}
+}
+@media(prefers-reduced-motion:no-preference) and (min-height:451px){
+  [data-heading=studio] .work:nth-child(-n+3){
+    --start:0;
+    --rest:clamp(0,1 - (var(--approach,1) - var(--start)) / .72,1);
+    --lift:calc(var(--rest) * var(--rest));
+    translate:0 calc(var(--lift) * clamp(108px,23svh,250px));
+    opacity:calc(1 - .78 * var(--lift))
+  }
+  [data-heading=studio] .work:nth-child(2){--start:.14}
+  [data-heading=studio] .work:nth-child(3){--start:.28}
 }
 @media(prefers-reduced-motion:no-preference) and (min-height:451px) and (min-width:761px) and (min-aspect-ratio:10/11){
-  [data-heading=studio] .work:nth-child(-n+2){
+  [data-heading=studio] .work:is(:nth-child(-n+3),:nth-last-child(-n+3)){
+    /* Centre the middle print. Close up its neighbours by the amount
+       each print shrinks, leaving one gutter on each side. */
+    --side:0;
+    --shift:calc(var(--offset,0%) + var(--side) * (100% * (1 - var(--initial-scale)) - var(--gutter)) - 50% * var(--initial-scale));
     --size:calc(1 - (1 - var(--initial-scale)) * var(--edge));
-    --seam:calc(var(--edge) * var(--gutter) * .5);
-    transform-origin:top right;
-    transform:translateX(calc(-1 * var(--seam))) scale(var(--size));
-    border-radius:calc(var(--radius) / var(--size))
-  }
-  [data-heading=studio] .work:nth-child(2){
+    /* Begin close to the native 4:5 crop and match the screen at the pin. */
+    height:calc(100% + var(--edge) * (min(62.5vw,122%) - 100%));
     transform-origin:top left;
-    transform:translateX(var(--seam)) scale(var(--size))
+    transform:translate(calc(var(--edge) * var(--shift)),var(--align-y,0px)) scale(var(--size));
+    border-radius:calc(var(--edge) * var(--curve) / var(--size))
   }
+  [data-heading=studio] .work:nth-last-child(-n+3){
+    --edge:var(--closing,0);
+    --offset:100%;
+    --align-y:calc(100dvh - 100% * var(--size))
+  }
+  [data-heading=studio] .work:is(:first-child,:nth-last-child(3)){--side:1}
+  [data-heading=studio] .work:is(:nth-child(3),:last-child){--side:-1}
 }
 
 /* Keep the title with the prints on phones. The next edge is visible,
@@ -721,7 +741,7 @@ html[data-snap="off"] .frame-tour :is(#versions,#sections[data-nav="5"],.picture
     padding-block:clamp(20px,4svh,60px) calc(var(--key) + var(--bottom) + 12px)
   }
   [data-heading=studio] #collaborations .exhibition{
-    width:100%;display:block;margin:0;padding:0 var(--pad) clamp(20px,3.4svh,42px)
+    width:100%;display:block;margin:0;padding:0 var(--pad) clamp(28px,5.4svh,56px)
   }
   [data-heading=studio] #collaborations .intro{
     margin-top:clamp(12px,2svh,22px);padding:0
@@ -737,6 +757,9 @@ html[data-snap="off"] .frame-tour :is(#versions,#sections[data-nav="5"],.picture
   }
   [data-heading=studio] #collaborations .work img{
     min-height:0;border-radius:var(--curve);translate:none
+  }
+  [data-heading=studio] #collaborations .work img.reflector{
+    border-radius:0;clip-path:inset(0 0 calc(100% / 12) round var(--curve))
   }
   [data-heading=studio] #collaborations .work figcaption{
     position:static;padding:12px 0 0;background:none;opacity:1;gap:.85em

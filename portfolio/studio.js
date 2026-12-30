@@ -169,13 +169,10 @@
     pictures.addEventListener('pointercancel',() => { down = null })
     pictures.addEventListener('click',e => {
       if (!down || Math.hypot(down[0]-e.clientX,down[1]-e.clientY)>9) return
-      if (compactSpread && !narrow.matches && drive.enabled() && pinTop() > 2) {
-        if (e.target.closest('.work')) choose(0)
-        return
-      }
-      // The opening strip consists of the real photographs. Select the
-      // spread that contains the clicked piece, even halfway through opening.
-      if (entrance === 'strip' && drive.enabled() && header.getBoundingClientRect().bottom + opening() > 2) {
+      // Both sets of three prints span two different spreads.
+      const prints = compactSpread && !narrow.matches
+      if (drive?.enabled() && (((entrance === 'strip' || prints) && pinTop() + opening() > 2) ||
+          (prints && show.getBoundingClientRect().bottom < innerHeight - 2))) {
         const index = works.indexOf(e.target.closest('.work'))
         if (index !== -1) choose(stops.findLastIndex(stop => stop.index <= index))
         return
@@ -316,13 +313,32 @@
     // Scroll changes only the visual crops, never the page geometry.
     // A fling or a chapter link can jump over the entire header between
     // frames. Update the crop even when the header never intersected.
-    let lastEdge
+    const chapter = show.closest('#collaborations')
+    let lastEdge, lastApproach, lastClosing
     const draw = () => {
       if (show.classList.contains('held')) return
       const rect = header.getBoundingClientRect()
-      const top = show.closest('#collaborations').getBoundingClientRect().top
-      const bottom = (introInside() ? show.getBoundingClientRect().top : rect.bottom) -
-        (show.classList.contains('passing') ? top : 0)
+      const top = chapter.getBoundingClientRect().top
+      const bounds = show.getBoundingClientRect()
+      const passing = show.classList.contains('passing')
+      const bottom = (introInside() ? bounds.top : rect.bottom) - (passing ? top : 0)
+      // Rise into place before the section reaches its anchor. Keep this
+      // separate from the later expansion and the horizontal travel.
+      if (compactSpread) {
+        const approach = reduce.matches ? 1 : clamp(1 - top / Math.max(innerHeight * .4, innerHeight - (rect.bottom - top)))
+        if (approach !== lastApproach) {
+          lastApproach = approach
+          pictures.style.setProperty('--approach',approach.toFixed(4))
+        }
+        // As the sticky rail releases, fold the final three back into
+        // prints. This uses normal page travel, never a second scroll lock.
+        const exit = (innerHeight - bounds.bottom) / (innerHeight * .4)
+        const closing = reduce.matches || narrow.matches || passing ? 0 : clamp(exit)
+        if (closing !== lastClosing) {
+          lastClosing = closing
+          pictures.style.setProperty('--closing',(closing * closing * (3 - 2 * closing)).toFixed(5))
+        }
+      }
       const inset = opening()
       const t = reduce.matches || introInside() || (entrance && innerHeight <= 450) ? 0 : compactSpread
         ? clamp(bottom / (rect.bottom - top))
@@ -458,8 +474,8 @@
   if (about === 'triptych') studioTriptych()
   else if (about === 'scenes') practiceScenes()
 
-  // The three-column version pairs the studio introduction with the
-  // installation and uses its own films for the two product stories.
+  // Use stills throughout the triptych. The separate scenes study keeps
+  // its own controls and films.
   function studioTriptych() {
     const section = document.querySelector('#about')
     const source = section.querySelector('template').content.cloneNode(true)
@@ -469,91 +485,25 @@
     row.className = 'studio-plates'
     const statement = heading.querySelector('.statement').textContent.trim()
     heading.replaceChildren(heading.querySelector('h2'))
-    const films = new Map()
-    const auto = () => !reduce.matches && !navigator.connection?.saveData
-    const touch = matchMedia('(hover:none) and (max-width:760px)')
-
-    function pause(button) {
-      films.get(button)?.pause()
-      button.setAttribute('aria-pressed','false')
-    }
-    function play(button) {
-      if (document.hidden) return
-      for (const other of films.keys()) if (other !== button) pause(other)
-      let video = films.get(button)
-      if (!video) {
-        video = document.createElement('video')
-        films.set(button,video)
-        video.muted = true
-        video.playsInline = true
-        video.setAttribute('aria-hidden','true')
-        video.src = button.dataset.clip
-        video.addEventListener('playing',() => {
-          video.classList.add('visible')
-          button.setAttribute('aria-pressed','true')
-        })
-        video.addEventListener('ended',() => pause(button))
-        video.addEventListener('error',() => {
-          video.classList.remove('visible')
-          pause(button)
-        })
-        button.append(video)
-      }
-      video.play().catch(() => { if (video.paused) pause(button) })
-    }
-    // On a narrow touch screen, preview each film once as it comes into
-    // view. A deliberate tap can always pause or play it, including with
-    // reduced motion or data saving, where the still is the default.
-    const inView = new IntersectionObserver(entries => {
-      for (const {target,intersectionRatio} of entries) {
-        if (!intersectionRatio) pause(target)
-        else if (intersectionRatio >= .8 && auto() && touch.matches && !films.has(target)) play(target)
-      }
-    },{threshold:[0,.8]})
     source.querySelectorAll('.practice-notes button').forEach(note => {
-      const {plate:clip,plateAlt} = note.dataset
+      const {plate:still,plateAlt} = note.dataset
       const plate = document.createElement('figure')
       plate.dataset.reveal = ''
       const copy = document.createElement('figcaption')
       note.querySelector('span').remove() // Only the numbered version uses the index.
-      copy.textContent = clip ? note.textContent.trim() :
+      copy.textContent = still ? note.textContent.trim() :
         statement + ' Here, eight Re27 pendants hang at different heights.'
-      if (clip) {
-        const button = document.createElement('button')
-        button.type = 'button'
-        button.className = 'plate-film'
-        button.setAttribute('aria-label','Play or pause film. ' + plateAlt)
-        button.setAttribute('aria-pressed','false')
-        button.dataset.clip = '../portfolio/' + clip + '.mp4'
-        const image = new Image()
+      const image = still ? new Image() : photo
+      if (still) {
         image.loading = 'lazy'
-        image.src = '../portfolio/' + clip + '.webp'
+        image.src = '../portfolio/' + still + '.webp'
         image.alt = plateAlt
-        button.append(image)
-        button.addEventListener('pointerenter',e => {
-          if (e.pointerType === 'mouse' && auto()) play(button)
-        })
-        button.addEventListener('pointerleave',e => {
-          if (e.pointerType === 'mouse' && auto()) pause(button)
-        })
-        button.addEventListener('click',() => {
-          if (button.getAttribute('aria-pressed') === 'true') pause(button)
-          else play(button)
-        })
-        plate.append(button)
-        inView.observe(button)
-      } else plate.append(photo)
-      plate.append(copy)
+      }
+      plate.append(image,copy)
       row.append(plate)
     })
-    function updateMedia() {
-      if (document.hidden || !auto()) films.forEach((_,button) => pause(button))
-    }
     section.classList.add('triptych')
     section.replaceChildren(heading,row,source.querySelector('.practice-link'))
-    reduce.addEventListener('change',updateMedia)
-    document.addEventListener('visibilitychange',updateMedia)
-    updateMedia()
   }
 
   // Let each sentence illustrate itself. Keep the original photograph as
@@ -670,6 +620,16 @@
   const details = contact.querySelector('.contact-body')
   const poster = bridge.querySelector('picture')
   const focusReturn = view !== 'index' && ending === 'focus'
+  const reel = hero.querySelector('.reel')
+  const movie = reel.querySelector('video')
+  function cueOpening() {
+    // Never show a frame left over from the previous visit to the film.
+    // The poster is frame zero and remains in place until 'playing'.
+    if (movie.paused && movie.currentTime > 0 && !movie.seeking) {
+      movie.classList.remove('loaded')
+      movie.currentTime = 0
+    }
+  }
   const scrollKey = e => ['ArrowDown','PageDown',' ','End'].includes(e.key)
   let returning = false
   function restart() {
@@ -687,27 +647,6 @@
       returning = false
       return
     }
-    const veil = document.createElement('div')
-    veil.className = 'return-veil'
-    veil.setAttribute('aria-hidden','true')
-    // Both layers use the same source, crop and filter. At the end of
-    // the scroll the photograph already covers the whole viewport.
-    const photo = poster.cloneNode(true)
-    photo.querySelector('img').loading = 'eager'
-    veil.append(photo)
-    document.body.append(veil)
-    const top = Math.max(0,details.getBoundingClientRect().bottom)
-    const wipe = ending === 'wipe' && view !== 'index'
-    const covered = view !== 'index' && top < 2
-    const cover = wipe
-      ? veil.animate([{clipPath:'inset('+top+'px 0 0)'},{clipPath:'inset(0px 0 0)'}],
-          {duration:Math.min(560,310 + top*.33),easing:'cubic-bezier(.53,0,.22,1)',fill:'both'})
-      : veil.animate([{opacity:covered ? 1 : 0},{opacity:1}],{duration:covered ? 34 : 240,fill:'both'})
-    // Continue from the sharpness reached by scrolling, including when
-    // the visitor clicks during the reveal. The clone carries --clarity.
-    photo.animate([{transform:'scale(1)',filter:'blur(0px) brightness(1)'}],
-      {duration:focusReturn ? 590 : 620,delay:focusReturn ? 0 : cover.effect.getTiming().duration,
-       easing:'cubic-bezier(.22,.64,.24,1)',fill:'both'})
     // Suppress only the momentum that triggered this return. A tail
     // reaching the film would otherwise immediately advance to the bulb.
     const lock = new AbortController()
@@ -737,9 +676,8 @@
       e.stopPropagation()
     }
     for (const type of ['wheel','touchmove','keydown']) addEventListener(type,protect,{capture:true,passive:false,signal:lock.signal})
-    cover.onfinish = () => {
-      const movie = hero.querySelector('video')
-      if (movie?.readyState && movie.currentTime > 0) movie.currentTime = 0
+    function openFilm() {
+      cueOpening()
       reset()
       // A scroll already running on the compositor can still deliver a
       // final offset after the reset, even with new wheel events blocked.
@@ -747,12 +685,68 @@
       addEventListener('scroll', e => {
         if (e.target === document && scrollY > 0) window.scrollTo({top:0,behavior:'instant'})
       },{capture:true,passive:true,signal:lock.signal})
-      const reveal = veil.animate([{opacity:1},{opacity:0}], {duration:480,delay:focusReturn ? 60 : 140,easing:'ease-in-out',fill:'both'})
+    }
+    function complete() {
+      if (lastDelta > 0 && performance.now()-lastWheel < 120) drain()
+      else release()
+      returning = false
+    }
+
+    if (focusReturn) {
+      // Hand off at frame zero, at the same scale and blur. Only Contact
+      // moves away. The opening reel itself finishes coming into focus.
+      const bounds = details.getBoundingClientRect()
+      const {transform,filter} = getComputedStyle(poster)
+      const duration = Math.min(570, 260 + Math.max(0,bounds.bottom) * .52)
+      openFilm()
+      contact.classList.add('replaying')
+      const lift = details.animate([
+        {transform:'translateY(' + bounds.top + 'px)'},
+        {transform:'translateY(-100%)'}
+      ],{duration,easing:'cubic-bezier(.22,.62,.32,1)',fill:'both'})
+      const focus = reel.animate([
+        {transform,filter},
+        {transform:'scale(1)',filter:'blur(0px) brightness(1)'}
+      ],{duration:Math.max(560,duration),easing:'cubic-bezier(.27,.56,.3,1)'})
+      // Let the footer edge clear the centre line before the title appears.
+      for (const word of hero.querySelectorAll('h1 span')) {
+        word.animate([{opacity:0,transform:'translateX(var(--inset-x, 0px))'},
+          {opacity:1,transform:'none'}],{
+          delay:duration * .24,duration:430,easing:'cubic-bezier(.21,.66,.24,1)',fill:'backwards'
+        })
+      }
+      focus.onfinish = focus.oncancel = () => {
+        contact.classList.remove('replaying')
+        lift.cancel()
+        complete()
+      }
+      return
+    }
+
+    // Keep the original wipe and index studies available for comparison.
+    const veil = document.createElement('div')
+    veil.className = 'return-veil'
+    veil.setAttribute('aria-hidden','true')
+    const photo = poster.cloneNode(true)
+    photo.querySelector('img').loading = 'eager'
+    veil.append(photo)
+    document.body.append(veil)
+    const top = Math.max(0,details.getBoundingClientRect().bottom)
+    const wipe = ending === 'wipe' && view !== 'index'
+    const covered = view !== 'index' && top < 2
+    const cover = wipe
+      ? veil.animate([{clipPath:'inset('+top+'px 0 0)'},{clipPath:'inset(0px 0 0)'}],
+          {duration:Math.min(560,310 + top*.33),easing:'cubic-bezier(.53,0,.22,1)',fill:'both'})
+      : veil.animate([{opacity:covered ? 1 : 0},{opacity:1}],{duration:covered ? 34 : 240,fill:'both'})
+    photo.animate([{transform:'scale(1)',filter:'blur(0px) brightness(1)'}],
+      {duration:620,delay:cover.effect.getTiming().duration,
+       easing:'cubic-bezier(.22,.64,.24,1)',fill:'both'})
+    cover.onfinish = () => {
+      openFilm()
+      const reveal = veil.animate([{opacity:1},{opacity:0}], {duration:480,delay:140,easing:'ease-in-out',fill:'both'})
       reveal.onfinish = () => {
-        if (lastDelta > 0 && performance.now()-lastWheel < 120) drain()
-        else release()
         veil.remove()
-        returning = false
+        complete()
       }
     }
   }
@@ -763,6 +757,13 @@
   })
 
   if (focusReturn) {
+    // Match the actual video crop, including the extra area behind iOS chrome.
+    const matchReel = () => {
+      poster.style.height = reel.offsetHeight + 'px'
+      poster.style.setProperty('--edge-shade',getComputedStyle(reel,'::after').backgroundImage)
+    }
+    new ResizeObserver(matchReel).observe(reel)
+    matchReel()
     // The image is sticky. Measure the edge of the black page above it.
     // Follow the actual scroll, including inertial scrolling after touchend.
     let previous = scrollY, clarity = 0
@@ -774,6 +775,7 @@
       const rect = details.getBoundingClientRect()
       const amount = Math.min(.5,clamp(1 - rect.bottom / innerHeight))
       if (amount !== clarity) {
+        if (!clarity) cueOpening()
         clarity = amount
         poster.style.setProperty('--clarity',clarity)
       }
