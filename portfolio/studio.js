@@ -790,6 +790,7 @@
   const details = contact.querySelector('.contact-body')
   const poster = bridge.querySelector('picture')
   const focusReturn = view !== 'index' && ending === 'focus'
+  const campaignReturn = document.body.classList.contains('frame-compact-campaign')
   const reel = hero.querySelector('.reel')
   const movie = reel.querySelector('video')
   function cueOpening() {
@@ -875,20 +876,26 @@
     }
 
     if (focusReturn) {
-      // Keep the cover fixed at the footer until the reveal has finished.
-      // Reset the assembly and scrollbar behind the already playing film.
+      // Measure the visible footer before either path changes the page.
       const bounds = details.getBoundingClientRect()
       const {transform,filter} = getComputedStyle(poster)
       const distance = Math.max(0,bounds.bottom)
       const duration = Math.min(570, 300 + distance * .5, speed ? Math.max(180, 2.5 * distance / speed) : Infinity)
       // First control point sets the initial velocity, final one lands flat.
       const slope = speed ? Math.min(3, speed * duration / Math.max(1,distance)) : 1.25
-      const floating = document.documentElement.classList.contains('re27-overlay')
+      const html = document.documentElement
+      const floating = html.classList.contains('re27-overlay')
+      // A full-width fixed layer at the top can make Safari paint a solid
+      // bar. Return to the real hero first and lift the footer above it
+      // in document coordinates. Keep this choice stable during rotation.
+      const inPage = floating && campaignReturn &&
+        matchMedia('(max-width:860px), (hover:none) and (pointer:coarse)').matches
       cueOpening()
       contact.style.setProperty('--replay-height',contact.offsetHeight+'px')
-      if (!floating) openFilm(false)
+      if (inPage) html.classList.add('replay-in-page')
       hero.classList.add('replaying')
       contact.classList.add('replaying')
+      if (!floating || inPage) openFilm(false)
       const lift = details.animate([
         {transform:'translateY(' + bounds.top + 'px)'},
         {transform:'translateY(-100%)'}
@@ -909,11 +916,17 @@
         })
       }
       focus.onfinish = focus.oncancel = () => {
-        if (floating) openFilm(false)
+        if (floating && !inPage) openFilm(false)
         hero.querySelector('h1').classList.remove('departed')
         contact.classList.remove('replaying')
         contact.style.removeProperty('--replay-height')
         lift.cancel()
+        if (inPage) {
+          // Restore hit testing before the next touch. The momentum
+          // guard can drain independently of the visual transition.
+          hero.classList.remove('replaying')
+          html.classList.remove('replay-in-page')
+        }
         complete()
       }
       return
@@ -960,9 +973,8 @@
     }
     new ResizeObserver(matchReel).observe(reel)
     matchReel()
-    // The image is sticky. Measure the edge of the black page above it.
+    // Measure the edge of the black page above the stationary picture.
     // Follow the actual scroll, including inertial scrolling after touchend.
-    const campaignReturn = document.body.classList.contains('frame-compact-campaign')
     const returnAt = campaignReturn ? .66 : .5
     let previous = scrollY, clarity = 0, lastScroll = 0, speed = 0
     function focusFrame(e) {

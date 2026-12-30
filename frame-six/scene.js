@@ -29,6 +29,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
   const origin=()=>scrollY+root.getBoundingClientRect().top
   const traceStage=i=>trace?.('stage',Math.round(scrollY),i)
   const capture={capture:true,passive:false}
+  let flightFrame=0
   let rail,stopHeight,point=0,phase=0,frame=0,last,engaged=false,tween=0
   let finger,tail=0,direction=0,savedPart=-1
   let join=null,runwayTrip=null
@@ -250,7 +251,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
   }
   // Both layouts share the same entrance and anchored zoom.
   const iris=trial.sequence?.useIris
-  const elastic=edges&&trial.sequence&&!flower&&!iris&&new URLSearchParams(location.search).get('entrySnap')==='elastic'
+  const elastic=edges&&trial.sequence&&!flower&&!iris&&new URLSearchParams(location.search).get('entrySnap')!=='classic'
   const slideInMs=iris?570:760,zoomInMs=iris?280:490,zoomOutMs=iris?160:420
   // Follow the actual compositor clock. Showing the controls must not
   // interrupt the camera animation or start a second move to A.
@@ -738,6 +739,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
   trial.syncScene=sync
   if(!flower)hero.inert=!trial.film
   trial.arrive=(dest,replay=false)=>{
+    stopFlight()
     resetPull()
     if(flower){
       runwayTrip=null
@@ -773,6 +775,10 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     // A footer replay is already covered by a fade. Restore the hero
     // directly so its first frame never exposes the assembly underneath.
     if(dest===hero&&replay){
+      // The next entrance starts at the film, not from the Editions side.
+      landing=false
+      tail=direction=0
+      root.classList.remove('in-scene')
       room(false)
       setFilm(true)
       change(-2,false)
@@ -805,7 +811,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     new ResizeObserver(measure).observe(rail)
     let timer
     rail.addEventListener('scroll',()=>{
-      if(!engaged||tween||!stopHeight)return
+      if(flightFrame||!engaged||tween||!stopHeight)return
       const x=rail.scrollTop/stopHeight
       trace?.('rail',Math.round(rail.scrollTop),Math.round(x*100)/100)
       if(edges){
@@ -817,7 +823,36 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
       timer=setTimeout(()=>trace?.('railEnd',point,Math.round(rail.scrollTop)),140)
     },{passive:true})
   }
+  // A-F taps have a different clock from free scrolling. Keep the native
+  // rail at the actual pose so a gesture can take over without a jump.
+  function stopFlight(){
+    cancelAnimationFrame(flightFrame)
+    flightFrame=0
+  }
+  if(edges&&trial.sequence?.travelTo){
+    for(const event of ['wheel','touchstart','pointerdown','keydown','pagehide']){
+      window.addEventListener(event,stopFlight,{capture:true,passive:true})
+    }
+    document.addEventListener('visibilitychange',stopFlight)
+  }
+  function flyTo(i){
+    const advance=trial.sequence?.travelTo?.(i)
+    if(!advance)return false
+    const tick=()=>{
+      if(!engaged||tween||frame||dialog()||trial.film||point===6)return stopFlight()
+      const next=advance()
+      if(next!==point||next===i){
+        point=next
+        rail.scrollTop=next*stopHeight
+        show(next)
+      }
+      flightFrame=point===i?0:requestAnimationFrame(tick)
+    }
+    flightFrame=requestAnimationFrame(tick)
+    return true
+  }
   function visit(i){
+    stopFlight()
     resetPull()
     if(overview&&tween){
       // Only explicit controls can request the next move during the zoom.
@@ -827,6 +862,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     trace?.('jump',i)
     if(edges&&i<6){
       if(point<6){
+        if(engaged&&!frame&&flyTo(i))return
         rail.scrollTo({top:i*stopHeight,behavior:'smooth'})
         return
       }

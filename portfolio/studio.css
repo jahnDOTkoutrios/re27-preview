@@ -432,6 +432,22 @@ html[data-view]{scroll-behavior:auto}
 .return-film>span{display:none}
 [data-view]:not([data-return=wipe]) .return-film picture{top:0;bottom:auto}
 .return-film picture::after{content:"";position:absolute;inset:0;background:var(--edge-shade,none)}
+/* Keep the same stationary crop on approach without a viewport-sized
+   sticky surface at the Safari toolbar. Translate only the photograph,
+   leaving the scale and blur available for the film handoff. */
+@supports (view-timeline-name:--return-film) and (animation-range:entry 0% entry 100%){
+  @media(max-width:860px),(hover:none) and (pointer:coarse){
+    html.re27-overlay[data-view=flow]:not([data-return=wipe]) .frame-compact-campaign .return-film{
+      position:relative;bottom:auto;view-timeline-name:--return-film;view-timeline-inset:0
+    }
+    html.re27-overlay[data-view=flow]:not([data-return=wipe]) .frame-compact-campaign .return-film picture{
+      animation:reveal-film auto linear both;
+      animation-timeline:--return-film;
+      animation-range:entry 0% entry 100%
+    }
+    @keyframes reveal-film{from{translate:0 -100dvh}to{translate:0 0}}
+  }
+}
 /* Float the real film under the departing footer. Hold the document
    height until the film has settled, including during touch momentum. */
 #contact.replaying{z-index:7;pointer-events:none;background:none;height:var(--replay-height)}
@@ -440,6 +456,12 @@ html[data-view]{scroll-behavior:auto}
 html.re27-overlay .frame-six #top.cover.replaying{
   position:fixed;inset:0 0 auto;transform:none;pointer-events:none
 }
+/* The mobile reveal starts at document zero. Keep the footer's height
+   in flow, but let its moving content share the hero's origin and z-order. */
+html.replay-in-page .frame-six #top.cover.replaying{position:absolute}
+.replay-in-page #contact.replaying{position:static;isolation:auto}
+.replay-in-page #contact.replaying .contact-body{position:absolute;z-index:7}
+.replay-in-page #contact.replaying .return-film{display:none}
 #top.replaying h1,#top.replaying h1 span{--leave:0;transition:none}
 #contact.replaying .contact-body::before{
   content:"";position:absolute;inset:auto 0 100%;height:100vh;background:#000

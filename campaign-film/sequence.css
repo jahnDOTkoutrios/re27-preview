@@ -3,11 +3,17 @@
 .frame-compact-campaign #top[data-hero="film"] > .reel > .shot{
   inset:-1px 0 auto;height:calc(100% + 2px)
 }
-/* The fold clips all exterior shadows until its very last frame. Keep
-   the glass rim inside the mask and rely on the fading backdrop for depth. */
+/* Stop the black fill at the inner edge. The existing border widths
+   expose only the fading grey rim, including top-only mobile sheets. */
+.frame-compact-campaign dialog.panel:is(#order,.campaign-sheet,#studio){
+  border-color:transparent;
+  background:linear-gradient(#000,#000) padding-box,
+    linear-gradient(160deg,#b8b8b86b,#b8b8b82e 38%,#b8b8b800 74%) border-box
+}
+/* An exterior shadow would pop in when the opening clip is removed. */
 @media(min-width:681px){
   [data-open-cards] .frame-compact-campaign .panel:is(#order,.campaign-sheet){
-    box-shadow:var(--edge-light)
+    box-shadow:none
   }
 }
 /* Reserve the original tour's layout and controls. Only the artwork changes. */
@@ -37,7 +43,7 @@
     top:max(6px,env(safe-area-inset-top),calc(var(--tour-top) - 5px));
     left:max(var(--pad),env(safe-area-inset-left));padding:3px
   }
-  #exploded .focus-picker button{font-size:14px;padding:0 clamp(10px,3vw,14px)}
+  #exploded .focus-picker button{font-size:14px;padding:0 clamp(6px,2.05vw,14px)}
 }
 /* The aperture stays at the actual viewport edge. A smooth gradient
    spans 15% of the screen with no opaque strip over the artwork. */
@@ -412,10 +418,13 @@ html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-inde
   }
 }
 
-/* 03B.8 keeps the two headings and the last baseline aligned. The
-   first track absorbs the space above the four shorter iiode rows. */
+/* Two iiode rows to one thumbnail. About aligns with Specifications
+   and Services with A closer look, including on narrow screens. */
+.frame-tour #sections[data-nav="3b"][data-picker=bottom]{
+  --nav-line:clamp(44px,11.4vw,48px)
+}
 .frame-tour #sections[data-nav="3b"][data-picker=bottom] .nav-layout>div:last-child{
-  --studio-line:max(24px, var(--nav-line) / 2);
+  --studio-line:calc(var(--nav-line) / 2);
   grid-template-rows:1fr repeat(4,var(--studio-line));
   padding-bottom:calc(var(--gutter) + (var(--thumb) * 9 / 16 - var(--studio-line)) / 2)
 }

@@ -17,9 +17,9 @@
   const layout = portrait.matches ? 'portrait/' : 'wide/'
   const dir = './' + layout
   const params = new URLSearchParams(location.search)
-  const focusModes = ['sharp','subtle','shallow']
+  const focusModes = ['sharp','subtle','film','shallow']
   const study = params.get('focus')
-  let focus = focusModes.includes(study) ? study : 'sharp'
+  let focus = focusModes.includes(study) ? study : 'film'
   const focusPack = key => key >= 3 && key <= 63
   // Reuse the lens preload and unchanged packs on repeat visits.
   const packVersion = key => (key >= 39 && key <= 58) || key >= 68 ? '8zb'
@@ -27,9 +27,12 @@
     : key >= 21 && key <= 41 ? '8z'
     : key >= 42 && key <= 63 ? '8w' : '8'
   const still = n => dir + String(n).padStart(3,'0') + '.webp?v=' + packVersion(Math.floor(n / packSize))
-  function pack(key) {
+  function pack(key, sharp=false) {
     const file = String(key).padStart(2,'0') + '.bin?v='
-    if (focus !== 'sharp' && focusPack(key)) return './focus/' + focus + '/' + layout + file + '1'
+    if (!sharp && focus !== 'sharp' && focusPack(key)) {
+      const version = key >= 28 && key <= 43 ? '2' : '1'
+      return './focus/' + focus + '/' + layout + file + version
+    }
     return dir + file + packVersion(key)
   }
   stage.className = 'optic-pass'
@@ -72,7 +75,7 @@
     }
     root.append(picker)
     document.addEventListener('keydown',e=>{
-      if (!['1','2','3'].includes(e.key) || e.altKey || e.metaKey || e.ctrlKey || e.defaultPrevented ||
+      if (!['1','2','3','4'].includes(e.key) || e.altKey || e.metaKey || e.ctrlKey || e.defaultPrevented ||
           !picker.getClientRects().length || getComputedStyle(picker).visibility!=='visible' ||
           document.querySelector('dialog[open],#sections.expanded') || e.target.closest?.('input,textarea,select,[contenteditable]')) return
       select(focusModes[Number(e.key)-1])
@@ -81,16 +84,24 @@
   // Balance A between the two-line claim and the keys. Return to the
   // normal camera axis as the claim leaves, tied to the frame on screen.
   const lensOffset = () => stage.offsetHeight * parseFloat(getComputedStyle(stage).getPropertyValue('--lens-offset'))
+  const boardScale = [1,.92,1.074,1]
+  const approach = base - step * .75
   function placeLens(i) {
     const previous = Number(stage.dataset.frame)
     if (i < settle || !(previous >= settle)) {
       const t = Math.min(1,i/settle)
       stage.style.setProperty('--lens-hold',1-t*t*(3-2*t))
     }
+    // Reduce C's push-in and the overshoot as the camera pulls back.
+    // Match the original framing and tangent at 216 and at D.
+    if (i > step * 1.5 && i < step * 3) {
+      const segment = (i - step * 1.5) / (step / 2)
+      const k = Math.floor(segment)
+      const t = segment - k
+      stage.style.scale = String(boardScale[k]+(boardScale[k+1]-boardScale[k])*t*t*(3-2*t))
     // Give F some space, then meet the unscaled wide shot at frame 764.
     // Track the presented pose in both directions, even on a skipped frame.
-    const approach = base - step * .75
-    if (i > approach && i < 764) {
+    } else if (i > approach && i < 764) {
       const t = i <= base ? (i-approach)/(base-approach) : (764-i)/(764-base)
       stage.style.scale = String(1-.12*t*t*(3-2*t))
     } else if (stage.style.scale) {
@@ -137,6 +148,17 @@
       stage.dataset.frame = i
     }
   }
+  function createPlayer(warm=false) {
+    return window.createSequence(canvas, {
+      last, packSize, initial:frame/last, still, warm,
+      src:pack, fallback:key => pack(key,true),
+      present:i => {
+        align(i)
+        cover.hidden = true
+        canvas.style.visibility = 'visible'
+      }
+    })
+  }
   function seek(n) {
     frame = Math.max(0,Math.min(last,n))
     if (player) {
@@ -147,15 +169,7 @@
         cover.src = still(last)
         placeLens(last)
       }
-      player = window.createSequence(canvas, {
-        last, packSize, initial:frame/last, still,
-        src:pack,
-        present:i => {
-          align(i)
-          cover.hidden = true
-          canvas.style.visibility = 'visible'
-        }
-      })
+      player = createPlayer()
     }
   }
   function visible(on) {
@@ -175,6 +189,19 @@
     update()
   }, {rootMargin:'50% 0px'}).observe(root)
   document.addEventListener('visibilitychange',update)
+
+  // Give the hero first access to the network. Keep one low-priority
+  // pack compressed for the handoff. The real camera reuses it in place.
+  if (trial.film && (!location.hash || location.hash==='#top')) {
+    const movie = document.querySelector('#top video')
+    const warm = () => {
+      if (!player && inRange && !document.hidden && trial.film && !movie.paused &&
+          !document.querySelector('dialog[open],#sections.expanded')) player = createPlayer(true)
+    }
+    const schedule = () => window.requestIdleCallback ? requestIdleCallback(warm,{timeout:1400}) : setTimeout(warm,450)
+    if (movie && !movie.paused && movie.readyState>=3) schedule()
+    else movie?.addEventListener('playing',schedule,{once:true})
+  }
 
   // The entry uses the actual first frame for A. The other six bands
   // are the screws and B–F from frame 764, cropped to 256 × 864 at y=944.
@@ -197,6 +224,24 @@
   }
   trial.sequence = {
     useIris,
+    // A button follows the visible pose, even if a wheel flick outran the
+    // network. Ease at the ends and present at most one new pose per paint.
+    travelTo(destination) {
+      if (!player || !inRange || shown < 0 || shown > base) return
+      const start = shown, end = destination * step
+      const direction = Math.sign(end-start)
+      let cursor = start
+      seek(start)
+      return () => {
+        const left = Math.abs(end-cursor)
+        const ramp = Math.min(left,Math.abs(cursor-start))
+        const advance = Math.min(1,.18+Math.sqrt(ramp/8))
+        const next = left<=advance ? end : cursor+direction*advance
+        const pose = Math.round(next)
+        if (pose===drawn || player.canStep(pose)) cursor = next
+        return cursor / step
+      }
+    },
     part(i) {
       stage.style.opacity = ''
       seek(i === -1 ? last : Math.max(0,i)*step)
