@@ -898,16 +898,16 @@
     const holdPage = guardFilm && page.classList.contains('re27-overlay') &&
       touchLayout && page.clientWidth === innerWidth
     let tail = 0, lastWheel = 0, lastDelta = 0
-    const quiet = guardFilm ? 220 : 120
+    const quiet = guardFilm ? 130 : 120
     function release() {
       clearTimeout(tail)
       lock.abort()
       if (holdPage) page.classList.remove('replay-held')
       hero.classList.remove('replaying')
     }
-    function drain() {
+    function drain(delay = quiet) {
       clearTimeout(tail)
-      tail = setTimeout(release,quiet)
+      tail = setTimeout(release,delay)
     }
     const protect = e => {
       if (e.ctrlKey || e.metaKey || e.touches?.length > 1) return
@@ -956,7 +956,10 @@
         for (const type of ['pointerdown','touchstart','pagehide']) {
           addEventListener(type, release, {capture:true,passive:true,signal:lock.signal})
         }
-        drain()
+        // Count silence during the reveal as well. A continuing fling
+        // still renews the full guard, but a new swipe can start promptly.
+        const elapsed = performance.now() - lastWheel
+        drain(guardFilm ? Math.max(78,quiet - elapsed) : quiet)
       } else release()
       returning = false
     }
@@ -993,7 +996,7 @@
       const lift = details.animate([
         {transform:'translateY(' + bounds.top + 'px)'},
         {transform:'translateY(-100%)'}
-      ],{duration,easing:'cubic-bezier(.3,'+(slope*.3)+',.48,1)',fill:'both'})
+      ],{duration,endDelay:guardFilm ? Math.max(0,410-duration) : 0,easing:'cubic-bezier(.3,'+(slope*.3)+',.48,1)',fill:'both'})
       const sharpen = node => node.animate([
         {transform,filter},
         {transform:'scale(1)',filter:'blur(0px) brightness(1)'}
@@ -1031,7 +1034,11 @@
           delay:duration * .24,duration:430,easing:'cubic-bezier(.21,.66,.24,1)',fill:'backwards'
         })
       }
-      focus.onfinish = focus.oncancel = () => {
+      // Let the final blur fade finish independently of input. By this
+      // point the footer has cleared and the mobile cover is gone.
+      const landing = guardFilm ? lift : focus
+      landing.onfinish = landing.oncancel = () => {
+        landing.onfinish = landing.oncancel = null
         if (jump) cancelAnimationFrame(jump)
         if (floating && (!inPage || jump)) openFilm(false)
         if (inPage) uncover()

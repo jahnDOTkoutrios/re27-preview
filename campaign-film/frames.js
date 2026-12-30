@@ -19,6 +19,9 @@ window.createSequence = function createSequence(canvas, {last, src, fallback, st
   const missingStills = new Set()
   const endpoint = i => still && (i === 0 || i === last) && !missingStills.has(i)
   let ctx, target = -1, painted = -1, replacing = false, packs = [], nearby = []
+  // Leave a third of the input interval for painting. Use a slowly
+  // decaying peak so a single cheap decode cannot mask a busy device.
+  let sampleTime = 0, decodeMs = 0
   let travel = 0, priorSpeed = 0, streak = 0, previousPose = 0, stride = 0, repeats = 0, decodeLimit = capacity
   let stopped = false, paused = false, fast = false, repaint = 0, resolve
   const ready = new Promise(done => { resolve = done })
@@ -172,7 +175,9 @@ window.createSequence = function createSequence(canvas, {last, src, fallback, st
     decoding.set(i,true)
     const file = files.get(i)
     try {
+      const started = phone && performance.now()
       const image = await bitmap(i,file)
+      if (phone && file) decodeMs = Math.max(decodeMs*.98,performance.now()-started)
       if (paused || !decoding.get(i) || (!nearby.includes(i) && !along(i))) image.close?.()
       else {
         images.set(i,image)
@@ -205,7 +210,7 @@ window.createSequence = function createSequence(canvas, {last, src, fallback, st
     }
     if (target < 0) return
     request(target)
-    if (!files.has(target) && painted !== target) request(closest(files))
+    if (decoding.size < parallel && !files.has(target) && painted !== target) request(closest(files))
     for (let j=0; j<nearby.length && j<decodeLimit && decoding.size<parallel; j++) {
       request(nearby[j])
     }
@@ -218,8 +223,17 @@ window.createSequence = function createSequence(canvas, {last, src, fallback, st
   function draw(progress, forecast) {
     const pose = Math.min(1,Math.max(0,progress))*last
     if (stopped || !Number.isFinite(pose)) return
+    const now = phone && performance.now()
+    const interval = Math.min(17,now-sampleTime)
+    sampleTime = now
     const velocity = pose - previousPose
+    // Two successive deltas larger than a pack are a continuous flick,
+    // not isolated seeks. Let useful in-flight frames finish even when
+    // the predicted pose is too uncertain to expand the download window.
+    const flick = !forecast && target >= 0 && pose > 0 && pose < scrollEnd &&
+      Math.abs(velocity) > packSize && priorSpeed*Math.sign(velocity) > packSize
     streak = Math.abs(velocity - priorSpeed)<0.5 && !forecast ? streak + 1 : 0
+    const trend = (velocity+priorSpeed)/2
     priorSpeed = velocity
     previousPose = pose
     const n = Math.round(pose)
@@ -252,12 +266,31 @@ window.createSequence = function createSequence(canvas, {last, src, fallback, st
       const ahead = key+j*direction
       if (ahead >= 0 && ahead <= end) packs.push(ahead)
     }
+    // When a sustained swipe outruns the stream, promote one pack
+    // roughly six ticks ahead. Keep the exact target next in line.
+    if (swiping && fast) {
+      if (!files.has(n) && Math.abs(n-painted) >= 2*packSize) {
+        const limit = direction > 0 ? group(scrollEnd)-key : key
+        const slot = Math.min(limit,packs.length-1,Math.max(1,Math.round(Math.abs(velocity)*6/packSize)))
+        if (slot > 0) packs.unshift(...packs.splice(slot,1))
+      }
+      // When F is already in range, put its landing ahead of speculative
+      // neighbours so the first frame of the join is ready on release.
+      const landing = direction > 0 ? packs.indexOf(group(scrollEnd)) : -1
+      if (landing > 1) packs.splice(1,0,...packs.splice(landing,1))
+    }
     const behind = key-direction
     if (behind >= 0 && behind <= end) packs.push(behind)
     // Keep in-flight intermediates during a sustained flick, or slower
     // connections could keep cancelling every request before it arrives.
     for (const [k,controller] of loading) {
-      if (Math.abs(k-key) <= 2 || packs.includes(k) || (fast && (key-k)*direction > 0)) continue
+      if (Math.abs(k-key) <= 2 || packs.includes(k)) continue
+      // On a reversal old predictions beyond the painted pose cannot
+      // contribute an intermediate image. Release their network slots.
+      const edge = direction > 0 ? (k+1)*packSize-1 : k*packSize
+      const useful = fast || (flick && (painted < 0 || along(edge)))
+      // Reserve a slot for the final pose if the swipe lands on F.
+      if (useful && (key-k)*direction > 0 && (n !== scrollEnd || loading.size < network)) continue
       abortPack(k,controller)
     }
     // Retain a little extra compressed history for quick reversals.
@@ -279,14 +312,18 @@ window.createSequence = function createSequence(canvas, {last, src, fallback, st
     let order
     // A third parallel decoder already covers the slower desktop strides.
     const threshold = parallel === 3 ? 2.5 : 1
-    if (!forecast && !jump && !parked && velocity*direction > threshold && streak >= 8 &&
-        Math.abs(velocity-step) > 1e-6) {
-      const next = pose+velocity
+    // On a responsive touch decoder, predict sooner from the last two
+    // deltas. The second slot covers rounding on a slightly uneven swipe.
+    const quick = phone && interval > 10 && decodeMs < interval*2/3 &&
+      (!jump || flick) && n < scrollEnd && velocity*direction > 1 && streak >= 1
+    if (!forecast && !parked && Math.abs(velocity-step) > 1e-6 &&
+        (quick || (!jump && velocity*direction > threshold && streak >= 8))) {
+      const next = pose+(quick ? trend : velocity)
       const first = Math.round(next)
       const side = next >= first ? 1 : -1
-      order = new Set([n,first,Math.round(next+velocity),first+side,first-side])
-      // Keep the adjacent candidate for an uncertain rounding boundary.
-      decodeLimit = predictable && Math.abs(next-first)<0.25 ? 3 : 4
+      const second = Math.round(next+velocity)
+      order = new Set(quick ? [n,first,first+side,second,first-side] : [n,first,second,first+side,first-side])
+      decodeLimit = quick || (predictable && Math.abs(next-first)<0.25) ? 3 : 4
     } else {
       order = new Set(forecast ? [n,...forecast] : [n,n+step,n+2*step])
     }

@@ -1,7 +1,11 @@
 // Network-first launches. Leave videos, byte ranges, pose packs and
 // checkout requests to the browser. Never cache a stale campaign.
+// The review link stays the same across releases. Revalidate only its
+// HTML so a warm browser picks up the latest versioned asset URLs.
+// Disable any old navigation preload to avoid a second document request.
+self.addEventListener('install', event => event.waitUntil(self.skipWaiting()))
 self.addEventListener('activate', event => {
-  if (self.registration.navigationPreload) event.waitUntil(self.registration.navigationPreload.enable())
+  if (self.registration.navigationPreload) event.waitUntil(self.registration.navigationPreload.disable())
 })
 self.addEventListener('fetch', event => {
   const request = event.request
@@ -11,7 +15,7 @@ self.addEventListener('fetch', event => {
   if (url.origin + url.pathname !== home && url.origin + url.pathname !== home + 'index.html') return
   event.respondWith((async () => {
     try {
-      return await event.preloadResponse || await fetch(request)
+      return await fetch(request, {cache:'no-cache'})
     } catch {
       return new Response(`<!doctype html>
 <html lang="en">

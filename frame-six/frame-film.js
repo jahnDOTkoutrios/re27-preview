@@ -15,6 +15,11 @@
   const dock=footerLinks&&document.querySelector('.dock')
   const toggle=document.querySelector('#motion')
   let manualOff=false, enabled=!reduce.matches&&!save, pending=false, hidden=false
+  const opening=document.querySelector('.frame-compact-campaign #top video')
+  // The browser may keep downloading a paused movie. Yield bandwidth
+  // to the frame sequence without resetting the movie or its last frame.
+  opening?.addEventListener('pause',()=>{if(opening.paused)opening.preload='none'})
+  opening?.addEventListener('play',()=>{opening.preload='auto'})
   const reels=[...document.querySelectorAll('.reel')].map(node=>{
     const shots=[...node.querySelectorAll('.shot')]
     const buttons=[...node.querySelectorAll('.splice button')]

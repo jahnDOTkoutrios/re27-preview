@@ -45,8 +45,11 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
   // Safari clips anything above document zero. Create real page space
   // there only during inspection. Counter-scroll in the same layout pass.
   // The lit bulb stays at zero to catch even a long flick from Editions.
+  const roomMedia=matchMedia('(max-width:860px)')
+  let narrowRoom=roomMedia.matches
   function room(on){
     if(travel||flower||html.classList.contains('part-room')===on)return
+    narrowRoom=roomMedia.matches
     const before=root.getBoundingClientRect().top
     html.classList.toggle('part-room',on)
     const delta=root.getBoundingClientRect().top-before
@@ -379,7 +382,16 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
   }
   function sync(){
     if(travel||trial.crossing||pageFrame||dialog())return
-    const top=root.getBoundingClientRect().top
+    let top=root.getBoundingClientRect().top
+    // Rotating an iPad can add or remove the safe-area spacer. Keep
+    // the pinned assembly at the same rail position across that change.
+    if(narrowRoom!==roomMedia.matches){
+      narrowRoom=roomMedia.matches
+      if(edges&&engaged&&html.classList.contains('part-room')&&Math.abs(top)>1.5){
+        scrollTo({top:Math.max(0,scrollY+top),behavior:'instant'})
+        top=root.getBoundingClientRect().top
+      }
+    }
     if(flower){
       const delta=previousTop===undefined?0:top-previousTop
       previousTop=top
@@ -583,7 +595,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
       if(frame)next='wait'
       else if(point===6)next=dir<0?'undo':''
       else if(dir<0&&rail.scrollTop<=.5)next='back'
-      else if(dir>0&&rail.scrollTop>=5*stopHeight-.5)next='join'
+      else if(dir>0&&rail.scrollTop>=5*stopHeight-1.5)next='join'
       return next&&root.getBoundingClientRect().top>=-1.5?next:''
     }
     const top=root.getBoundingClientRect().top
@@ -689,7 +701,12 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     if(!travel)direction=0
     if(e.touches.length!==1||dialog()||e.target.closest?.('button,a,input,select,textarea,#study-tools')){finger=null;return}
     const p=e.touches[0]
+    // Only retain a release candidate within the last few poses of F.
+    // The F caption itself becomes active half a component earlier.
+    const gap=edges&&engaged&&stopHeight&&!trial.film&&!frame&&point<6
+      ? Math.max(0,5*stopHeight-rail.scrollTop) : Infinity
     finger={id:p.identifier,x:p.clientX,y:p.clientY,time:performance.now(),taken:false,
+      baseGap:gap<=Math.min(18,stopHeight/48)?gap:null,
       fromLamp:edges&&point===6&&engaged&&!trial.film&&!pageFrame&&!tween,
       locked:!!tween||!!pageFrame||(!travel&&!railMode&&point!==6&&busy())}
   }
@@ -703,7 +720,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     const a=finger.locked?'wait':action(dir)
     if(!a){
       resetPull()
-      if(finger.fromLamp)finger.native=true
+      if(finger.fromLamp||finger.baseGap!=null)finger.native=true
       else finger=null
       return
     }
@@ -732,7 +749,15 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
       if(Math.abs(root.getBoundingClientRect().top)<1.5)advancePage()
     },100)
   }
+  // WebKit can commit a pan to the rail before the threshold is met.
+  // At the end of the rail that pan cannot move anything. Recover it
+  // only on release, after accounting for the last pixels travelled.
   function finishTouch(e){
+    if(finger?.baseGap!=null&&!finger.locked&&!finger.taken&&e.type==='touchend'&&!e.touches.length){
+      const p=e.changedTouches[0]
+      if(p&&p.identifier===finger.id&&finger.y-p.clientY>=Math.max(18+finger.baseGap,1.25*Math.abs(p.clientX-finger.x))&&
+        !dialog()&&action(1)==='join')execute('join',1,'touch')
+    }
     checkLampExit(e)
     if(pull&&finger&&!finger.taken){
       const {dir,amount,limit}=pull
