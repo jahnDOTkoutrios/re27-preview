@@ -646,9 +646,13 @@
   const bridge = document.querySelector('.return-film')
   const hero = document.querySelector('#top')
   const contact = bridge.closest('#contact')
+  const details = contact.querySelector('.contact-body')
+  const poster = bridge.querySelector('picture')
+  const focusReturn = view !== 'index' && ending === 'focus'
+  const scrollKey = e => ['ArrowDown','PageDown',' ','End'].includes(e.key)
   let returning = false
   function restart() {
-    if (returning || document.querySelector('body.section-trip,dialog[open],#sections.expanded')) return
+    if (returning || document.querySelector('body.section-trip,dialog[open],#sections.expanded,#rev-drawer[open]')) return
     returning = true
     function reset() {
       history.replaceState(null,'','#top')
@@ -667,36 +671,65 @@
     veil.setAttribute('aria-hidden','true')
     // Both layers use the same source, crop and filter. At the end of
     // the scroll the photograph already covers the whole viewport.
-    const photo = bridge.querySelector('picture').cloneNode(true)
+    const photo = poster.cloneNode(true)
     photo.querySelector('img').loading = 'eager'
     veil.append(photo)
     document.body.append(veil)
-    const top = Math.max(0,contact.querySelector('.contact-body').getBoundingClientRect().bottom)
+    const top = Math.max(0,details.getBoundingClientRect().bottom)
     const wipe = ending === 'wipe' && view !== 'index'
     const covered = view !== 'index' && top < 2
     const cover = wipe
       ? veil.animate([{clipPath:'inset('+top+'px 0 0)'},{clipPath:'inset(0px 0 0)'}],
           {duration:Math.min(560,310 + top*.33),easing:'cubic-bezier(.53,0,.22,1)',fill:'both'})
-      : veil.animate([{opacity:covered ? 1 : 0},{opacity:1}],{duration:covered ? 34 : 300,fill:'both'})
+      : veil.animate([{opacity:covered ? 1 : 0},{opacity:1}],{duration:covered ? 34 : 240,fill:'both'})
+    // Continue from the sharpness reached by scrolling, including when
+    // the visitor clicks during the reveal. The clone carries --clarity.
+    photo.animate([{transform:'scale(1)',filter:'blur(0px) brightness(1)'}],
+      {duration:focusReturn ? 590 : 620,delay:focusReturn ? 0 : cover.effect.getTiming().duration,
+       easing:'cubic-bezier(.22,.64,.24,1)',fill:'both'})
     // Suppress only the momentum that triggered this return. A tail
     // reaching the film would otherwise immediately advance to the bulb.
+    const lock = new AbortController()
+    let tail = 0, lastWheel = 0, lastDelta = 0
+    function release() {
+      clearTimeout(tail)
+      lock.abort()
+    }
+    function drain() {
+      clearTimeout(tail)
+      tail = setTimeout(release,120)
+    }
     const protect = e => {
       if (e.ctrlKey || e.metaKey || e.touches?.length > 1) return
+      if (e.type === 'keydown' && !scrollKey(e)) return
+      if (tail) {
+        // A fresh push, reversal or discrete wheel tick belongs to the hero.
+        if (e.type !== 'wheel' || e.deltaMode || e.deltaY < 0 || e.deltaY > lastDelta*1.5+2 ||
+            (e.deltaY === lastDelta && lastDelta >= 40)) return release()
+        drain()
+      }
+      if (e.type === 'wheel' && e.deltaY) {
+        lastWheel = performance.now()
+        lastDelta = e.deltaY
+      }
       if (e.cancelable) e.preventDefault()
       e.stopPropagation()
     }
-    const lock = new AbortController()
-    for (const type of ['wheel','touchmove']) addEventListener(type,protect,{capture:true,passive:false,signal:lock.signal})
+    for (const type of ['wheel','touchmove','keydown']) addEventListener(type,protect,{capture:true,passive:false,signal:lock.signal})
     cover.onfinish = () => {
       const movie = hero.querySelector('video')
       if (movie?.readyState && movie.currentTime > 0) movie.currentTime = 0
       reset()
-      // Bring the texture into focus as the first frames start playing.
-      photo.animate([{transform:'scale(1)',filter:'blur(0px) brightness(1)'}],
-        {duration:620,easing:'cubic-bezier(.22,.64,.24,1)',fill:'both'})
-      const reveal = veil.animate([{opacity:1},{opacity:0}], {duration:480,delay:140,easing:'ease-in-out',fill:'both'})
+      // A scroll already running on the compositor can still deliver a
+      // final offset after the reset, even with new wheel events blocked.
+      // Keep it out of the assembly until the film is uncovered.
+      addEventListener('scroll', e => {
+        if (e.target === document && scrollY > 0) window.scrollTo({top:0,behavior:'instant'})
+      },{capture:true,passive:true,signal:lock.signal})
+      const reveal = veil.animate([{opacity:1},{opacity:0}], {duration:480,delay:focusReturn ? 60 : 140,easing:'ease-in-out',fill:'both'})
       reveal.onfinish = () => {
-        lock.abort()
+        if (lastDelta > 0 && performance.now()-lastWheel < 120) drain()
+        else release()
         veil.remove()
         returning = false
       }
@@ -708,8 +741,29 @@
     restart()
   })
 
-  // The image endings return to the first frame. Arm at rest, then wait
-  // for another deliberate gesture so a long coast cannot skip the footer.
+  if (focusReturn) {
+    // The image is sticky. Measure the edge of the black page above it.
+    // Follow the actual scroll, including inertial scrolling after touchend.
+    let previous = scrollY, clarity = 0
+    function focusFrame(e) {
+      const y = scrollY
+      const down = e.type === 'scroll' && y > previous
+      if (e.type !== 'resize') previous = y
+      if (returning || reduce.matches || (window.visualViewport?.scale || 1) !== 1) return
+      const rect = details.getBoundingClientRect()
+      const amount = Math.min(.5,clamp(1 - rect.bottom / innerHeight))
+      if (amount !== clarity) {
+        clarity = amount
+        poster.style.setProperty('--clarity',clarity)
+      }
+      // Landing on Contact itself must always leave its links usable.
+      if (down && rect.top < -2 && amount >= .5) restart()
+    }
+    for (const type of ['scroll','resize','pageshow']) addEventListener(type,focusFrame,{passive:true})
+  }
+
+  // The shorter wipe waits for a separate gesture. Also allow a fresh
+  // gesture if a browser restored Focus at the very bottom of the page.
   if (view !== 'index') {
     // A sticky image touches the viewport edge even while covered. Use
     // the actual end of the page so an earlier scroll can't fire a return.
@@ -746,7 +800,7 @@
     },{passive:true})
     addEventListener('keydown', e => {
       if (!armed || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || !bottom()) return
-      if (!['ArrowDown','PageDown',' '].includes(e.key) || e.target.closest('dialog,nav,button,input,textarea,select')) return
+      if (!scrollKey(e) || e.target.closest('dialog,nav,button,input,textarea,select')) return
       e.preventDefault()
       restart()
     })

@@ -359,16 +359,19 @@
   if(freeFilms){
     // Give the first slide the same head start as subsequent clips.
     // Never prime a closed sheet or start playback outside the viewport.
+    // A deep link to Contact may not have loaded the opening reel yet.
+    const returnLink = document.querySelector('.return-film')
     const approaching=new IntersectionObserver(entries=>{
       if(!enabled||save||reduce.matches||hidden||document.hidden)return
       for(const entry of entries){
         if(!entry.isIntersecting)continue
-        const first=entry.target.querySelector('video')
-        if(!first.src)attach(first)
+        const first=entry.target===returnLink?document.querySelector('#top .reel video'):entry.target.querySelector('video')
+        if(first&&!first.src)attach(first)
         approaching.unobserve(entry.target)
       }
     },{rootMargin:'50% 0px'})
     for(const r of reels)if(r.shots.length>1&&!r.node.closest('dialog'))approaching.observe(r.node)
+    if(returnLink)approaching.observe(returnLink)
   }
   if(finale){
     // Animated panels, sticky captions and late layout changes can bring

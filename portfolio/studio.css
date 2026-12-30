@@ -369,8 +369,9 @@ html[data-view]{scroll-behavior:auto}
    the same containing block so the photograph can never cover the page. */
 [data-view]:not([data-view=index]) .contact-body{
   position:relative;z-index:1;background:black;margin:0;padding-inline:var(--pad);
-  padding-bottom:max(124px,22svh);min-height:73svh
+  padding-bottom:clamp(88px,14svh,180px);min-height:60svh
 }
+[data-return=wipe]:not([data-view=index]) .contact-body{padding-bottom:max(124px,22svh);min-height:73svh}
 .return-film{
   flex:none;position:sticky;bottom:0;display:block;height:100dvh;
   overflow:clip;isolation:isolate;background:black
@@ -381,7 +382,8 @@ html[data-view]{scroll-behavior:auto}
 .return-film:focus-visible{outline-offset:-4px}
 .return-film picture,.return-veil picture{
   display:block;position:absolute;bottom:0;left:0;width:100%;height:100dvh;
-  transform:scale(1.07);filter:blur(15px) brightness(.91)
+  transform:scale(calc(1.07 - .07 * var(--clarity,0)));
+  filter:blur(calc(15px - 15px * var(--clarity,0))) brightness(calc(.91 + .09 * var(--clarity,0)))
 }
 .return-film img,.return-veil img{display:block;width:100%;height:100%;object-fit:cover}
 .return-film>span{display:none}
