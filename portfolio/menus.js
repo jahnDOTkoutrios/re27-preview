@@ -9,20 +9,25 @@
   if (params.get('open') === '1') preview()
   if (study === '0') return
 
-  if (study === '3b') {
-    const services = document.createElement('a')
-    services.href = 'https://services.iiode.com/'
-    services.textContent = 'Services'
-    menu.append(services)
-  }
-  const links = [...menu.querySelectorAll('a')]
-  const current = () => menu.querySelector('a[aria-current]') || links[0]
   const body = document.createElement('div')
   body.className = 'nav-layout'
   body.append(...menu.children)
   menu.append(body)
   menu.dataset.nav = study
-  if (study === '3b' && params.get('labels') === 'on') menu.dataset.labels = 'on'
+  if (study === '3b') {
+    // The opening film still drives the dock label and its progress.
+    // Keep its marker outside the visible links and the thumbnail loader.
+    const film = body.querySelector('a[href="#top"]')
+    film.hidden = true
+    menu.prepend(film)
+    const services = document.createElement('a')
+    services.href = 'https://services.iiode.com/'
+    services.textContent = 'Services'
+    body.append(services)
+    if (params.get('labels') === 'on') menu.dataset.labels = 'on'
+  }
+  const links = [...body.querySelectorAll('a')]
+  const current = () => body.querySelector('a[aria-current]') || links[0]
   const divide = body.querySelector('hr')
   links.forEach((a,i) => {
     a.style.setProperty('--order', i)
@@ -61,9 +66,8 @@
   const parts = study === '3b' && params.get('stills') === 'parts'
   if (study === '3b') {
     Object.assign(pictures, {
-      '#top':'portfolio/film-full.webp',
       '#exploded':parts ? 'assembly/024.webp' : 'cuts/Re27_C3S1_06.webp',
-      '#specifications':parts ? 'site/part-a.svg' : 'site/part-f.svg'
+      '#specifications':parts ? 'site/part-a.svg' : 'site/part-b.svg'
     })
   } else if (study === '3a' || study === '3c') {
     Object.assign(pictures, {
@@ -96,7 +100,7 @@
       col.append(name,...items)
       return col
     }
-    links[0].textContent = 'Film'
+    if (links[0].hash === '#top') links[0].textContent = 'Film'
     body.replaceChildren(side('Re27',links.slice(0,split)),side('iiode',links.slice(split)))
   }
   if (study.startsWith('3')) {

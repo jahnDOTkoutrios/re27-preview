@@ -48,13 +48,11 @@ html[data-view]{scroll-behavior:auto}
 }
 .studio-chapter img{display:block;width:100%;height:100%;object-fit:cover;user-select:none}
 .studio-chapter figure{min-width:0;position:relative}
-.studio-chapter :is(.folio-label,.venue,.print-credit,figcaption,.offices,.get-files){font-size:var(--controls)}
+.studio-chapter :is(.folio-label,.venue,figcaption,.offices,.get-files){font-size:var(--controls)}
 .studio-chapter .exhibition{position:relative;z-index:1}
 .studio-chapter .project-head h2{margin:.24em 0 .15em;line-height:1.1}
 .studio-chapter .intro{max-width:40ch;text-wrap:pretty}
 .work figcaption{display:flex;gap:1.2em;align-items:baseline}
-.studio-chapter .print-credit{display:flex;gap:1em;padding:18px var(--pad) 0;color:#fffb;font-size:var(--controls)}
-.studio-chapter .print-credit span{margin-left:auto}
 .studio-chapter .pictures{display:flex}
 .studio-chapter .work{flex:none;overflow:hidden}
 .studio-chapter .work img{pointer-events:none}
@@ -219,7 +217,6 @@ html[data-view]{scroll-behavior:auto}
 [data-view=cards] .spreads{
   position:relative;inset:auto;width:max-content;max-width:100%;justify-self:end
 }
-[data-view=cards] .print-credit{margin-top:12px}
 @media(min-width:761px) and (max-width:1000px){
   [data-view=cards] .work{width:40%}
   [data-view=cards] .spreads button{width:29px}
@@ -229,7 +226,6 @@ html[data-view]{scroll-behavior:auto}
   [data-view=cards] .intro{margin-top:20px}
   [data-view=cards] .work{width:min(88%,55svh)}
   [data-view=cards] .spreads{margin-top:22px;justify-self:start}
-  [data-view=cards] .print-credit{margin-top:0}
 }
 @media(prefers-reduced-motion:no-preference){
   [data-view=cards] .work.arrived{animation:portrait-in .82s var(--rail-ease) var(--wait) backwards}
@@ -266,7 +262,6 @@ html[data-view]{scroll-behavior:auto}
 [data-view=index] .work{position:absolute;inset:0;opacity:0;transition:opacity .45s}
 [data-view=index] .work.is-current{opacity:1;z-index:1}
 [data-view=index] .work figcaption{display:none}
-[data-view=index] .print-credit{padding-left:var(--pad)}
 @media(hover:hover){.designer-list button:not([aria-pressed=true]):hover{color:#fffc}}
 @media(max-width:760px),(max-aspect-ratio:10/11){
   [data-view=index] .show{display:flex;flex-direction:column;min-height:0}
@@ -285,7 +280,6 @@ html[data-view]{scroll-behavior:auto}
     min-height:44px;align-items:center;
     scroll-margin:56svh 0 var(--dock-gap)
   }
-  [data-view=index] .print-credit{padding-inline:var(--pad)}
 }
 
 /* 03. The document drives a continuous picture rail. No wheel or touch capture. */
@@ -400,9 +394,15 @@ html[data-view]{scroll-behavior:auto}
 .return-film>span{display:none}
 [data-view]:not([data-return=wipe]) .return-film picture{top:0;bottom:auto}
 .return-film picture::after{content:"";position:absolute;inset:0;background:var(--edge-shade,none)}
-/* On replay keep only the remaining black page above the real film. */
-#contact.replaying{z-index:7;pointer-events:none}
+/* Float the real film under the departing footer. Hold the document
+   height until the film has settled, including during touch momentum. */
+#contact.replaying{z-index:7;pointer-events:none;background:none;height:var(--replay-height)}
+#contact.replaying .return-film{visibility:hidden}
 #contact.replaying .contact-body{position:fixed;inset:0 0 auto}
+html.re27-overlay .frame-six #top.cover.replaying{
+  position:fixed;inset:0 0 auto;transform:none;pointer-events:none
+}
+#top.replaying h1,#top.replaying h1 span{--leave:0;transition:none}
 #contact.replaying .contact-body::before{
   content:"";position:absolute;inset:auto 0 100%;height:100vh;background:#000
 }
@@ -494,9 +494,6 @@ html[data-snap="off"] .frame-tour :is(#versions,#sections[data-nav="5"],.picture
   content:"";display:block;margin:.6em auto 0 .42em;width:5px;height:5px;border-radius:50%;background:white;opacity:0
 }
 #about .practice-notes [aria-pressed=true] span:after{opacity:1}
-#about .practice-link{font-size:var(--controls);display:inline-flex;gap:1.2em;align-items:center;min-height:44px}
-#about .practice-link span{color:#fffb}
-#about .practice-link:is(:hover,:focus-visible) span{color:#fff}
 @media(prefers-reduced-motion:no-preference){
   #about .practice-screen>span,#about .practice-screen video{transition:opacity .36s var(--rail-ease)}
   #about .practice-screen .showing{z-index:1}
@@ -511,7 +508,6 @@ html[data-snap="off"] .frame-tour :is(#versions,#sections[data-nav="5"],.picture
   #about.with-scenes .practice-notes{margin-top:16px}
   #about .practice-strip button{width:44px}
   #about .practice-strip img{width:38px}
-  #about .practice-link{flex-wrap:wrap;gap:4px 16px}
 }
 
 /* Alternate entrances into 01D. The rail keeps the same footprint at
@@ -618,7 +614,6 @@ html[data-snap="off"] .frame-tour :is(#versions,#sections[data-nav="5"],.picture
   margin-top:clamp(14px,1.3vw,24px);max-width:36ch;text-wrap:pretty;
   line-height:1.25;font-size:var(--copy)
 }
-#about.triptych .practice-link{margin-top:clamp(30px,3.7vw,64px)}
 @media(prefers-reduced-motion:no-preference){
   .studio-plates figure:nth-child(2){--delay:.07s}
   .studio-plates figure:nth-child(3){--delay:.14s}
@@ -682,6 +677,48 @@ html[data-snap="off"] .frame-tour :is(#versions,#sections[data-nav="5"],.picture
 @media(max-width:390px){
   [data-heading=margin] #collaborations .exhibition{grid-template-columns:auto minmax(0,1fr)}
   [data-heading=pair] .venue{max-width:15ch}
+}
+
+/* Match the gutters between prints to Editions. Leave the text columns alone. */
+:root{--edition-gap:16px}
+@media(max-width:700px){:root{--edition-gap:12px}}
+.frame-tour.frame-six #versions{gap:var(--edition-gap)}
+[data-heading=studio] #collaborations .pictures{--gutter:var(--edition-gap)}
+
+/* Editions opens as one line of three. Counter-scale the captions so
+   the names and their + never change type size or hit area. */
+@media(prefers-reduced-motion:no-preference){
+  @media(min-width:701px){
+    [data-open-cards] #versions a{
+      --shrink:calc(.26 * var(--fold,0));
+      --zoom:calc(1 - var(--shrink));
+      transform-origin:50% 0;
+      transform:translateX(calc(var(--side,0) * var(--shrink) * 100%)) scale(var(--zoom))
+    }
+    [data-open-cards] #versions a:first-child{--side:1}
+    [data-open-cards] #versions a:last-child{--side:-1}
+    [data-open-cards] #versions a>span{
+      transform-origin:0 0;width:calc(var(--zoom) * 100%);transform:scale(calc(1 / var(--zoom)))
+    }
+  }
+  @media(max-width:700px){
+    /* Keep the native snap positions and the next card in view. */
+    [data-open-cards] #versions picture{
+      clip-path:inset(0 0 calc(28% * var(--fold,0)) round 15px)
+    }
+  }
+  /* Widen the windows onto the three details. In the stacked phone
+     layout the text stays next to the pictures throughout. */
+  [data-open-cards] #finale .chapter-card img{
+    clip-path:inset(0 calc(18% * var(--fold,0)) round clamp(14px,1.4vw,24px));
+    translate:0 calc(14% * var(--fold,0))
+  }
+  /* The stills open vertically, with each caption following its image. */
+  [data-open-cards] .studio-plates figure>img{
+    clip-path:inset(calc(32% * var(--fold,0)) 0 round var(--curve));
+    translate:0 calc(12% * var(--fold,0))
+  }
+  [data-open-cards] .studio-plates figcaption{translate:0 calc(24px * var(--fold,0))}
 }
 
 /* Use the same text columns as A closer look. Three smaller prints open

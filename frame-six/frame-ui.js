@@ -145,7 +145,7 @@
       chapter.setAttribute('aria-expanded','true')
       void sections.offsetWidth
       sections.classList.add('expanded')
-      const active=targets[marked][0]
+      const active=sections.querySelector('a[aria-current]:not([hidden])')||sections.querySelector('a[href]:not([hidden])')
       if(!document.body.classList.contains('using-pointer'))active.focus({preventScroll:true})
       // Limit the reveal to the picker, even above an expanded browser toolbar.
       if(sections.scrollHeight>sections.clientHeight){
@@ -169,7 +169,7 @@
     addEventListener('scroll',dismissSections,{passive:true})
     sections.addEventListener('keydown',e=>{
       // External links are keyboard destinations, but never scroll targets.
-      const links=[...sections.querySelectorAll('a[href]')]
+      const links=[...sections.querySelectorAll('a[href]:not([hidden])')]
       const i=links.indexOf(e.target)
       const to={ArrowDown:i+1,ArrowUp:i-1,Home:0,End:links.length-1}[e.key]
       if(to===undefined)return
@@ -488,6 +488,35 @@
   function staged(el){
     return split&&el.matches('.detail,.purchase,.studio')
   }
+  // The desktop sheet starts with just its photograph showing in the
+  // exact window of the card. A single uniform scale keeps the lens round.
+  function cardFold(el,opening){
+    if(!document.documentElement.hasAttribute('data-open-cards')||
+       !source?.matches('#versions a,.chapter-card')||source.hash!=='#'+el.id)return
+    const photo=el.querySelector('.edition-pictures,.reel')
+    if(!photo||el.scrollTop>1||el.style.translate)return
+    // If the customer switched editions or film, use the ordinary exit.
+    if(!opening){
+      const item=el.querySelector('#edition-list [aria-selected=true]')
+      if(item&&item!==item.parentElement.children[Number(source.dataset.edition)])return
+      if(photo.querySelector('.splice button:first-child[aria-pressed=false]'))return
+      // An interrupted entrance still has the original, unscaled window.
+      const start=el.getAnimations().find(a=>a.id==='reveal')?.effect.getKeyframes()[0]
+      if(start)return start.clipPath?{opacity:1,transform:start.transform,clipPath:start.clipPath}:undefined
+    }
+    const thumb=source.querySelector('picture,img')
+    const from=thumb.getBoundingClientRect(),to=photo.getBoundingClientRect(),panel=el.getBoundingClientRect()
+    if(from.bottom<0||from.top>innerHeight||!from.width||!to.width||!to.height)return
+    const zoom=Math.max(from.width/to.width,from.height/to.height)
+    const x=to.left-panel.left+(to.width-from.width/zoom)/2
+    const y=to.top-panel.top+(to.height-from.height/zoom)/2
+    const trim=[y,panel.width-x-from.width/zoom,panel.height-y-from.height/zoom,x]
+    const radius=parseFloat(getComputedStyle(thumb).borderTopLeftRadius)/zoom
+    el.style.setProperty('--origin','0 0')
+    el.style.setProperty('--key-radius',getComputedStyle(el).borderTopLeftRadius)
+    return {opacity:1,transform:`translate(${from.left-x*zoom}px,${from.top-y*zoom}px) scale(${zoom})`,
+      clipPath:`inset(${trim.join('px ')}px round ${radius}px)`}
+  }
   function present(el,opening){
     // Give the two pills time to fold before the studio covers them.
     const lead=opening&&el===studio&&el.classList.contains('from-dock')?150:0
@@ -495,14 +524,15 @@
     if(mobileSheet.matches)return sequence([{
       el,fold:{opacity:1,transform:'translateY(100%)'},delay:lead,duration:opening?480:330
     }],opening)
-    const steps=[{el,fold:{opacity:0,transform:'translateY(24px) scale(.93)'},
+    const fold=cardFold(el,opening)
+    const steps=[{el,fold:fold||{opacity:0,transform:'translateY(24px) scale(.93)'},
       delay:opening?0:40,duration:opening?520:290}]
     const checkout=el.id==='order'&&el.querySelector('.order-options .reserve')
     const entries=el.querySelectorAll(checkout
       ? 'h2,.order-options > :not([hidden])'
       : 'h2,.notes-body li,.choice,.versions p,.versions .reserve,.panel-bar nav a,.page-body:not([hidden])>*')
     const film=el.querySelector('.reel .shot,.edition-pictures')
-    if(film)steps.push({el:film,fold:{opacity:.34,transform:film.matches('.shot')?'scale(1.045)':'none'},delay:0,duration:opening?625:316})
+    if(film&&!fold)steps.push({el:film,fold:{opacity:.34,transform:film.matches('.shot')?'scale(1.045)':'none'},delay:0,duration:opening?625:316})
     steps.push({el:el.querySelector('.dismiss'),fold:{opacity:0,transform:'scale(.75) rotate(-35deg)'},
       delay:opening?154:0,duration:opening?365:158})
     entries.forEach((item,i)=>steps.push({

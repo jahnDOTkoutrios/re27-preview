@@ -51,8 +51,9 @@
   const scrollMode = free ? 'free' : snap || 'guided'
   const card = document.documentElement.dataset.card || 'outline'
   const about = params.get('about') || (view === 'flow' ? 'scenes' : 'original')
+  const cardMotion = params.get('reveal') === 'classic' ? 'classic' : 'scroll'
   const outlineView = ['flow','sideways'].includes(view)
-  const choices = document.querySelectorAll('#rev-drawer :is([data-type-study],[data-entry-study],[data-meter-study],[data-scroll-study],[data-return-study],[data-card-study],[data-about-study],[data-menu-study],[data-study])')
+  const choices = document.querySelectorAll('#rev-drawer :is([data-reveal-study],[data-type-study],[data-entry-study],[data-meter-study],[data-scroll-study],[data-return-study],[data-card-study],[data-about-study],[data-menu-study],[data-study])')
   for (const link of choices) {
     const url = new URL(link.href)
     const item = link.dataset
@@ -67,6 +68,7 @@
       url.searchParams.set('meter',item.meterStudy || meter)
     }
     url.searchParams.set('nav',item.menuStudy || nav)
+    if ((item.revealStudy || cardMotion) === 'classic') url.searchParams.set('reveal','classic')
     if ((item.returnStudy || ending) === 'wipe') url.searchParams.set('return','wipe')
     const nextScroll = item.scrollStudy || scrollMode
     url.searchParams.set('snap',nextScroll === 'free' ? 'off' : nextScroll)
@@ -77,13 +79,16 @@
     if (item.study === view) link.setAttribute('aria-current','page')
     else if ((entrance === 'spread' && item.typeStudy === heading) || item.aboutStudy === about || (outlineView && !entrance && item.cardStudy === card)
       || (entrance && item.entryStudy === entrance) || (view === 'flow' && item.meterStudy === meter)
-      || item.scrollStudy === scrollMode || item.returnStudy === ending) {
+      || item.scrollStudy === scrollMode || item.returnStudy === ending || item.revealStudy === cardMotion) {
       link.setAttribute('aria-current','true')
     } else link.removeAttribute('aria-current')
   }
   document.addEventListener('reviewchange', e => {
     if (!e.detail.open) return
     const part = document.querySelector('#sections [aria-current]')?.hash
+    for (const link of document.querySelectorAll('[data-reveal-study]')) {
+      link.hash = ['#versions','#finale','#about'].includes(part) ? part : '#versions'
+    }
     for (const link of studies) link.hash = part || '#collaborations'
     for (const link of menus) link.hash = part === '#exploded' ? '#top' : part || '#top'
   })
@@ -494,6 +499,47 @@
 
   if (about === 'triptych') studioTriptych()
   else if (about === 'scenes') practiceScenes()
+  if (cardMotion === 'scroll') openCards()
+
+  // Measure the untransformed rows. Nothing here changes the assembly
+  // landing, the mobile swipe distance or the length of a section jump.
+  function openCards() {
+    const shop = document.querySelector('#versions')
+    const chapters = document.querySelector('#finale nav')
+    const plates = [...document.querySelectorAll('.studio-plates figure')]
+    const rows = [shop,chapters,...plates]
+    const visible = new Set()
+    document.documentElement.setAttribute('data-open-cards','')
+    shop.removeAttribute('data-enter')
+    for (const card of chapters.children) card.removeAttribute('data-enter')
+    for (const plate of plates) plate.removeAttribute('data-reveal')
+    function draw() {
+      if (!visible.size) return
+      const changes = []
+      for (const row of visible) {
+        const {top,height} = row.getBoundingClientRect()
+        const travel = Math.min(innerHeight * .60, height * .96)
+        const t = reduce.matches ? 1 : clamp((innerHeight - top) / Math.max(1,travel))
+        const rest = t === 1 ? '' : (1 - t*t*(3-2*t)).toFixed(4)
+        if (row.style.getPropertyValue('--fold') !== rest) changes.push([row,rest])
+      }
+      for (const [row,rest] of changes) row.style.setProperty('--fold',rest)
+    }
+    const watch = new IntersectionObserver(entries => {
+      for (const {target,isIntersecting} of entries) {
+        if (isIntersecting) visible.add(target)
+        else {
+          visible.delete(target)
+          target.style.removeProperty('--fold')
+        }
+      }
+      draw()
+    },{rootMargin:'25% 0px'})
+    for (const row of rows) watch.observe(row)
+    addEventListener('scroll',draw,{passive:true})
+    addEventListener('resize',draw)
+    reduce.addEventListener('change',draw)
+  }
 
   // Use stills throughout the triptych. The separate scenes study keeps
   // its own controls and films.
@@ -524,7 +570,7 @@
       row.append(plate)
     })
     section.classList.add('triptych')
-    section.replaceChildren(heading,row,source.querySelector('.practice-link'))
+    section.replaceChildren(heading,row)
   }
 
   // Let each sentence illustrate itself. Keep the original photograph as
@@ -653,7 +699,7 @@
   }
   const scrollKey = e => ['ArrowDown','PageDown',' ','End'].includes(e.key)
   let returning = false
-  function restart() {
+  function restart(speed = 0) {
     if (returning || document.querySelector('body.section-trip,dialog[open],#sections.expanded,#rev-drawer[open]')) return
     returning = true
     function reset() {
@@ -675,6 +721,7 @@
     function release() {
       clearTimeout(tail)
       lock.abort()
+      hero.classList.remove('replaying')
     }
     function drain() {
       clearTimeout(tail)
@@ -685,7 +732,7 @@
       if (e.type === 'keydown' && !scrollKey(e)) return
       if (tail) {
         // A fresh push, reversal or discrete wheel tick belongs to the hero.
-        if (e.type !== 'wheel' || e.deltaMode || e.deltaY < 0 || e.deltaY > lastDelta*1.5+2 ||
+        if (e.type !== 'wheel' || !lastDelta || e.deltaMode || e.deltaY < 0 || e.deltaY > lastDelta*1.5+2 ||
             (e.deltaY === lastDelta && lastDelta >= 40)) return release()
         drain()
       }
@@ -697,38 +744,60 @@
       e.stopPropagation()
     }
     for (const type of ['wheel','touchmove','keydown']) addEventListener(type,protect,{capture:true,passive:false,signal:lock.signal})
-    function openFilm() {
-      cueOpening()
+    function openFilm(cue = true) {
+      if (cue) cueOpening()
       reset()
       // A scroll already running on the compositor can still deliver a
       // final offset after the reset, even with new wheel events blocked.
       // Keep it out of the assembly until the film is uncovered.
       addEventListener('scroll', e => {
-        if (e.target === document && scrollY > 0) window.scrollTo({top:0,behavior:'instant'})
+        if (e.target === document && scrollY > 0) {
+          e.stopImmediatePropagation()
+          if (tail) drain()
+          window.scrollTo({top:0,behavior:'instant'})
+        }
       },{capture:true,passive:true,signal:lock.signal})
     }
     function complete() {
-      if (lastDelta > 0 && performance.now()-lastWheel < 120) drain()
-      else release()
+      // Touch inertia can survive scrollTo without another touchmove.
+      // Keep the fixed cover up through those frames only.
+      if (performance.now()-lastWheel >= 120) lastDelta = 0
+      if (lastDelta > 0 || focusReturn) {
+        for (const type of ['pointerdown','touchstart','pagehide']) {
+          addEventListener(type, release, {capture:true,passive:true,signal:lock.signal})
+        }
+        drain()
+      } else release()
       returning = false
     }
 
     if (focusReturn) {
-      // Hand off at frame zero, at the same scale and blur. Only Contact
-      // moves away. The opening reel itself finishes coming into focus.
+      // Keep the cover fixed at the footer until the reveal has finished.
+      // Reset the assembly and scrollbar behind the already playing film.
       const bounds = details.getBoundingClientRect()
       const {transform,filter} = getComputedStyle(poster)
-      const duration = Math.min(570, 260 + Math.max(0,bounds.bottom) * .52)
-      openFilm()
+      const distance = Math.max(0,bounds.bottom)
+      const duration = Math.min(570, 300 + distance * .5, speed ? Math.max(180, 2.5 * distance / speed) : Infinity)
+      // First control point sets the initial velocity, final one lands flat.
+      const slope = speed ? Math.min(3, speed * duration / Math.max(1,distance)) : 1.25
+      const floating = document.documentElement.classList.contains('re27-overlay')
+      cueOpening()
+      contact.style.setProperty('--replay-height',contact.offsetHeight+'px')
+      if (!floating) openFilm(false)
+      hero.classList.add('replaying')
       contact.classList.add('replaying')
       const lift = details.animate([
         {transform:'translateY(' + bounds.top + 'px)'},
         {transform:'translateY(-100%)'}
-      ],{duration,easing:'cubic-bezier(.22,.62,.32,1)',fill:'both'})
+      ],{duration,easing:'cubic-bezier(.3,'+(slope*.3)+',.48,1)',fill:'both'})
       const focus = reel.animate([
         {transform,filter},
         {transform:'scale(1)',filter:'blur(0px) brightness(1)'}
       ],{duration:Math.max(560,duration),easing:'cubic-bezier(.27,.56,.3,1)'})
+      // Continue the gesture on this frame, even when the compositor
+      // needs another frame to bring the movie onscreen.
+      const start = document.timeline.currentTime
+      if (start != null) lift.startTime = focus.startTime = start
       // Let the footer edge clear the centre line before the title appears.
       for (const word of hero.querySelectorAll('h1 span')) {
         word.animate([{opacity:0,transform:'translateX(var(--inset-x, 0px))'},
@@ -737,7 +806,10 @@
         })
       }
       focus.onfinish = focus.oncancel = () => {
+        if (floating) openFilm(false)
+        hero.querySelector('h1').classList.remove('departed')
         contact.classList.remove('replaying')
+        contact.style.removeProperty('--replay-height')
         lift.cancel()
         complete()
       }
@@ -787,11 +859,17 @@
     matchReel()
     // The image is sticky. Measure the edge of the black page above it.
     // Follow the actual scroll, including inertial scrolling after touchend.
-    let previous = scrollY, clarity = 0
+    let previous = scrollY, clarity = 0, lastScroll = 0, speed = 0
     function focusFrame(e) {
       const y = scrollY
       const down = e.type === 'scroll' && y > previous
-      if (e.type !== 'resize') previous = y
+      if (e.type === 'scroll') {
+        const dt = e.timeStamp - lastScroll
+        const sample = Math.min(6,(y-previous)/Math.max(8,dt))
+        speed = !down || dt > 95 ? 0 : speed ? speed * .4 + sample * .6 : sample
+        lastScroll = e.timeStamp
+      }
+      previous = y
       if (returning || reduce.matches || (window.visualViewport?.scale || 1) !== 1) return
       const rect = details.getBoundingClientRect()
       const amount = Math.min(.5,clamp(1 - rect.bottom / innerHeight))
@@ -801,7 +879,7 @@
         poster.style.setProperty('--clarity',clarity)
       }
       // Landing on Contact itself must always leave its links usable.
-      if (down && rect.top < -2 && amount >= .5) restart()
+      if (down && rect.top < -2 && amount >= .5) restart(speed)
     }
     for (const type of ['scroll','resize','pageshow']) addEventListener(type,focusFrame,{passive:true})
   }

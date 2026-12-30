@@ -290,7 +290,7 @@
   grid-column:1/-1;font-size:var(--copy);line-height:1.12;color:white;margin:0
 }
 #sections:is([data-nav="3b"],[data-nav="3c"]) .nav-layout>div:first-child{
-  display:grid;grid-template-columns:repeat(5,minmax(0,1fr))
+  display:grid;grid-template-columns:repeat(var(--frames,5),minmax(0,1fr))
 }
 .frame-tour #sections:is([data-nav="3b"],[data-nav="3c"]) .nav-layout a{
   padding:0;font-size:var(--controls);line-height:1.2;border-radius:0;
@@ -313,12 +313,10 @@
 /* 03B. The first strip label and the first studio link share a line.
    Nest the outer corner around the still with the same inset on both sides. */
 .frame-tour #sections[data-nav="3b"]{
-  --measure:782px;--gutter:18px;--still-radius:10px;--line:36px;
+  --frames:4;--measure:660px;--gutter:18px;--still-radius:10px;--line:36px;
   border-radius:calc(var(--gutter) + var(--still-radius))
 }
-@media(min-width:741px) and (max-width:769px){
-  .frame-tour #sections[data-nav="3b"]{--line:40px}
-}
+#sections[data-nav="3b"] > a[hidden]{display:none}
 #sections[data-nav="3b"] .nav-layout{display:grid;grid-template-columns:minmax(0,1fr) 10.5em}
 #sections[data-nav="3b"] .nav-layout>div{padding:var(--gutter)}
 #sections[data-nav="3b"] p{font-size:var(--controls)}
@@ -332,7 +330,7 @@
   min-height:var(--line);align-items:center
 }
 @media(min-width:741px) and (pointer:fine){
-  /* Align the first baseline with Film and the last with the foot of the
+  /* Align the first baseline with Inside and the last with the foot of the
      photographs. Three equal intervals keep the four links evenly spaced. */
   #sections[data-nav="3b"] .nav-layout>div:last-child{
     --hit:24px;display:grid;align-items:start;
@@ -376,7 +374,7 @@
 }
 .frame-tour #sections[data-labels="on"] .nav-layout>div:first-child a{--muted-text:#fffd}
 @media(max-width:740px),(pointer:coarse){
-  .frame-tour #sections[data-nav="3b"]{--measure:596px;--gutter:16px;--still-radius:8px}
+  .frame-tour #sections[data-nav="3b"]{--measure:484px;--gutter:16px;--still-radius:8px}
   #sections[data-nav="3b"] .nav-layout{display:block}
   #sections[data-nav="3b"] .nav-layout>div:last-child{
     display:flex;flex-direction:row;align-items:center;gap:0 24px;
@@ -388,10 +386,8 @@
 @media(max-width:560px){
   .frame-tour #sections[data-nav="3b"]{--measure:354px;--line:29px}
   #sections[data-nav="3b"] .nav-layout>div:first-child{
-    grid-template-columns:repeat(6,minmax(0,1fr));gap:6px 8px
+    grid-template-columns:repeat(2,minmax(0,1fr))
   }
-  .frame-tour #sections[data-nav="3b"] .nav-layout>div:first-child a{grid-column:span 2}
-  .frame-tour #sections[data-nav="3b"] .nav-layout>div:first-child a:nth-last-child(-n+2){grid-column:span 3}
   #sections[data-nav="3b"] .nav-layout>div:last-child{
     flex-wrap:wrap;gap:0;justify-content:space-between;padding-block:16px 8px
   }
@@ -434,7 +430,7 @@
     opacity:1;translate:none;transition:opacity .18s var(--reveal),translate .29s var(--rail-ease) var(--reveal),color .16s
   }
   .frame-tour #sections:is([data-nav="3b"],[data-nav="3c"]).expanded .nav-layout>div:last-child a{
-    --reveal:calc(24ms + (var(--order) - 5) * 17ms)
+    --reveal:calc(24ms + (var(--order) - var(--frames,5)) * 17ms)
   }
   #sections:is([data-nav="3b"],[data-nav="3c"]) img{transition:opacity .18s,translate .23s var(--rail-ease)}
   #sections[data-nav="3c"] a.preview img{translate:0 -3px}
