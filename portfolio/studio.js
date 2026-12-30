@@ -21,6 +21,15 @@
   const stage = pictures.parentElement
   if (compactSpread) {
     header.replaceChildren(document.querySelector('#studio-intro').content.cloneNode(true))
+    // Give each print its own crop. Even an oversize image must end
+    // before the caption when the rail is pinned on a phone.
+    for (const work of works) {
+      const image = work.querySelector('img')
+      const crop = document.createElement('div')
+      crop.className = 'print-window'
+      image.replaceWith(crop)
+      crop.append(image)
+    }
     // On a phone keep the introduction and the shorter cards in one
     // sticky frame. Move the same heading back above it on desktop.
     function placeIntro() {

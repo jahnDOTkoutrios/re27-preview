@@ -702,23 +702,24 @@ html[data-snap="off"] .frame-tour :is(#versions,#sections[data-nav="5"],.picture
     }
   }
   @media(max-width:700px){
-    /* Keep the native snap positions and the next card in view. */
+    /* --fold is removed at rest. Leave it without a fallback on the
+       masks so a finished print no longer needs a clipping layer. */
     [data-open-cards] #versions picture{
-      clip-path:inset(0 0 calc(28% * var(--fold,0)) round 15px)
+      clip-path:inset(0 0 calc(28% * var(--fold)) round 15px)
     }
   }
   /* Widen the windows onto the three details. In the stacked phone
      layout the text stays next to the pictures throughout. */
   [data-open-cards] #finale .chapter-card img{
-    clip-path:inset(0 calc(18% * var(--fold,0)) round clamp(14px,1.4vw,24px));
-    translate:0 calc(14% * var(--fold,0))
+    clip-path:inset(0 calc(18% * var(--fold)) round clamp(14px,1.4vw,24px));
+    translate:0 calc(14% * var(--fold))
   }
   /* The stills open vertically, with each caption following its image. */
   [data-open-cards] .studio-plates figure>img{
-    clip-path:inset(calc(32% * var(--fold,0)) 0 round var(--curve));
-    translate:0 calc(12% * var(--fold,0))
+    clip-path:inset(calc(32% * var(--fold)) 0 round var(--curve));
+    translate:0 calc(12% * var(--fold))
   }
-  [data-open-cards] .studio-plates figcaption{translate:0 calc(24px * var(--fold,0))}
+  [data-open-cards] .studio-plates figcaption{translate:0 calc(24px * var(--fold))}
 }
 
 /* Use the same text columns as A closer look. Three smaller prints open
@@ -773,13 +774,14 @@ html[data-snap="off"] .frame-tour :is(#versions,#sections[data-nav="5"],.picture
   [data-heading=studio] .work:is(:nth-child(3),:last-child){--side:-1}
 }
 
+.work .print-window{display:contents}
 /* Keep the title with the prints on phones. The next edge is visible,
    captions sit on black and the dock has its own space below the names. */
 @media(max-width:760px),(max-aspect-ratio:10/11){
   [data-heading=studio] #collaborations{
     margin-top:clamp(56px,9svh,120px);padding-top:0;
     --print-width:min(81vw,49svh);
-    --caption-height:max(3.25em,58px)
+    --caption-height:calc(2.5 * var(--copy) + 14px)
   }
   [data-heading=studio] #collaborations .artworks{
     display:grid;grid-template-columns:minmax(0,1fr);align-content:center;
@@ -797,19 +799,24 @@ html[data-snap="off"] .frame-tour :is(#versions,#sections[data-nav="5"],.picture
     gap:var(--gutter);padding-inline:var(--pad)
   }
   [data-heading=studio] #collaborations .work{
-    width:var(--print-width);display:grid;
+    width:var(--print-width);display:flex;flex-direction:column;height:100%;
     width:min(var(--print-width),max(170px,(100cqh - var(--caption-height)) * .8));
-    grid-template-rows:minmax(0,1fr) var(--caption-height);clip-path:none
+    clip-path:none
+  }
+  [data-heading=studio] #collaborations .print-window{
+    display:block;position:relative;flex:1 1 0;min-height:0;
+    overflow:hidden;border-radius:var(--curve)
   }
   [data-heading=studio] #collaborations .work img{
-    min-height:0;border-radius:var(--curve);translate:none
-  }
-  [data-heading=studio] #collaborations .work img.trim-floor{
-    border-radius:0;clip-path:inset(0 0 calc(100% / 12) round var(--curve))
+    position:absolute;inset:0;translate:none
   }
   [data-heading=studio] #collaborations .work figcaption{
-    position:static;padding:12px 0 0;background:none;opacity:1;gap:.85em
+    flex:0 0 var(--caption-height);position:static;box-sizing:border-box;
+    display:grid;grid-template-columns:2ch minmax(0,1fr);align-content:start;
+    column-gap:12px;line-height:1.22;padding:12px 0 0;background:#000;opacity:1
   }
+  [data-heading=studio] #collaborations .work figcaption span:first-child{color:#fffb}
+  [data-heading=studio] #collaborations .work figcaption span:last-child{max-width:none}
   [data-heading=studio] .spreads{grid-row:2;top:12px}
   @media(max-height:660px){
     [data-heading=studio] #collaborations{--caption-height:64px}
