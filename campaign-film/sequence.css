@@ -89,20 +89,50 @@ html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-inde
   html.re27-overlay .frame-tour.frame-six #versions{padding-top:6px;scroll-margin-top:clamp(24px,5svh,48px)}
 }
 @media(prefers-reduced-motion:no-preference){
-  /* Grow each frame from its caption, keeping the name and + at full size.
-     The alternate scroll reveal already scales the row and never adds .entered. */
+  /* Keep the row's measured height, hit areas and horizontal snap points fixed.
+     Bring the outer pictures in by the width each picture gives up. */
   .frame-tour.frame-six #versions.entered a>picture{
-    transform-origin:left bottom;
-    animation-name:edition-open;
-    animation-duration:.8s
+    transform-origin:center top;
+    animation:edition-open 1s cubic-bezier(.25,.54,.28,1) var(--edition-delay,0s) backwards
   }
   .frame-tour.frame-six #versions.entered a picture img{animation:none}
   @keyframes edition-open{
-    from{opacity:0;transform:scale(.95)}
-    to{opacity:1;transform:none}
+    from{opacity:0;transform:translateX(var(--inset-x,0%)) scale(var(--entry-size,.74))}
+    30%{opacity:1}
+    to{transform:translateX(0%) scale(1)}
+  }
+  @media(min-width:701px){
+    #versions a:first-child{--inset-x:26%}
+    #versions a:last-child{--inset-x:-26%}
+  }
+  @media(max-width:700px){
+    .frame-tour.frame-six #versions.entered a>picture,
+    [data-open-cards=scroll] #versions picture{
+      --entry-size:.8;
+      transform-origin:left top
+    }
+    /* The optional scroll study already scales the desktop row. Give its
+       mobile pictures the same motion, replacing their vertical crop. */
+    [data-open-cards=scroll] #versions picture{
+      clip-path:none;
+      transform:scale(calc(1 - .2 * var(--fold,0)))
+    }
+  }
+  /* Track the entire rail so an early intersection beneath Safari's toolbar
+     cannot finish the animation before the pictures reach the screen. */
+  @supports (view-timeline-name:--editions) and (animation-range:entry 0% entry 80%){
+    #versions{view-timeline-name:--editions;view-timeline-inset:0}
+    .frame-tour.frame-six #versions.entered a>picture{
+      animation:edition-open ease-in-out both;
+      animation-timeline:--editions;
+      animation-range:entry 0% entry 80%
+    }
   }
 }
 
+@media(min-width:761px){
+  #about.triptych .studio-plates{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 /* Share the smaller paragraph setting with the three chapter sheets. */
 #about.triptych .studio-plates figcaption{
   font-size:var(--controls);line-height:1.35;max-width:46ch
