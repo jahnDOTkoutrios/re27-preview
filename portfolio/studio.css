@@ -685,6 +685,12 @@ html[data-snap="off"] .frame-tour :is(#versions,#sections[data-nav="5"],.picture
 .frame-tour.frame-six #versions{gap:var(--edition-gap)}
 [data-heading=studio] #collaborations .pictures{--gutter:var(--edition-gap)}
 
+/* With the caption below the bulb, only the 44px exit lives up top.
+   Keep its fixed layer out of the rest of Safari's upper edge. */
+@media(max-width:860px){
+  .frame-six.bottom-caption #exploded.guided > .model-head{left:auto;width:44px}
+}
+
 /* Editions opens as one line of three. Counter-scale the captions so
    the names and their + never change type size or hit area. */
 @media(prefers-reduced-motion:no-preference){
