@@ -27,14 +27,12 @@
   /* The lens axis sits at (5/8 + 1/2) / (7/4) of the overscan. */
   visibility:hidden;transform-origin:50% 64.285714%
 }
-/* Continue the light from the sleeve past both edges of the image.
-   Its centre follows the lens even as the phone view reframes. */
+/* A single dithered exposure, registered to the overscan of the lit frame.
+   The player fades it with the light in both scroll directions. */
 #exploded.motion-picture .optic-pass::after{
-  content:"";position:absolute;top:23%;left:50%;height:115%;aspect-ratio:1.36;
-  transform:translate(-50%,-50%);pointer-events:none;
-  background:radial-gradient(ellipse closest-side,
-    rgb(255 249 236 / .035),rgb(255 247 235 / .104) 23%,
-    rgb(255 245 229 / .073) 49%,rgb(255 245 222 / .018) 74%,transparent 97%);
+  content:"";position:absolute;left:50%;top:-62.5%;height:175%;aspect-ratio:10/21;
+  transform:translateX(-50%);pointer-events:none;
+  background:url(halo.webp?v=1) center/100% 100% no-repeat;
   mix-blend-mode:screen;opacity:var(--lamp,0)
 }
 html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-index:2}
@@ -89,6 +87,13 @@ html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-inde
   [data-view="flow"] #contact .mail { margin-top: 0 }
 }
 
+/* Use the shop's gutter for adjacent cards, including stacked phone rows. */
+.frame-compact-campaign #finale[data-directory] nav,
+#about.triptych .studio-plates{gap:var(--edition-gap)}
+@media(max-width:760px){
+  #about.triptych .studio-plates figcaption{margin-top:8px}
+}
+
 /* Align the full-size row with the page margins. Keep the growth subtle. */
 @media(min-width:701px){
   .frame-tour.frame-six #versions{
@@ -102,18 +107,20 @@ html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-inde
   html.re27-overlay .frame-tour.frame-six #versions{padding-top:6px;scroll-margin-top:clamp(24px,5svh,48px)}
 }
 @media(prefers-reduced-motion:no-preference){
-  .frame-tour.frame-six #versions.entered a picture img{animation:none}
+  .frame-tour.frame-six #versions.entered a picture img,
+  #about.triptych .edition-entry.entered>picture img{animation:none}
+  @keyframes edition-open{
+    from{opacity:0;transform:translateX(var(--inset-x,0%)) scale(.89)}
+    30%{opacity:1}
+    to{transform:translateX(0%) scale(1)}
+  }
   @media(min-width:701px){
     /* Keep the row's measured height, hit areas and horizontal snap points fixed.
        Bring the outer pictures in by the width each picture gives up. */
     .frame-tour.frame-six #versions.entered a>picture{
       transform-origin:center top;
-      animation:edition-open 1s cubic-bezier(.25,.54,.28,1) var(--edition-delay,0s) backwards
-    }
-    @keyframes edition-open{
-      from{opacity:0;transform:translateX(var(--inset-x,0%)) scale(.89)}
-      30%{opacity:1}
-      to{transform:translateX(0%) scale(1)}
+      --entrance:edition-open;
+      animation:var(--entrance) 1s cubic-bezier(.25,.54,.28,1) backwards
     }
     [data-open-cards=scroll] #versions a{--shrink:calc(.11 * var(--fold,0))}
     #versions a:first-child{--inset-x:11%}
@@ -123,17 +130,34 @@ html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-inde
   @media(max-width:700px){
     [data-open-cards=scroll] #versions picture{clip-path:none}
   }
-  /* Track the entire rail so an early intersection beneath Safari's toolbar
-     cannot finish the animation before the pictures reach the screen. */
+  /* Anchor the two installation photos at their shared gutter. The alternate
+     scroll study uses bare images and supplies progress via --fold. */
+  [data-open-cards=scroll] #about.triptych .studio-plates figure>img{
+    clip-path:none;translate:none;opacity:calc(1 - var(--fold,0))
+  }
+  [data-open-cards=scroll] #about.triptych .studio-plates figcaption{translate:none}
+  @media(min-width:761px){
+    #about.triptych .studio-plates figure:first-child>:is(picture,img){transform-origin:right top}
+    #about.triptych .studio-plates figure:last-child>:is(picture,img){transform-origin:left top}
+    #about.triptych .edition-entry.entered>picture{
+      --entrance:edition-open;
+      animation:var(--entrance) 1s cubic-bezier(.25,.54,.28,1) var(--edition-delay,0s) backwards
+    }
+    [data-open-cards=scroll] #about.triptych .studio-plates figure>img{
+      transform:scale(calc(1 - .11 * var(--fold,0)))
+    }
+  }
+  /* Track the entire shop rail and each installation separately so the
+     stacked photos can enter independently without changing size. */
   @supports (view-timeline-name:--editions) and (animation-range:entry 0% entry 80%){
-    #versions{view-timeline-name:--editions;view-timeline-inset:0}
-    .frame-tour.frame-six #versions.entered a>picture{
-      animation:edition-fade ease-in-out both;
+    #versions,#about.triptych .studio-plates .edition-entry{
+      view-timeline-name:--editions;view-timeline-inset:0
+    }
+    .frame-tour.frame-six #versions.entered a>picture,
+    #about.triptych .edition-entry.entered>picture{
+      animation:var(--entrance,edition-fade) ease-in-out both;
       animation-timeline:--editions;
       animation-range:entry 0% entry 80%
-    }
-    @media(min-width:701px){
-      .frame-tour.frame-six #versions.entered a>picture{animation-name:edition-open}
     }
   }
 }
@@ -164,24 +188,41 @@ html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-inde
   #contact .offices a:hover{opacity:.7}
 }
 
-/* Open on four prints. The two-up rail and the three closing prints
-   keep their original sizes, scroll distances and click targets. */
+/* Each spread has a real gutter, also during horizontal travel. */
+@media(min-width:761px) and (min-aspect-ratio:10/11){
+  [data-heading=studio] #collaborations .pictures{column-gap:var(--gutter)}
+  [data-heading=studio] #collaborations .work{width:calc((100% - var(--gutter)) / 2)}
+}
+/* Mirror the opening four prints at the end of the two-up rail.
+   Only compensate for the width lost to scaling. The flex gaps stay fixed. */
 @media(prefers-reduced-motion:no-preference) and (min-height:451px) and (min-width:761px) and (min-aspect-ratio:10/11){
+  [data-heading=studio] #collaborations{
+    --initial-scale:.432
+  }
+  [data-heading=studio] #collaborations .work{
+    --shift:calc(var(--offset) + var(--side,0) * 100% * (1 - var(--initial-scale)))
+  }
   [data-heading=studio] #collaborations .work:nth-child(-n+4){
-    --initial-scale:.432;
-    --offset:calc(-50% * var(--initial-scale) - .5 * var(--gutter))
+    --offset:calc(-100% * var(--initial-scale) - var(--gutter))
+  }
+  [data-heading=studio] #collaborations .work:nth-last-child(-n+4){
+    --edge:var(--closing,0);
+    --offset:calc(100% + var(--gutter));
+    --align-y:calc(100dvh - 100% * var(--size))
   }
   [data-heading=studio] #collaborations .work:nth-child(4){
     --side:-2;
     --rest:calc(1 - var(--approach,1));
     --lift:calc(var(--rest) * var(--rest));
-    --shift:calc(var(--offset) + var(--side) * (100% * (1 - var(--initial-scale)) - var(--gutter)) - 50% * var(--initial-scale));
+    translate:0 calc(var(--lift) * clamp(108px,23svh,250px));
+    opacity:calc(1 - .78 * var(--lift))
+  }
+  [data-heading=studio] #collaborations .work:nth-last-child(4){--side:2}
+  [data-heading=studio] #collaborations .work:is(:nth-child(4),:nth-last-child(4)){
     --size:calc(1 - (1 - var(--initial-scale)) * var(--edge));
     height:calc(100% + var(--edge) * (min(62.5vw,122%) - 100%));
-    translate:0 calc(var(--lift) * clamp(108px,23svh,250px));
-    opacity:calc(1 - .78 * var(--lift));
     transform-origin:top left;
-    transform:translateX(calc(var(--edge) * var(--shift))) scale(var(--size));
+    transform:translate(calc(var(--edge) * var(--shift)),var(--align-y,0px)) scale(var(--size));
     border-radius:calc(var(--edge) * var(--curve) / var(--size))
   }
 }
@@ -226,10 +267,13 @@ html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-inde
     }
     [data-view=flow][data-heading=studio] #collaborations :is(.exhibition,.skip-gallery){grid-row:2}
     [data-view=flow][data-heading=studio] #collaborations .print-credit{grid-row:4}
+    /* The keyboard pager is anchored at left:50%, even when the dock
+       meter hides it. Keep its own centring during the vertical lift. */
+    [data-view=flow][data-heading=studio] #collaborations .spreads{--pager-x:-50%}
     [data-view=flow][data-heading=studio] #collaborations :is(.pictures,.spreads){
       grid-row:5;
       /* Close up the empty credit line while both prints are still small. */
-      translate:0 calc(-1 * var(--edge) * var(--caption-height))
+      translate:var(--pager-x,0) calc(-1 * var(--edge) * var(--caption-height))
     }
     [data-view=flow][data-heading=studio] #collaborations .work:nth-child(-n+2){
       --shrink:calc(var(--edge) * (1 - var(--pair-scale,.48)));
@@ -331,21 +375,74 @@ html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-inde
     --muted-text:#fffe
   }
   /* Let each studio link share the baseline of one of the four films. */
-  .frame-tour #sections[data-nav="3b"][data-picker=list]{
-    --measure:478px;--still-radius:8px;--row-height:clamp(40px,7.2svh,53px)
+  .frame-tour #sections[data-nav="3b"][data-picker^=list]{
+    --measure:478px;--still-radius:8px;--row-height:clamp(40px,7.2svh,53px);
+    --film-width:calc(var(--row-height) * 16 / 9);
+    --film-gap:13px;--row-gap:10px
   }
-  #sections[data-nav="3b"][data-picker=list] .nav-layout{
-    grid-template-columns:minmax(0,1.6fr) minmax(max-content,1fr)
+  #sections[data-nav="3b"][data-picker^=list] .nav-layout{
+    grid-template-columns:minmax(0,var(--left-track,1.6fr)) minmax(max-content,1fr)
   }
-  .frame-tour #sections[data-nav="3b"][data-picker=list] .nav-layout>div{
+  .frame-tour #sections[data-nav="3b"][data-picker^=list] .nav-layout>div{
     display:grid;grid-template-columns:1fr;grid-template-rows:auto repeat(4,var(--row-height));
-    align-items:stretch;row-gap:10px
+    align-items:stretch;row-gap:var(--row-gap)
   }
-  .frame-tour #sections[data-nav="3b"][data-picker=list] .nav-layout p{margin-bottom:5px}
-  .frame-tour #sections[data-nav="3b"][data-picker=list] .nav-layout>div:first-child a{
-    grid-template-columns:calc(var(--row-height) * 16 / 9) 1fr;align-items:center;gap:13px
+  .frame-tour #sections[data-nav="3b"][data-picker^=list] .nav-layout p{margin-bottom:5px}
+  .frame-tour #sections[data-nav="3b"][data-picker^=list] .nav-layout>div:first-child a{
+    grid-template-columns:var(--film-width) 1fr;align-items:center;gap:var(--film-gap)
   }
-  #sections[data-nav="3b"][data-picker=list] .nav-layout a span{
+  #sections[data-nav="3b"][data-picker^=list] .nav-layout a span{
     grid-area:1/2;justify-content:flex-start;text-align:left
+  }
+  #sections[data-nav="3b"][data-picker^=list] .nav-layout a>:is(.nav-picture,picture){
+    height:var(--row-height);width:100%;aspect-ratio:auto;object-fit:cover
+  }
+
+  /* Compact index. One fine rule below both headings. */
+  .frame-tour #sections[data-nav="3b"][data-picker=list-index]{
+    --measure:392px;--row-height:36px;--row-gap:6px;--film-gap:10px;
+    --still-radius:6px;--gutter:16px;--left-track:1.52fr
+  }
+  #sections[data-nav="3b"][data-picker=list-index] .nav-layout>div:last-child,
+  #sections[data-nav="3b"][data-picker=list-centre] .nav-layout>div:last-child{border-left:0}
+  #sections[data-nav="3b"][data-picker=list-index] .nav-layout p::after{
+    content:"";display:block;margin:12px 0 0;border-bottom:1px solid #fff2
+  }
+  #sections[data-nav="3b"][data-picker=list-index] .nav-layout>div:first-child p::after{
+    margin-right:calc(-2 * var(--gutter))
+  }
+
+  /* The two headings and their destinations form uninterrupted text columns. */
+  .frame-tour #sections[data-nav="3b"][data-picker=list-centre]{
+    --measure:448px;--row-height:clamp(40px,6.4svh,52px);
+    --row-gap:8px;--left-track:1.65fr;--gutter:22px
+  }
+  .frame-tour #sections[data-nav="3b"][data-picker=list-centre] .nav-layout>div:first-child a{
+    grid-template-columns:1fr var(--film-width)
+  }
+  #sections[data-nav="3b"][data-picker=list-centre] .nav-layout a span{grid-area:1/1}
+  #sections[data-nav="3b"][data-picker=list-centre] .nav-layout a>:is(.nav-picture,picture){grid-area:1/2}
+
+  /* Four consecutive cuts with the corners rounded only at the ends. */
+  .frame-tour #sections[data-nav="3b"][data-picker=list-strip]{
+    --measure:504px;--row-height:clamp(42px,7.5svh,62px);--row-gap:2px;
+    --film-width:calc(2.1 * var(--row-height));--film-gap:16px;
+    --still-radius:0px;--left-track:1.85fr;border-radius:24px
+  }
+  #sections[data-nav="3b"][data-picker=list-strip] .nav-layout>div:first-child p{
+    padding-left:calc(var(--film-width) + var(--film-gap))
+  }
+  .frame-tour #sections[data-nav="3b"][data-picker=list-strip] .nav-layout p{margin-bottom:14px}
+  #sections[data-nav="3b"][data-picker=list-strip] .nav-layout a:first-of-type{--still-radius:10px 10px 0 0}
+  #sections[data-nav="3b"][data-picker=list-strip] .nav-layout a:last-of-type{--still-radius:0 0 10px 10px}
+
+  /* Give the labels priority, with small square crops and more room to read. */
+  .frame-tour #sections[data-nav="3b"][data-picker=list-type]{
+    --measure:516px;--left-track:1.42fr;--gutter:24px;--film-gap:16px;
+    --row-height:clamp(42px,6.6svh,56px);--film-width:var(--row-height);
+    --still-radius:10px;--row-gap:12px;--label-size:var(--copy)
+  }
+  #sections[data-nav="3b"][data-picker=list-type] .nav-layout p{
+    font-size:var(--copy)
   }
 }

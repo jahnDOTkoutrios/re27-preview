@@ -481,7 +481,11 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
         filmPath[1] = {...offset(-filmHeight),offset:slideEnd,easing:'ease-out'}
       }
       filmAnimation=hero.animate(filmPath,motion)
-      stageAnimation=pin.animate(path(compact?stageRun*.86:stageRun,0),motion)
+      // Bring the desktop lens into the film's trailing space. Both
+      // directions meet the same stationary rim before the zoom.
+      const desktop = overview && trial.sequence && matchMedia('(min-width:861px) and (orientation:landscape)').matches
+      const startRun = compact ? stageRun*.86 : desktop ? stageRun*.82 : stageRun
+      stageAnimation=pin.animate(path(startRun,0),motion)
     }
     setFilm(!forward)
     const flight=filmAnimation

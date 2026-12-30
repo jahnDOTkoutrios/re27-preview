@@ -14,7 +14,9 @@
   const last = base + 120
   const settle = step / 2
   const dir = portrait.matches ? './portrait/' : './wide/'
-  const still = n => dir + String(n).padStart(3,'0') + '.webp?v=8'
+  // Reuse the lens preload and the unchanged wide assembly on repeat visits.
+  const packVersion = key => (key >= 8 && key <= 63) || key >= 68 ? '8w' : '8'
+  const still = n => dir + String(n).padStart(3,'0') + '.webp?v=' + (n === last ? '8w' : '8')
   stage.className = 'optic-pass'
   stage.setAttribute('aria-hidden','true')
   cover.alt = ''
@@ -90,7 +92,7 @@
       }
       player = window.createSequence(canvas, {
         last, packSize:12, initial:frame/last, still,
-        src:key => dir + String(key).padStart(2,'0') + '.bin?v=8',
+        src:key => dir + String(key).padStart(2,'0') + '.bin?v=' + packVersion(key),
         present:i => {
           align(i)
           cover.hidden = true
