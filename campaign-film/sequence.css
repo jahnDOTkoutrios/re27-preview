@@ -76,15 +76,15 @@ html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-inde
   [data-view="flow"] #contact .mail { margin-top: 0 }
 }
 
-/* Give Editions a little more width without extending the scroll landing. */
+/* Align the full-size row with the page margins. Keep the growth subtle. */
 @media(min-width:701px){
   .frame-tour.frame-six #versions{
-    width:clamp(min(92%,810px),84vw,1260px);
+    width:min(1800px,100% - 2 * var(--pad));
     padding-block:clamp(26px,3.2vw,60px)
   }
 }
 @media(max-width:700px){
-  .frame-tour.frame-six #versions a{flex-basis:clamp(224px,70vw,344px)}
+  .frame-tour.frame-six #versions a{flex-basis:clamp(224px,74vw,364px)}
   .frame-tour.frame-six #versions{padding-bottom:clamp(50px,7svh,70px)}
   html.re27-overlay .frame-tour.frame-six #versions{padding-top:6px;scroll-margin-top:clamp(24px,5svh,48px)}
 }
@@ -97,25 +97,26 @@ html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-inde
   }
   .frame-tour.frame-six #versions.entered a picture img{animation:none}
   @keyframes edition-open{
-    from{opacity:0;transform:translateX(var(--inset-x,0%)) scale(var(--entry-size,.74))}
+    from{opacity:0;transform:translateX(var(--inset-x,0%)) scale(var(--entry-size,.89))}
     30%{opacity:1}
     to{transform:translateX(0%) scale(1)}
   }
   @media(min-width:701px){
-    #versions a:first-child{--inset-x:26%}
-    #versions a:last-child{--inset-x:-26%}
+    [data-open-cards=scroll] #versions a{--shrink:calc(.11 * var(--fold,0))}
+    #versions a:first-child{--inset-x:11%}
+    #versions a:last-child{--inset-x:-11%}
   }
   @media(max-width:700px){
     .frame-tour.frame-six #versions.entered a>picture,
     [data-open-cards=scroll] #versions picture{
-      --entry-size:.8;
+      --entry-size:.92;
       transform-origin:left top
     }
     /* The optional scroll study already scales the desktop row. Give its
        mobile pictures the same motion, replacing their vertical crop. */
     [data-open-cards=scroll] #versions picture{
       clip-path:none;
-      transform:scale(calc(1 - .2 * var(--fold,0)))
+      transform:scale(calc(1 - .08 * var(--fold,0)))
     }
   }
   /* Track the entire rail so an early intersection beneath Safari's toolbar
@@ -204,4 +205,98 @@ html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-inde
   [data-view=flow] #contact .return-film{background:transparent}
   .frame-six #about.triptych{isolation:auto}
   #about .edition-entry>picture{overflow:clip}
+}
+
+/* Let the glass appear first. Reveal each product and its iiode counterpart
+   together, including the thumbnail, without delaying hover or the exit. */
+@media(prefers-reduced-motion:no-preference){
+  .frame-tour.frame-compact-campaign #sections[data-nav="3b"].expanded{
+    --heading-delay:110ms;
+    --row-delay:40ms;
+    transition:transform .31s var(--rail-ease),opacity .13s ease-out
+  }
+  .frame-tour.frame-compact-campaign #sections[data-nav="3b"].expanded .nav-layout p{
+    --reveal:var(--heading-delay)
+  }
+  .frame-tour.frame-compact-campaign #sections[data-nav="3b"].expanded .nav-layout a{
+    --reveal:calc(var(--heading-delay) + (1 + var(--order)) * var(--row-delay))
+  }
+  .frame-tour.frame-compact-campaign #sections[data-nav="3b"].expanded .nav-layout>div:last-child a{
+    --reveal:calc(var(--heading-delay) + (1 + var(--order) - var(--frames)) * var(--row-delay))
+  }
+}
+
+/* Alternate desktop settings for 03B. Keep a single navigation tree and
+   the same thumbnail order, stagger and hit targets in the phone menu. */
+@media(max-width:740px){
+  #rev-drawer [data-menu-study][data-picker]{display:none}
+}
+@media(min-width:741px){
+  .frame-tour #sections[data-nav="3b"][data-picker]{
+    --hit:30px;
+    --still-radius:10px;
+    --gutter:20px
+  }
+  .frame-tour #sections[data-nav="3b"][data-picker] .nav-layout>div{
+    padding:var(--gutter);gap:10px
+  }
+  .frame-tour #sections[data-nav="3b"][data-picker] .nav-layout p{margin:0}
+  /* Product captions sit below the four frames. The studio links use
+     the same four columns, on the other side of a horizontal rule. */
+  .frame-tour #sections[data-nav="3b"][data-picker=row]{
+    --measure:clamp(690px,62vw,856px)
+  }
+  #sections[data-nav="3b"][data-picker=row] .nav-layout{display:block}
+  .frame-tour #sections[data-nav="3b"][data-picker=row] .nav-layout>div{
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto auto;
+    align-items:start;row-gap:14px;border-left:0
+  }
+  #sections[data-nav="3b"][data-picker=row] .nav-layout>div+div{border-top:1px solid #fff2}
+  #sections[data-nav="3b"][data-picker=row] .nav-layout a span{
+    grid-row:2;justify-content:flex-start;min-height:0;padding-top:9px
+  }
+  .frame-tour #sections[data-nav="3b"][data-picker=row] .nav-layout>div:last-child a{
+    min-height:20px
+  }
+  /* A larger set of four stills with the title printed over the foot. */
+  .frame-tour #sections[data-nav="3b"][data-picker=grid]{
+    --measure:clamp(540px,90svh,680px)
+  }
+  #sections[data-nav="3b"][data-picker=grid] .nav-layout{
+    grid-template-columns:minmax(0,1fr) max(156px,10.5em)
+  }
+  #sections[data-nav="3b"][data-picker=grid] .nav-layout>div:first-child{
+    grid-template-columns:repeat(2,minmax(0,1fr))
+  }
+  .frame-tour #sections[data-nav="3b"][data-picker=grid] .nav-layout>div:last-child{
+    display:flex;align-items:stretch;gap:2px
+  }
+  .frame-tour #sections[data-nav="3b"][data-picker=grid] .nav-layout p{margin-bottom:5px}
+  #sections[data-nav="3b"][data-picker=grid] .nav-layout a>*{grid-area:1/1}
+  #sections[data-nav="3b"][data-picker=grid] .nav-layout a span{
+    position:relative;z-index:1;align-self:stretch;align-items:flex-end;justify-content:flex-start;
+    background:linear-gradient(transparent 33%,#000b);border-radius:var(--still-radius);
+    padding:12px;--muted-text:#fffe
+  }
+  .frame-tour #sections[data-nav="3b"][data-picker=grid] .nav-layout>div:first-child a{
+    --muted-text:#fffe
+  }
+  /* Let each studio link share the baseline of one of the four films. */
+  .frame-tour #sections[data-nav="3b"][data-picker=list]{
+    --measure:478px;--still-radius:8px;--row-height:clamp(40px,7.2svh,53px)
+  }
+  #sections[data-nav="3b"][data-picker=list] .nav-layout{
+    grid-template-columns:minmax(0,1.6fr) minmax(max-content,1fr)
+  }
+  .frame-tour #sections[data-nav="3b"][data-picker=list] .nav-layout>div{
+    display:grid;grid-template-columns:1fr;grid-template-rows:auto repeat(4,var(--row-height));
+    align-items:stretch;row-gap:10px
+  }
+  .frame-tour #sections[data-nav="3b"][data-picker=list] .nav-layout p{margin-bottom:5px}
+  .frame-tour #sections[data-nav="3b"][data-picker=list] .nav-layout>div:first-child a{
+    grid-template-columns:calc(var(--row-height) * 16 / 9) 1fr;align-items:center;gap:13px
+  }
+  #sections[data-nav="3b"][data-picker=list] .nav-layout a span{
+    grid-area:1/2;justify-content:flex-start;text-align:left
+  }
 }

@@ -25,6 +25,11 @@
     services.textContent = 'Services'
     body.append(services)
     if (params.get('labels') === 'on') menu.dataset.labels = 'on'
+    // Desktop variants share 3b's markup, tab order and phone layout.
+    const layouts = document.querySelectorAll('#rev-drawer [data-menu-study="3b"]')
+    const picker = params.get('picker')
+    if (picker && [...layouts].some(a => a.dataset.picker === picker)) menu.dataset.picker = picker
+    for (const a of layouts) a.classList.toggle('current-menu',a.dataset.picker === menu.dataset.picker)
   }
   const links = [...body.querySelectorAll('a')]
   const current = () => body.querySelector('a[aria-current]') || links[0]
@@ -106,7 +111,7 @@
   if (study.startsWith('3')) {
     divide.remove()
     const frames = hybrid ? links.slice(0,split) : links
-    let clip
+    const clips = new Map()
     for (const link of frames) {
       const img = imageFor(link,true)
       if (study === '3') link.prepend(img)
@@ -114,12 +119,14 @@
         const label = document.createElement('span')
         label.textContent = link.textContent
         if (study === '3b' && !parts && link.dataset.preview) {
-          clip = document.createElement('video')
+          const clip = document.createElement('video')
           clip.className = 'nav-picture'
           clip.setAttribute('aria-hidden','true')
-          clip.muted = true
+          clip.defaultMuted = clip.muted = true
           clip.playsInline = true
+          clip.poster = link.dataset.preview + '.webp'
           clip.preload = 'none'
+          clips.set(link,clip)
           link.replaceChildren(clip,label)
         } else if (study === '3b' && (link.hash === '#versions' || (parts && link.hash === '#exploded'))) {
           const frame = document.createElement('picture')
@@ -128,22 +135,40 @@
         } else link.replaceChildren(img,label)
       }
     }
-    if (clip) {
-      // Outside clicks, scrolling and Escape also close the picker.
+    const motionAllowed = () => !reduced.matches && !navigator.connection?.saveData
+    const prepare = () => {
+      if (!motionAllowed()) return
+      for (const [link,clip] of clips) {
+        if (clip.hasAttribute('src')) continue
+        clip.preload = 'auto'
+        clip.src = link.dataset.preview + '.mp4'
+      }
+    }
+    const pause = () => { for (const clip of clips.values()) clip.pause() }
+    if (clips.size) {
+      // Warm the tiny silent films once the initial page is painted. A tap
+      // can also prepare them immediately, within Safari's user gesture.
+      if ('requestIdleCallback' in window) requestIdleCallback(prepare,{timeout:1800})
+      else setTimeout(prepare,900)
+      trigger.addEventListener('pointerenter',prepare,{once:true})
+      trigger.addEventListener('pointerdown',prepare,{once:true})
       new MutationObserver(() => {
-        if (menu.inert) clip.pause()
+        if (menu.inert) pause()
       }).observe(menu,{attributes:true,attributeFilter:['inert']})
-      reduced.addEventListener('change',() => { if (reduced.matches) clip.pause() })
+      reduced.addEventListener('change',() => { if (reduced.matches) pause() })
+      document.addEventListener('visibilitychange',() => {
+        if (document.hidden) pause()
+        else if (!menu.inert) onOpen()
+      })
     }
     const loadFrames = () => {
+      prepare()
       for (const link of frames) {
-        if (clip && link.dataset.preview) {
-          // Play the single shot once per opening. The poster is its first frame.
-          if (!clip.poster) clip.poster = link.dataset.preview + '.webp'
-          if (reduced.matches || navigator.connection?.saveData) continue
-          if (!clip.hasAttribute('src')) clip.src = link.dataset.preview + '.mp4'
-          else clip.currentTime = 0
-          clip.play().catch(() => {})
+        const clip = clips.get(link)
+        if (clip) {
+          if (!motionAllowed()) continue
+          if (clip.currentTime) clip.currentTime = 0
+          clip.play().catch(() => {}) // Poster remains available if playback is blocked.
           continue
         }
         const img = link.querySelector('img')
