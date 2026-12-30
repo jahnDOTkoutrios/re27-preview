@@ -334,20 +334,20 @@ html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-inde
   grid-template-columns:minmax(0,3fr) minmax(max-content,2fr)
 }
 @media(min-width:741px){
-  .frame-tour #sections[data-nav="3b"]:not([data-picker],[data-labels]){
+  .frame-tour #sections[data-nav="3b"]:is(:not([data-picker],[data-labels]),[data-picker=bottom]){
     --measure:382px;--gutter:19px;--still-radius:7px;--label-size:var(--controls);
     --nav-line:clamp(40px,(100dvh - var(--bottom) - var(--key) - 88px) / 4,54px)
   }
-  #sections[data-nav="3b"]:not([data-picker],[data-labels]) .nav-layout>div{
+  #sections[data-nav="3b"]:is(:not([data-picker],[data-labels]),[data-picker=bottom]) .nav-layout>div{
     display:grid;grid-template-columns:1fr;grid-template-rows:auto repeat(4,var(--nav-line));
     gap:0;align-items:stretch;
     padding-bottom:calc(var(--gutter) - (var(--nav-line) - var(--thumb) * 9 / 16) / 2)
   }
-  #sections[data-nav="3b"]:not([data-picker],[data-labels]) .nav-layout>div p{margin:0 0 10px}
-  .frame-tour #sections[data-nav="3b"]:not([data-picker],[data-labels]) .nav-layout>div:first-child a{
+  #sections[data-nav="3b"]:is(:not([data-picker],[data-labels]),[data-picker=bottom]) .nav-layout>div p{margin:0 0 10px}
+  .frame-tour #sections[data-nav="3b"]:is(:not([data-picker],[data-labels]),[data-picker=bottom]) .nav-layout>div:first-child a{
     grid-template-columns:var(--thumb) auto;align-content:center;align-items:center;column-gap:13px
   }
-  #sections[data-nav="3b"]:not([data-picker],[data-labels]) .nav-layout a span{
+  #sections[data-nav="3b"]:is(:not([data-picker],[data-labels]),[data-picker=bottom]) .nav-layout a span{
     grid-area:1/2;justify-content:start;text-align:left;min-height:0
   }
 }
@@ -412,21 +412,35 @@ html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-inde
   }
 }
 
+/* 03B.8 keeps the two headings and the last baseline aligned. The
+   first track absorbs the space above the four shorter iiode rows. */
+.frame-tour #sections[data-nav="3b"][data-picker=bottom] .nav-layout>div:last-child{
+  --studio-line:max(24px, var(--nav-line) / 2);
+  grid-template-rows:1fr repeat(4,var(--studio-line));
+  padding-bottom:calc(var(--gutter) + (var(--thumb) * 9 / 16 - var(--studio-line)) / 2)
+}
+.frame-tour #sections[data-nav="3b"][data-picker=bottom] .nav-layout>div:last-child p{
+  align-self:start
+}
+.frame-tour #sections[data-nav="3b"][data-picker=bottom] .nav-layout>div:last-child a{
+  min-height:0
+}
+
 /* Alternate desktop settings for 03B. Keep a single navigation tree and
    the same thumbnail order, stagger and hit targets in the phone menu. */
 @media(max-width:740px){
-  #rev-drawer [data-menu-study][data-picker]{display:none}
+  #rev-drawer [data-menu-study][data-picker]:not([data-picker=bottom]){display:none}
 }
 @media(min-width:741px){
-  .frame-tour #sections[data-nav="3b"][data-picker]{
+  .frame-tour #sections[data-nav="3b"][data-picker]:where(:not([data-picker=bottom])){
     --hit:30px;
     --still-radius:10px;
     --gutter:20px
   }
-  .frame-tour #sections[data-nav="3b"][data-picker] .nav-layout>div{
+  .frame-tour #sections[data-nav="3b"][data-picker]:where(:not([data-picker=bottom])) .nav-layout>div{
     padding:var(--gutter);gap:10px
   }
-  .frame-tour #sections[data-nav="3b"][data-picker] .nav-layout p{margin:0}
+  .frame-tour #sections[data-nav="3b"][data-picker]:where(:not([data-picker=bottom])) .nav-layout p{margin:0}
   /* Product captions sit below the four frames. The studio links use
      the same four columns, on the other side of a horizontal rule. */
   .frame-tour #sections[data-nav="3b"][data-picker=row]{
