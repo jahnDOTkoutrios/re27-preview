@@ -781,21 +781,22 @@ html[data-snap="off"] .frame-tour :is(#versions,#sections[data-nav="5"],.picture
 }
 
 .work .print-window{display:contents}
-/* Keep the title with the prints on phones. The next edge is visible,
-   captions sit on black and the dock has its own space below the names. */
+.print-credit{display:none}
+/* Keep the name on black above each print. Only the photographs slide
+   behind the dock. Reserve two lines so every photo starts at the same y. */
 @media(max-width:760px),(max-aspect-ratio:10/11){
   [data-heading=studio] #collaborations{
     margin-top:clamp(56px,9svh,120px);padding-top:0;
-    --print-width:min(81vw,49svh);
+    --print-width:min(89vw,59svh);
     --caption-height:calc(2.5 * var(--copy) + 14px)
   }
   [data-heading=studio] #collaborations .artworks{
     display:grid;grid-template-columns:minmax(0,1fr);align-content:center;
-    grid-template-rows:auto minmax(0,calc(1.25 * var(--print-width) + var(--caption-height)));
-    padding-block:clamp(20px,4svh,60px) calc(var(--key) + var(--bottom) + 12px)
+    grid-template-rows:auto var(--caption-height) minmax(0,calc(1.3 * var(--print-width)));
+    padding-block:max(clamp(22px,5svh,62px),env(safe-area-inset-top)) 0
   }
   [data-heading=studio] #collaborations .exhibition{
-    width:100%;display:block;margin:0;padding:0 var(--pad) clamp(28px,5.4svh,56px)
+    width:100%;display:block;margin:0;padding:0 var(--pad) clamp(18px,3.8svh,52px)
   }
   [data-heading=studio] #collaborations .intro{
     margin-top:clamp(12px,2svh,22px);padding:0
@@ -806,7 +807,7 @@ html[data-snap="off"] .frame-tour :is(#versions,#sections[data-nav="5"],.picture
   }
   [data-heading=studio] #collaborations .work{
     width:var(--print-width);display:flex;flex-direction:column;height:100%;
-    width:min(var(--print-width),max(170px,(100cqh - var(--caption-height)) * .8));
+    width:min(var(--print-width),max(220px,100cqh * .88));
     clip-path:none
   }
   [data-heading=studio] #collaborations .print-window{
@@ -817,16 +818,27 @@ html[data-snap="off"] .frame-tour :is(#versions,#sections[data-nav="5"],.picture
     position:absolute;inset:0;translate:none
   }
   [data-heading=studio] #collaborations .work figcaption{
-    flex:0 0 var(--caption-height);position:static;box-sizing:border-box;
-    display:grid;grid-template-columns:2ch minmax(0,1fr);align-content:start;
-    column-gap:12px;line-height:1.22;padding:12px 0 0;background:#000;opacity:1
+    position:absolute;inset:0 auto auto 0;padding:0;width:1px;height:1px;clip-path:inset(50%);overflow:hidden
   }
-  [data-heading=studio] #collaborations .work figcaption span:first-child{color:#fffb}
-  [data-heading=studio] #collaborations .work figcaption span:last-child{max-width:none}
-  [data-heading=studio] .spreads{grid-row:2;top:12px}
+  .print-credit{
+    display:grid;align-items:end;padding:0 var(--pad) 12px;
+    font-size:var(--copy);line-height:1.22
+  }
+  .print-credit>div{
+    grid-area:1/1;display:grid;grid-template-columns:2ch minmax(0,1fr);
+    gap:12px;align-items:baseline;opacity:0
+  }
+  .print-credit>div.visible{opacity:1}
+  .print-credit span:first-child{color:#fffb;font-size:var(--controls);font-variant-numeric:tabular-nums}
+  .print-credit span:last-child{text-wrap:balance}
+  @media(prefers-reduced-motion:no-preference){
+    .print-credit>div{transition:opacity .1s}
+    .print-credit>div.visible{transition:opacity .16s .08s}
+  }
+  [data-heading=studio] .spreads{grid-row:3;top:12px}
   @media(max-height:660px){
-    [data-heading=studio] #collaborations{--caption-height:64px}
-    [data-heading=studio] #collaborations .work figcaption{font-size:var(--controls)}
+    [data-heading=studio] #collaborations{--caption-height:calc(2.5 * var(--controls) + 14px)}
+    [data-heading=studio] #collaborations .print-credit{font-size:var(--controls)}
   }
 }
 @media(prefers-reduced-motion:no-preference) and (min-height:451px) and (max-width:760px),

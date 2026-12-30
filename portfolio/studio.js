@@ -19,10 +19,22 @@
   const heading = document.documentElement.dataset.heading || 'original'
   const compactSpread = heading === 'studio'
   const stage = pictures.parentElement
+  let printLabels
   if (compactSpread) {
+    // A shared caption line never leaves half a name at a screen edge.
+    // Preserve each original figure caption for assistive technology.
+    const credit = document.createElement('div')
+    credit.className = 'print-credit'
+    credit.setAttribute('aria-hidden','true')
+    printLabels = works.map(work => {
+      const line = document.createElement('div')
+      line.append(...work.querySelector('figcaption').cloneNode(true).children)
+      credit.append(line)
+      return line
+    })
+    pictures.before(credit)
     header.replaceChildren(document.querySelector('#studio-intro').content.cloneNode(true))
-    // Give each print its own crop. Even an oversize image must end
-    // before the caption when the rail is pinned on a phone.
+    // Oversize crops stay inside their own photo windows on mobile.
     for (const work of works) {
       const image = work.querySelector('img')
       const crop = document.createElement('div')
@@ -138,6 +150,7 @@
       active = stops.reduce((best,stop,i) => Math.abs(x-stop.x)<Math.abs(x-stops[best].x) ? i : best,0)
       if (active === marked) return
       marked = active
+      printLabels?.forEach((label,i) => label.classList.toggle('visible', i === stops[active].index))
       show.classList.toggle('turned', active > 0)
       Array.from(pages.children).forEach((dot,i) => {
         dot.setAttribute('aria-pressed', i === active)
