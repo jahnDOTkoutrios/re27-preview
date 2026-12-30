@@ -39,7 +39,7 @@
     uniform vec4 finish;                // fluting, opal, sandblast, inset
     uniform vec4 profile;               // graphite, bevel, smoke lens, reeded
     uniform vec3 impulse;               // contact position and age in seconds
-    uniform float spread, density, radius, opacity, skylight;
+    uniform float spread, density, radius, opacity, skylight, reflectionOnly;
     in vec2 point;
     in vec3 sky;
     out vec4 result;
@@ -196,11 +196,13 @@
       // the upper shoulder catches it. Leave the pointer reflection intact.
       float overhead = skylight*sat(-n.y)*sat(-n.y);
       glint *= 1.-.38*overhead;
-      glint += nearHand*(.2+.94*facing);
+      float handGlint = nearHand*(.2+.94*facing);
+      float handGlow = nearHand*(.086+.18*bell(length(delta)/31.))+press*.14;
+      glint += handGlint;
       float spec = lip*glint + pool*(.025+.19*glint)
                  + echoLight*bend*(.017+.081*pow(sat(-key),4.));
       spec += lift*.14 + trail*.062 + .022*top;
-      spec += nearHand*(.086+.18*bell(length(delta)/31.))+press*.14;
+      spec += handGlow;
       spec += ribs*(.18*bell((flute+.55)*4.1)*(.75+.4*top+.64*nearHand)
                   + .082*bell((flute-.75)*3.4));
       // Diffuse the highlight in graphite. The cut edge catches a narrow
@@ -225,6 +227,12 @@
       col += (noise-.5)*(.002+.017*frost);
       col += grain*dot(gritXY,vec2(.15,.087));
       result = vec4(clamp(col,0.,1.)*a,a);
+      // Off the film, let the native backdrop show through. Carry just the
+      // moving rim and pool of light across the boundary in premultiplied RGBA.
+      if (reflectionOnly > 0.) {
+        float light = a*sat(shine*((lip+.19*pool)*handGlint+handGlow));
+        result = mix(result,vec4(reflected*light,light),reflectionOnly);
+      }
     }`
 
   // A single program for the studies and Full Frame IV. In the studies the
@@ -261,7 +269,7 @@
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
     const U = {}
-    for (const key of 'viewport cover offset box hand glass finish profile impulse spread density radius opacity skylight'.split(' ')) {
+    for (const key of 'viewport cover offset box hand glass finish profile impulse spread density radius opacity skylight reflectionOnly'.split(' ')) {
       U[key] = gl.getUniformLocation(program,key)
     }
     return {gl,program,texture,U}

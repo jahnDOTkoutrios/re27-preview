@@ -7,6 +7,8 @@
   const dock=document.querySelector('.frame-six .dock')
   const entrance=dock?.getAnimations?.().find(a=>a.animationName==='dock-unfold')
   const loupe=controls.find(el=>el.dataset?.glass==='loupe')
+  const hoverLens=controls.find(el=>el.hasAttribute('data-hover-glass'))
+  let trackingLens=false
   const reels=[...document.querySelectorAll('main .reel')]
   if(!controls.length||!reels.length||!window.createGlassOptics?.prepare)return
 
@@ -54,6 +56,7 @@
     if(watching.size)watch(new Set())
     hand.fill(0)
     target.fill(0)
+    trackingLens=false
     dirty=true
   }
   function stop(){
@@ -129,7 +132,9 @@
     // Retain the extra detail of the magnified original when available.
     // The smoked buttons alone only need one sample per CSS pixel.
     const density=Math.min(detail,1024/height,1024/width)
-    const w=Math.round(width*density),h=Math.round(height*density)
+    // A transparent highlight over a still needs only a neutral texel.
+    const w=films.length?Math.round(width*density):1
+    const h=films.length?Math.round(height*density):1
     if(scene.width!==w)scene.width=w
     if(scene.height!==h)scene.height=h
     ctx.setTransform(w/width,0,0,h/height,0,0)
@@ -193,7 +198,7 @@
     if(output.width!==width)output.width=width
     if(output.height!==height)output.height=height
     gl.clear(gl.COLOR_BUFFER_BIT)
-    for(const {el,r,radius,w,h,y,span} of items){
+    for(const {el,r,radius,w,h,y,span,coverage} of items){
       const x=r.width/2,mid=r.height/2
       gl.viewport(0,height-y-h,w,h)
       // The box is the visible pill. Map the padded canvas to the film
@@ -218,13 +223,14 @@
       if(joined&&white)gl.uniform4f(U.hand,0,0,0,0)
       else gl.uniform4f(U.hand,hand[0]-r.left,hand[1]-r.top,hand[2],hand[3])
       gl.uniform1f(U.radius,radius)
+      if(hoverLens)gl.uniform1f(U.reflectionOnly,el===hoverLens?1-coverage:0)
       gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
       if(white||el===loupe)smoked()
       if(el===loupe)gl.uniform2f(U.cover,area.width,area.height)
     }
     // Keep each canvas inside its own DOM control so scroll clipping, tap
     // transforms, entrance animations and focus rings all stay native.
-    for(const {el,amount,w,h,y,capacity} of items){
+    for(const {el,amount,coverage,w,h,y,capacity} of items){
       const face=surface(el)
       if(!face)continue
       const {canvas,paint}=face
@@ -233,7 +239,8 @@
       if(canvas.height!==h)canvas.height=h
       paint.globalCompositeOperation='copy'
       paint.drawImage(output,0,y,w,h,0,0,w,h)
-      const opacity=String(Math.round(1e4*amount*amount*(3-2*amount))/1e4)
+      // The menu mixes its film and transparent reflection in the shader.
+      const opacity=el===hoverLens?'1':String(Math.round(1e4*coverage)/1e4)
       if(canvas.style.opacity!==opacity)canvas.style.opacity=opacity
       if(canvas.hidden)canvas.hidden=false
       el.classList.toggle('has-film-glass',amount>=.999)
@@ -256,17 +263,22 @@
     const exiting=panel&&panel.dataset?.rail!=='wave'
     if(exiting&&!transitioning('opacity'))return idle()
     const sources=films()
-    if(!sources.length)return idle()
+    // Keep the menu light alive through pointer exit, even without a reel.
+    // Once it has faded, static chapters need no canvas or animation loop.
+    const reflecting=trackingLens&&!reduced.matches&&(target[2]||hand[2]>.001)
+    if(!sources.length&&!reflecting)return idle()
     const opening=entrance?.playState==='running'
     // A card closes with the dock still transparent. Prepare the glass
     // before the fade and follow the expansion even on a paused frame.
     const returning=!panel&&transitioning('scale')
     const items=[]
     for(const el of controls){
+      if(!sources.length&&el!==hoverLens)continue
       const r=el.getBoundingClientRect()
       if(!visible(r))continue
-      const amount=Math.min(1,Math.max(...sources.map(({clip})=>overlap(r,clip)))/(r.width*r.height))
-      if(amount<.001)continue
+      const amount=Math.min(1,Math.max(0,...sources.map(({clip})=>overlap(r,clip)))/(r.width*r.height))
+      if(amount<.001&&!(reflecting&&el===hoverLens))continue
+      const coverage=amount*amount*(3-2*amount)
       // Paint the two lenses during the invisible delay. Waiting for the
       // first visible video frame can leave CSS glass up until animationend.
       const inDock=dock?.contains(el)
@@ -286,7 +298,7 @@
       // The return only scales horizontally. Map the padded surface to
       // its actual on-screen width so the film stays aligned to the rim.
       const span=capacity?capacity*(r.width/width):r.width
-      items.push({el,r,radius,amount,width:capacity||r.width,height,capacity,span})
+      items.push({el,r,radius,amount,coverage,width:capacity||r.width,height,capacity,span})
     }
     if(!items.length)return idle()
     // A paused film or poster won't deliver video frames during the lift.
@@ -337,6 +349,7 @@
   function pointer(e){
     if(e.isPrimary===false||reduced.matches)return
     const exit=e.type==='pointercancel'||e.type==='pointerleave'||(e.type==='pointerup'&&e.pointerType==='touch')
+    trackingLens=e.currentTarget===hoverLens?.parentElement&&e.pointerType!=='touch'
     if(!hand[2]){hand[0]=e.clientX;hand[1]=e.clientY}
     target[0]=e.clientX;target[1]=e.clientY
     target[2]=exit?0:1
