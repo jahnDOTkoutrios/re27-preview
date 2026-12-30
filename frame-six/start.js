@@ -6,10 +6,11 @@
     !matchMedia('(min-height:568px) and (min-width:320px)').matches||
     ['classic','open','snap'].includes(params.get('assembly'))||params.get('caption')==='top')return
   const flower=document.currentScript.dataset.layout==='chapters'
-  const state=window.re27Study={mode:flower?'flower':'wide',scene:true,series:true,locked:true,nativeParts:true,flower}
+  const freeScroll=!flower&&params.get('snap')==='off'
+  const state=window.re27Study={mode:flower?'flower':'wide',scene:true,series:true,locked:true,nativeParts:true,flower,freeScroll}
   const html=document.documentElement
-  html.classList.add('re27-scene','re27-overview',flower?'re27-flower':'re27-overlay')
-  if(!flower){
+  html.classList.add('re27-scene','re27-overview',freeScroll?'re27-free':flower?'re27-flower':'re27-overlay')
+  if(!flower&&!freeScroll){
     state.film=!location.hash||location.hash==='#top'||location.hash==='#menu'
     html.classList.toggle('film-home',state.film)
   }

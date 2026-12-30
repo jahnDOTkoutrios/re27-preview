@@ -35,21 +35,24 @@
   <link rel="stylesheet" href="../full-frame.css?v=6pwl2e"><link rel="stylesheet" href="../iiode-pages.css?v=erznri">
   <link rel="stylesheet" href="../frame-ten.css?v=72srnn"><link rel="stylesheet" href="../frame-six/frame-tour.css?v=21"><link rel="stylesheet" href="../frame-six/frame-rail.css?v=20"><link rel="stylesheet" href="../frame-compact.css?v=93d91r">
   <link rel="stylesheet" href="../frame-details.css?v=oze6fr"><link rel="stylesheet" href="../frame-six/frame-order.css?v=20">
-  <link rel="stylesheet" href="../frame-six/scene.css?v=29"><script src="../frame-six/start.js?v=20" data-layout="campaign"></script>
+  <link rel="stylesheet" href="../frame-six/scene.css?v=32"><script src="../frame-six/start.js?v=21" data-layout="campaign"></script>
   <script src="../drawing-gallery.js?v=ksp66s" defer></script><script src="../frame-six/assembly.js?v=20" defer></script>
 
-  <link rel="stylesheet" href="../portfolio/studio.css?v=5">
+  <link rel="stylesheet" href="../portfolio/studio.css?v=8">
   <link rel="stylesheet" href="../portfolio/compare.css?v=1">
-  <link rel="stylesheet" href="../portfolio/menus.css?v=1">
+  <link rel="stylesheet" href="../portfolio/menus.css?v=3">
   <script>
     // A direct link below the product must not open the inspection rail
     // while the browser is still laying out its fragment destination.
-    if (window.re27Study && /^#(collaborations|about|contact|versions|specifications|finale)$/.test(location.hash)) {
+    if (window.re27Study && !window.re27Study.freeScroll && /^#(collaborations|about|contact|versions|specifications|finale)$/.test(location.hash)) {
       window.re27Study.film = true
       document.documentElement.classList.add('film-home')
     }
-    const study = new URLSearchParams(location.search).get('view')
+    const options = new URLSearchParams(location.search)
+    const study = options.get('view')
     const root = document.documentElement
+    if (options.get('snap') === 'off') root.dataset.snap = 'off'
+    if (options.get('card') === 'grey') root.dataset.card = 'grey'
     root.dataset.view = ['index','sequence','expand','flow','sideways','cards','compare'].includes(study) ? study : 'gallery'
     root.toggleAttribute('data-foldout',['expand','flow','sideways'].includes(study))
   </script>
@@ -234,6 +237,20 @@
           <p>We also develop lighting fixtures and installations, extend existing collections and design spaces for events and interiors.</p>
         </div>
       </div>
+      <template id="practice-scenes">
+        <div class="practice-notes" role="group" aria-label="Explore the studio’s work">
+          <button type="button" data-caption="Re27 pendant installation" aria-pressed="true">
+            <span>01</span>We design lighting for interiors and events. Here, we hung eight Re27 pendants at different heights to create a single installation.
+          </button>
+          <button type="button" data-caption="The fluted lens" data-still="Re27_C2S2_06" data-description="A hand turns the lens to show the fluting in the recycled polycarbonate." aria-pressed="false">
+            <span>02</span>We designed our first bulb, Re27, to come apart. The fluted lens is made from recycled polycarbonate and clips into place without tools.
+          </button>
+          <button type="button" data-caption="Fitting Re27" data-still="Re27_C3S2_05" data-description="A hand screws a Re27 into a clear glass pendant lamp." aria-pressed="false">
+            <span>03</span>We develop new fixtures and extend existing collections. With its standard E27 base, Re27 also fits lamps you already own.
+          </button>
+        </div>
+        <a class="practice-link" href="https://services.iiode.com/">Design and production<span>services.iiode.com</span></a>
+      </template>
     </section>
   </main>
   <section id="contact" class="studio-chapter" role="contentinfo" aria-labelledby="contact-title">
@@ -501,16 +518,31 @@
           <a data-study="expand" href="?view=expand#collaborations">01A　Foldout</a>
           <a data-study="cards" href="?view=cards#collaborations">01B　Portraits</a>
           <a data-study="compare" href="?view=compare#collaborations">01C　Hold to compare</a>
-          <a data-study="flow" href="?view=flow#collaborations">01D　Horizontal scroll</a>
+          <a data-study="flow" href="?view=flow#collaborations">01D　Continuous scroll</a>
           <a data-study="sideways" href="?view=sideways#collaborations">01E　Free sideways scroll</a>
           <a data-study="gallery" href="?view=gallery#collaborations" aria-current="page">01　Diptychs</a>
           <a data-study="index" href="?view=index#collaborations">02　Designer index</a>
           <a data-study="sequence" href="?view=sequence#collaborations">03　Panorama</a>
+          <div class="rev-subhead">Collaborations</div>
+          <a data-card-study="outline" href="?view=flow#collaborations">Black with outline</a>
+          <a data-card-study="grey" href="?view=flow&amp;card=grey#collaborations">Dark grey</a>
+          <div class="rev-subhead">Beyond the bulb</div>
+          <a data-about-study="scenes" href="?view=flow#about">Three scenes</a>
+          <a data-about-study="original" href="?view=flow&amp;about=original#about">Original text</a>
+          <div class="rev-subhead">Assembly</div>
+          <a data-scroll-study="guided" href="?view=flow#top">Snap scroll</a>
+          <a data-scroll-study="free" href="?view=flow&amp;snap=off#top">Free scroll</a>
           <div class="rev-subhead">Menus</div>
           <a data-menu-study="0" href="?view=expand&amp;nav=0&amp;open=1">00　Campaign menu</a>
           <a data-menu-study="1" href="?view=expand&amp;nav=1&amp;open=1">01　Reading list</a>
           <a data-menu-study="2" href="?view=expand&amp;nav=2&amp;open=1">02　Two columns</a>
+          <a data-menu-study="2a" href="?view=flow&amp;nav=2a&amp;open=1">02A　Smoked glass</a>
+          <a data-menu-study="2b" href="?view=flow&amp;nav=2b&amp;open=1">02B　Split</a>
+          <a data-menu-study="2c" href="?view=flow&amp;nav=2c&amp;open=1">02C　Rows</a>
           <a data-menu-study="3" href="?view=expand&amp;nav=3&amp;open=1">03　Filmstrip</a>
+          <a data-menu-study="3a" href="?view=flow&amp;nav=3a&amp;open=1">03A　Contact sheet</a>
+          <a data-menu-study="3b" href="?view=flow&amp;nav=3b&amp;open=1">03B　Film and type</a>
+          <a data-menu-study="3c" href="?view=flow&amp;nav=3c&amp;open=1">03C　Camera roll</a>
           <a data-menu-study="4" href="?view=expand&amp;nav=4&amp;open=1">04　Index</a>
           <a data-menu-study="5" href="?view=expand&amp;nav=5&amp;open=1">05　Ribbon</a>
           <a data-menu-study="6" href="?view=expand&amp;nav=6&amp;open=1">06　Viewfinder</a>
@@ -525,7 +557,7 @@
       </div>
     </dialog>
     <script src="../portfolio/compare.js?v=1" defer></script>
-    <script src="../portfolio/studio.js?v=6" defer></script>
+    <script src="../portfolio/studio.js?v=10" defer></script>
     <script src="../review.js?v=1felvk9" defer></script>
   <script src="../frame-six/frame-details.js?v=20" defer></script><script src="../frame-order.js?v=1yi6jdj" defer></script>
   <script src="../frame-six/frame-ui.js?v=32" defer></script><script src="../frame-six/frame-film.js?v=20" defer></script>
@@ -533,8 +565,8 @@
   <script src="../frame-six/motion-tests.js?v=29" defer></script>
   <script src="../frame-six/component-layers.js?v=28" defer></script>
   <script src="../frame-six/reassembly.js?v=26" defer></script>
-  <script src="../frame-six/scene.js?v=32" defer></script><script src="../frame-six/tour.js?v=32" defer></script><script src="../optics.js?v=studio1" defer></script>
+  <script src="../frame-six/scene.js?v=32" defer></script><script src="../frame-six/tour.js?v=35" defer></script><script src="../optics.js?v=studio1" defer></script>
   <script src="../frame-pace.js?v=fdmi47" defer></script>
   <script src="../glass-optics.js?v=ls7399" defer></script><script src="../frame-glass.js?v=i0d4tu" defer></script>
-  <script src="../portfolio/menus.js?v=1" defer></script>
+  <script src="../portfolio/menus.js?v=2" defer></script>
 </body></html>

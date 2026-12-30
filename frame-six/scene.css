@@ -201,3 +201,25 @@ html.re27-flower .assembly-runway{
 html.re27-flower .frame-ten.frame-tour .assembly-runway > #exploded.assembly.guided.parked{
   position:sticky;top:0
 }
+
+/* Free-scroll comparison. Keep the hero and the shop in normal flow,
+   with one sticky camera between them and no nested scroll surface. */
+html.re27-free.re27-scene .cover,
+html.re27-free .frame-six #exploded.guided .skip-parts{touch-action:pan-y pinch-zoom}
+html.re27-free.re27-scene .frame-ten.frame-tour #exploded.assembly.guided.parked[data-overview]{
+  height:calc(100lvh + var(--free-travel));overflow:clip
+}
+html.re27-free.re27-scene .frame-six #exploded.guided.parked .assembly-pin{
+  position:sticky;inset:0 0 auto;height:100lvh;overflow:visible;clip-path:none
+}
+html.re27-free.re27-scene .frame-ten.frame-tour.bottom-caption #exploded.assembly.guided.parked .assembly-pin .bench{
+  top:0
+}
+html.re27-free #exploded.guided #light-on{top:var(--free-travel)}
+html.re27-free #exploded.parked .assembly-pin::before{content:none}
+html.re27-free #exploded.parked.claim-ready .campaign-claim h2 span,
+html.re27-free #exploded .render.seated .illuminated,
+html.re27-free #exploded .render.seated.wired::before{transition:none}
+
+html.re27-free #exploded.guided .light-message{visibility:visible;opacity:0;transition:none}
+html.re27-free #exploded.guided .light-message span{opacity:1;transform:none;transition:none}

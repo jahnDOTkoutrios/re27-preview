@@ -14,21 +14,26 @@
   const studies = document.querySelectorAll('#rev-drawer [data-study]')
   const menus = document.querySelectorAll('#rev-drawer [data-menu-study]')
   const nav = new URLSearchParams(location.search).get('nav') || '0'
-  // Vary one thing at a time. Retain both the chapter and the other choice.
-  for (const link of menus) {
+  // Keep the other choices when comparing one aspect in the D drawer.
+  const free = document.documentElement.dataset.snap === 'off'
+  const card = document.documentElement.dataset.card || 'outline'
+  const about = new URLSearchParams(location.search).get('about') || (view === 'flow' ? 'scenes' : 'original')
+  const outlineView = ['flow','sideways'].includes(view)
+  const choices = document.querySelectorAll('#rev-drawer :is([data-scroll-study],[data-card-study],[data-about-study],[data-menu-study],[data-study])')
+  for (const link of choices) {
     const url = new URL(link.href)
-    url.searchParams.set('view',view)
-    link.classList.toggle('current-menu',link.dataset.menuStudy === nav)
+    const item = link.dataset
+    url.searchParams.set('view',item.study || (item.cardStudy && !outlineView ? 'flow' : view))
+    url.searchParams.set('nav',item.menuStudy || nav)
+    if (item.scrollStudy ? item.scrollStudy === 'free' : free) url.searchParams.set('snap','off')
+    if (item.aboutStudy || (!item.study && about === 'original') || (!item.study && view !== 'flow')) url.searchParams.set('about',item.aboutStudy || about)
+    if ((item.cardStudy || card) === 'grey') url.searchParams.set('card','grey')
     link.href = url.href
-  }
-  for (const link of studies) {
-    if (nav !== '0') {
-      const url = new URL(link.href)
-      url.searchParams.set('nav',nav)
-      link.href = url.href
-    }
-    if (link.dataset.study === view) link.setAttribute('aria-current','page')
-    else link.removeAttribute('aria-current')
+    if (item.menuStudy) link.classList.toggle('current-menu',item.menuStudy === nav)
+    if (item.study === view) link.setAttribute('aria-current','page')
+    else if (item.aboutStudy === about || (outlineView && item.cardStudy === card) || item.scrollStudy === (free ? 'free' : 'guided')) {
+      link.setAttribute('aria-current','true')
+    } else link.removeAttribute('aria-current')
   }
   document.addEventListener('reviewchange', e => {
     if (!e.detail.open) return
@@ -194,23 +199,19 @@
   function foldout() {
     // Reach the full bleed just before the first photograph hits the top.
     // Scroll changes only the two visual insets, never the page geometry.
-    let pending = false
+    // A fling or a chapter link can jump over the entire header between
+    // frames. Update the crop even when the header never intersected.
+    let lastEdge
     const draw = () => {
-      pending = false
       const rect = header.getBoundingClientRect()
       const t = reduce.matches ? 0 : clamp((rect.bottom - rect.height*.09) / (rect.height + innerHeight*.13))
-      show.style.setProperty('--edge',(t*t*(3-2*t)).toFixed(4))
+      const edge = (t*t*(3-2*t)).toFixed(4)
+      if (edge === lastEdge) return
+      lastEdge = edge
+      show.style.setProperty('--edge',edge)
     }
-    const schedule = () => {
-      if (!pending) requestAnimationFrame(draw)
-      pending = true
-    }
-    new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) addEventListener('scroll',schedule,{passive:true})
-      else removeEventListener('scroll',schedule)
-      schedule()
-    },{rootMargin:'150px'}).observe(header)
-    new ResizeObserver(schedule).observe(header)
+    addEventListener('scroll',draw,{passive:true})
+    new ResizeObserver(draw).observe(header)
     reduce.addEventListener('change',draw)
     draw()
   }
@@ -320,6 +321,103 @@
     if (view === 'cards') portraits()
   }
 
+  if (about === 'scenes') practiceScenes()
+
+  // Let each sentence illustrate itself. Keep the original photograph as
+  // the poster, and only request moving footage on deliberate interaction.
+  function practiceScenes() {
+    const section = document.querySelector('#about')
+    const figure = section.querySelector('.installation')
+    const caption = figure.querySelector('figcaption')
+    const original = figure.querySelector('img')
+    const screen = document.createElement('button')
+    screen.type = 'button'
+    screen.className = 'practice-screen'
+    screen.setAttribute('aria-label','Show next studio image')
+    screen.id = 'studio-images'
+    const label = document.createElement('span')
+    const strip = document.createElement('div')
+    strip.className = 'practice-strip'
+    strip.setAttribute('role','group')
+    strip.setAttribute('aria-label','Studio images')
+    caption.replaceChildren(label,strip)
+    figure.prepend(screen)
+    section.querySelector('.practice-body').replaceWith(section.querySelector('template').content.cloneNode(true))
+    section.classList.add('with-scenes')
+    const notes = [...section.querySelectorAll('.practice-notes button')]
+    let active = 0, inView = false
+    const frames = notes.map((note,i) => {
+      const {still,caption,description} = note.dataset
+      const image = i ? new Image() : original
+      if (i) {
+        image.alt = description
+        image.loading = 'lazy'
+        image.src = '../cuts/' + still + '.webp'
+      }
+      const thumb = document.createElement('button')
+      thumb.type = 'button'
+      thumb.append(image.cloneNode())
+      thumb.setAttribute('aria-label',caption)
+      strip.append(thumb)
+      const frame = document.createElement('span')
+      frame.append(image)
+      screen.append(frame)
+      for (const control of [note,thumb]) {
+        control.setAttribute('aria-controls',screen.id)
+        control.addEventListener('click',() => select(i))
+        control.addEventListener('pointerenter',e => {
+          if (e.pointerType === 'mouse') select(i)
+        })
+      }
+      return {image,frame,note,thumb,still,caption}
+    })
+    function play() {
+      const scene = frames[active]
+      if (!inView || document.hidden || reduce.matches || navigator.connection?.saveData || !scene.still) {
+        scene.video?.pause()
+        return
+      }
+      if (!scene.video) {
+        const video = scene.video = document.createElement('video')
+        video.muted = true
+        video.playsInline = true
+        video.setAttribute('aria-hidden','true')
+        video.addEventListener('playing',() => video.classList.add('playing'))
+        video.src = '../cuts/' + scene.still + '.mp4'
+        scene.frame.append(video)
+      }
+      scene.video.play().catch(() => {})
+    }
+    function select(index) {
+      active = index
+      frames.forEach(({frame,note,thumb,video},i) => {
+        const chosen = i === index
+        frame.classList.toggle('showing',chosen)
+        frame.setAttribute('aria-hidden',!chosen)
+        note.setAttribute('aria-pressed',chosen)
+        thumb.setAttribute('aria-pressed',chosen)
+        if (!chosen && video) video.pause()
+      })
+      label.textContent = frames[index].caption
+      play()
+    }
+    select(0)
+    screen.addEventListener('click',() => select(loop(active+1,frames.length)))
+    section.addEventListener('keydown',e => {
+      if (!e.target.closest('button')) return
+      horizontalKeys(e,active,frames.length,i => {
+        select(i)
+        if (e.target !== screen) frames[i][strip.contains(e.target) ? 'thumb' : 'note'].focus({preventScroll:true})
+      })
+    })
+    new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting
+      play()
+    }).observe(screen)
+    document.addEventListener('visibilitychange',play)
+    reduce.addEventListener('change',play)
+  }
+
   // One observer for the new chapters. Off-screen captions remain legible
   // if a deep link or a fast scroll overtakes their first animation.
   if (!reduce.matches) {
@@ -406,7 +504,7 @@
 
   // The image endings return to the first frame. Arm at rest, then wait
   // for another deliberate gesture so a long coast cannot skip the footer.
-  if (view !== 'index') {
+  if (!free && view !== 'index') {
     const bottom = () => !reduce.matches && bridge.getBoundingClientRect().bottom <= innerHeight + 2
     let armed = false, idle, finger, delta = 0, last = 0
     function settle() {

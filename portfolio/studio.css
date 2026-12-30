@@ -130,12 +130,12 @@ html[data-view]{scroll-behavior:auto}
   background:white;color:black;padding:clamp(60px,9svh,140px) 18%;
   display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:var(--pad)
 }
-/* Use the same contour for the stroke and the photographic crop.
-   At full bleed the frame disappears without changing the layout. */
-:is([data-view=flow],[data-view=sideways]) .exhibition{background:#000;color:#fff}
-:is([data-view=flow],[data-view=sideways]) .show::before{
+/* Match the opening crop, ending both sides at the first photograph. */
+[data-card=grey]{--project-ground:#151515}
+:is([data-view=flow],[data-view=sideways]) .exhibition{background:var(--project-ground,#000);color:#fff}
+:is([data-view=flow],[data-view=sideways]):not([data-card=grey]) .exhibition::before{
   content:"";position:absolute;inset:0 var(--cut);z-index:3;pointer-events:none;
-  border:1px solid #fff;border-radius:var(--radius);opacity:clamp(0,var(--edge) * 5,1)
+  border:1px solid #fff;border-bottom:0;border-radius:var(--radius) var(--radius) 0 0;opacity:clamp(0,var(--edge) * 5,1)
 }
 :is([data-view=flow],[data-view=sideways]) .pictures{scroll-snap-type:none}
 [data-foldout] .project-head h2{margin:.35em 0 .24em}
@@ -431,4 +431,66 @@ body:has(.return-veil) nav.dock{pointer-events:none}
   .studio-chapter :is(.practice,.intro,.enquiries).is-in{animation-delay:.065s}
   .studio-chapter .mail.is-in{animation-delay:.125s}
   @keyframes chapter-intro{from{opacity:0;transform:translate3d(0,15px,0)}}
+}
+
+/* In the scroll comparison even the phone editions and filmstrip glide freely. */
+html[data-snap="off"] .frame-tour :is(#versions,#sections[data-nav="5"],.pictures){scroll-snap-type:none}
+
+/* Studio notes use the campaign copy and control sizes. Each frame shares
+   the photograph's box so changing the subject never moves the page. */
+#about.with-scenes{
+  display:grid;grid-template-columns:1fr 1fr;gap:var(--pad);align-items:start;
+  padding:var(--space-y) var(--pad)
+}
+#about.with-scenes .practice{margin:0;order:initial}
+#about.with-scenes .installation{display:flex;flex-direction:column;grid-area:auto;align-self:stretch}
+#about.with-scenes button{appearance:none;border:0;border-radius:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;margin:0;padding:0}
+#about .installation .practice-screen{
+  display:block;position:relative;isolation:isolate;overflow:hidden;width:100%;flex:1 0 auto;aspect-ratio:16/9
+}
+#about .practice-screen>span,#about .practice-screen :is(img,video){
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;display:block
+}
+#about .practice-screen>span:first-child img{object-position:50% 40%}
+#about .practice-screen>span,#about .practice-screen video{opacity:0}
+#about .practice-screen .showing,#about .practice-screen .playing{opacity:1}
+#about.with-scenes .installation figcaption{
+  display:flex;gap:14px;align-items:center;justify-content:space-between;margin:8px 0 0;line-height:1.22
+}
+#about .practice-strip{display:flex;align-items:center;gap:0;flex:none}
+#about .practice-strip button{display:grid;place-items:center;width:46px;height:44px}
+#about .practice-strip button:last-child{margin-right:-3px}
+#about .practice-strip img{width:40px;height:32px;aspect-ratio:auto;border-radius:6px;opacity:.62}
+#about .practice-strip [aria-pressed=true] img{opacity:1;outline:1px solid white;outline-offset:1px}
+#about.with-scenes .practice-notes{
+  font-size:var(--copy);margin-top:1.45em;line-height:1.25;max-width:44ch
+}
+#about .practice-notes button{
+  color:#fffb;border-top:1px solid #fff3;display:grid;grid-template-columns:2.1em 1fr;
+  align-items:baseline;text-wrap:pretty;width:100%;padding:.85em 0 .95em
+}
+#about .practice-notes button[aria-pressed=true]{color:white}
+#about .practice-notes button span{font-size:var(--controls);font-variant-numeric:tabular-nums}
+#about .practice-notes button span:after{
+  content:"";display:block;margin:.6em auto 0 .42em;width:5px;height:5px;border-radius:50%;background:white;opacity:0
+}
+#about .practice-notes [aria-pressed=true] span:after{opacity:1}
+#about .practice-link{font-size:var(--controls);display:inline-flex;gap:1.2em;align-items:center;min-height:44px}
+#about .practice-link span{color:#fffb}
+#about .practice-link:is(:hover,:focus-visible) span{color:#fff}
+@media(prefers-reduced-motion:no-preference){
+  #about .practice-screen>span,#about .practice-screen video{transition:opacity .36s var(--rail-ease)}
+  #about .practice-screen .showing{z-index:1}
+  #about .practice-notes button,#about .practice-notes button span:after,#about .practice-strip img{transition:opacity .25s,color .25s}
+}
+@media(max-width:760px){
+  #about.with-scenes{display:flex;flex-direction:column;gap:0}
+  #about.with-scenes .practice{display:contents}
+  #about.with-scenes .practice h2,#about.with-scenes .statement{order:-1}
+  #about.with-scenes .installation{margin-top:26px}
+  #about.with-scenes .installation .practice-screen{aspect-ratio:1.5}
+  #about.with-scenes .practice-notes{margin-top:16px}
+  #about .practice-strip button{width:44px}
+  #about .practice-strip img{width:38px}
+  #about .practice-link{flex-wrap:wrap;gap:4px 16px}
 }

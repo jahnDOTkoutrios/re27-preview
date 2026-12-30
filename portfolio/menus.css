@@ -1,4 +1,4 @@
-/* Six treatments for the existing section picker. The dock, popover and
+/* Alternate treatments for the existing section picker. The dock, popover and
    assembly all retain the same controls and hit targets. */
 .frame-tour #sections[data-nav]{
   --max-width:calc(100vw - 24px);--step:clamp(44px,6.3svh,54px);
@@ -183,4 +183,194 @@
 }
 @media(prefers-reduced-motion:reduce){
   .frame-tour #sections[data-nav] a,.frame-tour .has-mark path{transition:none}
+}
+
+/* 02A and B. Keep product and studio destinations in the same places. */
+.frame-tour #sections:is([data-nav="2a"],[data-nav="2b"]){
+  --measure:408px;--gutter:clamp(9px,3vw,17px);padding:0
+}
+#sections:is([data-nav="2a"],[data-nav="2b"]) .nav-layout{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr))
+}
+#sections:is([data-nav="2a"],[data-nav="2b"]) .nav-layout>div{
+  padding:10px clamp(5px,1.7vw,9px)
+}
+#sections:is([data-nav="2a"],[data-nav="2b"]) p{
+  font-size:var(--controls);color:inherit;opacity:.62;
+  margin:0;padding:13px var(--gutter) 18px
+}
+.frame-tour #sections:is([data-nav="2a"],[data-nav="2b"]) a{padding:0 var(--gutter)}
+#sections:is([data-nav="2a"],[data-nav="2b"]) a[aria-current]::after{
+  content:"";width:6px;height:6px;border-radius:50%;background:currentColor;margin-left:auto
+}
+
+/* 02A. The highlight follows the pointer and returns to the current chapter. */
+#sections[data-nav="2a"] .nav-layout>div:last-child{border-left:1px solid #fff2}
+#sections[data-nav="2a"] .nav-display{
+  position:absolute;inset:0 auto auto 0;pointer-events:none;
+  background:#ffffff23;box-shadow:inset 0 1px 1px #fff1;border-radius:99px
+}
+.frame-tour #sections[data-nav="2a"] a{color:white}
+.frame-tour #sections[data-nav="2a"] a:focus-visible{outline:1px solid #fff}
+
+/* 02B. The current half of the directory is lit. */
+.frame-tour #sections[data-nav="2b"]{background:var(--tint)}
+#sections[data-nav="2b"] .nav-layout>div:has(a[aria-current]){background:var(--opal);color:black}
+#sections[data-nav="2b"] p{font-size:var(--copy);opacity:1}
+.frame-tour #sections[data-nav="2b"] .nav-layout a{color:inherit}
+.frame-tour #sections[data-nav="2b"] a:is([aria-current],:focus-visible){background:#0001}
+@media(hover:hover){
+  .frame-tour #sections[data-nav="2b"] a:hover{background:#fff2}
+  .frame-tour #sections[data-nav="2b"] div:has(>a[aria-current]) a:hover{background:#0001}
+}
+
+/* 02C. A shallow directory reads across, then wraps on small screens. */
+.frame-tour #sections[data-nav="2c"]{
+  --measure:42em;--step:46px;
+  padding:8px 11px;color:black;background:var(--opal);box-shadow:var(--opal-rim),0 12px 46px #0002
+}
+#sections[data-nav="2c"] .nav-layout>div{display:flex;align-items:center;gap:2px}
+#sections[data-nav="2c"] .nav-layout>div+div{margin-top:6px;padding-top:6px;border-top:1px solid #0002}
+#sections[data-nav="2c"] p{font-size:var(--controls);width:94px;padding-left:14px;opacity:.55}
+.frame-tour #sections[data-nav="2c"] a{color:black;padding:0 16px;justify-content:center}
+@media(hover:hover){
+  .frame-tour #sections[data-nav="2c"] a:hover{background:#0001}
+}
+.frame-tour #sections[data-nav="2c"] a:is([aria-current],:focus-visible){background:#000;color:white}
+@media(max-width:720px){
+  .frame-tour #sections[data-nav="2c"]{--measure:410px;padding:10px}
+  #sections[data-nav="2c"] .nav-layout>div{display:grid;grid-template-columns:1fr 1fr}
+  #sections[data-nav="2c"] p{grid-column:1/-1;padding-block:9px}
+  .frame-tour #sections[data-nav="2c"] a{justify-content:start;padding:0 14px}
+}
+
+/* 03A. Edge-to-edge stills with a continuous outside corner. */
+.frame-tour #sections[data-nav="3a"]{
+  --measure:clamp(540px,115svh,824px);background:#000;padding:0
+}
+#sections[data-nav="3a"] .nav-layout{display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
+.frame-tour #sections[data-nav="3a"] a{
+  aspect-ratio:1.26;overflow:hidden;border-radius:0;color:white;
+  align-items:end;padding:0 15px 14px;isolation:isolate
+}
+#sections[data-nav="3a"] .nav-picture{position:absolute;inset:0;z-index:-2;background:black}
+#sections[data-nav="3a"] .nav-picture:is([data-chapter=contact],[data-chapter=exploded],[data-chapter=specifications]){
+  padding:8px 0 34px
+}
+#sections[data-nav="3a"] .nav-picture[data-chapter=contact]{padding:16% 0 24%}
+#sections[data-nav="3a"] .nav-picture[data-chapter=collaborations]{object-position:50% 65%}
+#sections[data-nav="3a"] a::before{
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(to top,#000c,transparent 60%),#0002
+}
+#sections[data-nav="3a"] a[aria-current]::after{
+  content:"";position:absolute;top:16px;left:16px;width:7px;height:7px;
+  background:white;box-shadow:0 1px 6px #0003;border-radius:50%
+}
+#sections[data-nav="3a"] a:is([aria-current],:focus-visible)::before{background:linear-gradient(to top,#000c,transparent 56%)}
+@media(hover:hover){
+  #sections[data-nav="3a"] .nav-layout:has(a:hover) a:not(:hover) img{opacity:.58}
+}
+@media(prefers-reduced-motion:no-preference){
+  #sections[data-nav="3a"] img{transition:opacity .22s}
+}
+@media(max-width:670px){
+  .frame-tour #sections[data-nav="3a"]{--measure:406px}
+  #sections[data-nav="3a"] .nav-layout{grid-template-columns:repeat(2,1fr)}
+  .frame-tour #sections[data-nav="3a"] a{aspect-ratio:auto;height:clamp(84px,16svh,150px);padding:0 14px 12px}
+  #sections[data-nav="3a"] .nav-picture[data-chapter=contact]{padding:12px 0 30px}
+}
+
+/* 03B and C. Film belongs to Re27. The studio has a plain text index. */
+.frame-tour #sections:is([data-nav="3b"],[data-nav="3c"]){padding:0;background:var(--tint)}
+#sections:is([data-nav="3b"],[data-nav="3c"]) p{
+  font-size:var(--controls);line-height:1.16;color:#fffa;margin:0
+}
+#sections:is([data-nav="3b"],[data-nav="3c"]) .nav-layout>div:first-child{
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr))
+}
+#sections:is([data-nav="3b"],[data-nav="3c"]) p:first-child{grid-column:1/-1}
+.frame-tour #sections:is([data-nav="3b"],[data-nav="3c"]) .nav-layout>div:last-child a{
+  padding:0 14px;min-height:44px
+}
+.frame-tour #sections:is([data-nav="3b"],[data-nav="3c"]) .nav-layout>div:last-child a:is(:focus-visible,[aria-current]){
+  background:white;color:black
+}
+@media(hover:hover){
+  .frame-tour #sections:is([data-nav="3b"],[data-nav="3c"]) .nav-layout>div:last-child a:hover:not([aria-current],:focus-visible){
+    background:#fff2
+  }
+}
+#sections:is([data-nav="3b"],[data-nav="3c"]) .nav-picture{
+  background:black;object-position:center 62%
+}
+
+/* 03B. A strip of five frames beside a column of three studio links. */
+.frame-tour #sections[data-nav="3b"]{--measure:912px}
+#sections[data-nav="3b"] .nav-layout{display:grid;grid-template-columns:minmax(0,1fr) 180px}
+#sections[data-nav="3b"] .nav-layout>div:first-child{padding:20px 16px 17px;column-gap:7px}
+#sections[data-nav="3b"] .nav-layout>div:last-child{padding:20px 10px 12px;border-left:1px solid #fff2}
+#sections[data-nav="3b"] p{padding:0 14px 12px}
+#sections[data-nav="3b"] .nav-layout>div:first-child p{padding:0 0 16px 7px}
+.frame-tour #sections[data-nav="3b"] .nav-layout>div:first-child a{
+  display:grid;grid-template-rows:1fr auto;grid-template-columns:minmax(0,1fr);
+  padding:0;gap:10px;border-radius:14px;color:white
+}
+#sections[data-nav="3b"] .nav-picture{height:clamp(110px,14vw,136px);border-radius:13px}
+#sections[data-nav="3b"] a span{padding-left:5px}
+#sections[data-nav="3b"] a:has(img)::before{
+  content:"";position:absolute;inset:0 0 calc(1.2em + 10px);border-radius:13px;
+  box-shadow:inset 0 0 0 1px #ffffff1c;pointer-events:none
+}
+#sections[data-nav="3b"] a:has(img):is([aria-current],:focus-visible)::before{box-shadow:inset 0 0 0 2px #fff}
+@media(hover:hover){
+  #sections[data-nav="3b"] a:has(img):hover::before{box-shadow:inset 0 0 0 2px #fff}
+}
+@media(max-width:800px){
+  .frame-tour #sections[data-nav="3b"]{--measure:588px}
+  #sections[data-nav="3b"] .nav-layout{display:block}
+  #sections[data-nav="3b"] .nav-layout>div:last-child{
+    display:flex;align-items:center;padding:9px 12px;border:0;border-top:1px solid #fff2
+  }
+  #sections[data-nav="3b"] .nav-layout>div:last-child p{padding:0 9px;margin-right:auto}
+}
+@media(max-width:560px){
+  .frame-tour #sections[data-nav="3b"]{--measure:390px}
+  #sections[data-nav="3b"] .nav-layout>div:first-child{
+    grid-template-columns:repeat(6,minmax(0,1fr));padding:18px 11px 12px;row-gap:12px
+  }
+  #sections[data-nav="3b"] .nav-layout>div:first-child p{padding-bottom:1px}
+  #sections[data-nav="3b"] a:has(img){grid-column:span 2}
+  #sections[data-nav="3b"] a:has(img):nth-last-child(-n+2){grid-column:span 3}
+  #sections[data-nav="3b"] .nav-picture{height:clamp(75px,14svh,132px)}
+  #sections[data-nav="3b"] .nav-picture[data-chapter=specifications]{padding:7px}
+  #sections[data-nav="3b"] .nav-layout>div:last-child{flex-wrap:wrap;justify-content:space-between;padding:12px 9px 9px}
+  #sections[data-nav="3b"] .nav-layout>div:last-child p{width:100%;padding:0 9px 7px}
+  .frame-tour #sections[data-nav="3b"] .nav-layout>div:last-child a{padding:0 clamp(9px,3vw,13px)}
+}
+
+/* 03C. Keep the frames' hit areas still while the selected print lifts. */
+.frame-tour #sections[data-nav="3c"]{--measure:356px;padding:0 10px 10px}
+#sections[data-nav="3c"] .nav-layout>div:first-child{padding:20px 2px 11px}
+#sections[data-nav="3c"] .nav-layout>div:first-child p{padding:0 9px 17px;display:flex;gap:12px}
+#sections[data-nav="3c"] p span{color:white}
+.frame-tour #sections[data-nav="3c"] .nav-layout>div:first-child a{
+  height:73px;padding:5px 1.5px;touch-action:pan-y pinch-zoom;border-radius:11px;
+  -webkit-user-drag:none;user-select:none;-webkit-user-select:none
+}
+#sections[data-nav="3c"] a span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#sections[data-nav="3c"] .nav-picture{border-radius:7px;opacity:.86;box-shadow:0 0 0 1px #fff1}
+#sections[data-nav="3c"] a.preview img{opacity:1;box-shadow:0 0 0 2px white}
+#sections[data-nav="3c"] .nav-layout>div:last-child{
+  border-top:1px solid #fff2;padding-top:13px;display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between
+}
+#sections[data-nav="3c"] .nav-layout>div:last-child p{padding:0 11px 6px;width:100%}
+.frame-tour #sections[data-nav="3c"] .nav-layout>div:last-child a{padding:0 11px}
+@media(max-width:355px){
+  .frame-tour #sections[data-nav="3c"] .nav-layout>div:last-child a{padding:0 8px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #sections[data-nav="3c"] .nav-picture{transition:transform .23s var(--rail-ease),opacity .23s,box-shadow .18s}
+  #sections[data-nav="3c"] a.preview img{transform:translateY(-4px)}
+  #sections[data-nav="3b"] a:has(img)::before{transition:box-shadow .2s}
 }

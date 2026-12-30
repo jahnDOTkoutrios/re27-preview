@@ -4,7 +4,7 @@
   const study = params.get('nav')
   const menu = document.querySelector('#sections')
   const trigger = document.querySelector('.dock .chapter-label')
-  if (!/^[0-6]$/.test(study) || !menu || !trigger) return
+  if (!/^(?:[0-6]|[23][abc])$/.test(study) || !menu || !trigger) return
 
   if (params.get('open') === '1') preview()
   if (study === '0') return
@@ -30,10 +30,11 @@
     5:'M2 6h1v4H2zM6 6h4v4H6zM13 6h1v4h-1z',
     6:'M1.5 6V2h4M10.5 2h4v4M1.5 10v4h4M10.5 14h4v-4'
   }
-  if (marks[study]) {
+  const mark = marks[study[0]]
+  if (mark) {
     const icon = trigger.querySelector('svg')
     const path = document.createElementNS(icon.namespaceURI,'path')
-    path.setAttribute('d',marks[study])
+    path.setAttribute('d',mark)
     path.setAttribute('class','nav-mark')
     icon.classList.add('has-mark')
     icon.append(path)
@@ -49,6 +50,14 @@
     '#about':'site/group.webp',
     '#contact':'site/iiode.svg'
   }
+  if (study.startsWith('3') && study !== '3') {
+    Object.assign(pictures, {
+      '#top':'media/Re27_C3S1_05_web-1920.webp',
+      '#versions':'site/pendant-1200.webp',
+      '#specifications':'site/part-b.svg',
+      '#contact':'site/iiode-touch.png'
+    })
+  }
   const imageFor = (link, defer = false) => {
     const img = new Image()
     img.draggable = false
@@ -60,25 +69,105 @@
     return img
   }
   let onOpen = () => {}
-  if (study === '2') {
+  const split = links.findIndex(link => link.hash === '#collaborations')
+  const hybrid = study === '3b' || study === '3c'
+  if (study.startsWith('2') || hybrid) {
     const side = (label, items) => {
       const col = document.createElement('div')
       const name = document.createElement('p')
+      col.setAttribute('role','group')
+      col.setAttribute('aria-label',label)
       name.textContent = label
       col.append(name,...items)
       return col
     }
-    const split = links.findIndex(link => link.hash === '#collaborations')
     links[0].textContent = 'Film'
     body.replaceChildren(side('Re27',links.slice(0,split)),side('iiode',links.slice(split)))
   }
-  if (study === '3') {
+  if (study.startsWith('3')) {
     divide.remove()
-    links.forEach(link => link.prepend(imageFor(link,true)))
-    onOpen = () => {
-      links.forEach(link => { link.querySelector('img').src = '../' + pictures[link.hash] })
-      onOpen = () => {}
+    const frames = hybrid ? links.slice(0,split) : links
+    for (const link of frames) {
+      const img = imageFor(link,true)
+      if (study === '3') link.prepend(img)
+      else {
+        const label = document.createElement('span')
+        label.textContent = link.textContent
+        link.replaceChildren(img,label)
+      }
     }
+    const loadFrames = () => {
+      for (const link of frames) {
+        const img = link.querySelector('img')
+        if (!img.hasAttribute('src')) img.src = '../' + pictures[link.hash]
+      }
+    }
+    onOpen = loadFrames
+    if (study === '3c') {
+      const roll = body.firstElementChild
+      const caption = document.createElement('span')
+      caption.setAttribute('aria-hidden','true')
+      roll.querySelector('p').append(caption)
+      const previewFrame = link => {
+        for (const frame of frames) frame.classList.toggle('preview',frame === link)
+        caption.textContent = link?.textContent || ''
+      }
+      const restore = () => previewFrame(roll.querySelector('a:focus-visible, a[aria-current]'))
+      onOpen = () => {
+        loadFrames()
+        restore()
+      }
+      roll.addEventListener('focusin',e => previewFrame(e.target.closest('a')))
+      roll.addEventListener('focusout',restore)
+      roll.addEventListener('pointerover',e => {
+        const frame = e.target.closest('a')
+        if (frame) previewFrame(frame)
+      })
+      roll.addEventListener('pointerleave',restore)
+      // A tap is a normal link. Dragging across the roll previews the
+      // chapter under the finger. Release off the strip to cancel.
+      let start = null
+      roll.addEventListener('pointerdown',e => {
+        if (e.isPrimary && e.button === 0 && !e.metaKey && !e.ctrlKey && e.target.closest('a')) {
+          start = {id:e.pointerId,x:e.clientX}
+        }
+      })
+      const frameAt = e => frames.find(frame => {
+        const r = frame.getBoundingClientRect()
+        return e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top && e.clientY < r.bottom
+      })
+      roll.addEventListener('pointermove',e => {
+        if (start?.id !== e.pointerId || !e.buttons) return
+        if (!roll.hasPointerCapture(e.pointerId)) {
+          if (Math.abs(e.clientX - start.x) < 6) return
+          roll.setPointerCapture(e.pointerId)
+        }
+        previewFrame(frameAt(e))
+      })
+      roll.addEventListener('pointerup',e => {
+        start = null
+        if (roll.hasPointerCapture(e.pointerId)) frameAt(e)?.click()
+      })
+      roll.addEventListener('pointercancel',() => { start = null; restore() })
+    }
+  }
+  if (study === '2a') {
+    const cursor = document.createElement('i')
+    cursor.className = 'nav-display'
+    cursor.setAttribute('aria-hidden','true')
+    body.prepend(cursor)
+    const point = link => {
+      if (!link) return
+      cursor.style.width = link.offsetWidth + 'px'
+      cursor.style.height = link.offsetHeight + 'px'
+      cursor.style.transform = 'translate(' + link.offsetLeft + 'px,' + link.offsetTop + 'px)'
+    }
+    const restore = () => point(menu.querySelector('a:focus-visible') || current())
+    onOpen = restore
+    menu.addEventListener('pointerover',e => point(e.target.closest('a')))
+    menu.addEventListener('focusin',e => point(e.target.closest('a')))
+    menu.addEventListener('pointerleave',restore)
+    new ResizeObserver(() => { if (!menu.inert) restore() }).observe(body)
   }
   if (study === '5') {
     onOpen = () => {
@@ -112,6 +201,29 @@
   trigger.addEventListener('click',() => {
     if (menu.classList.contains('expanded')) onOpen()
   })
+  // The studies change row count at phone widths. Follow the rendered
+  // positions, retaining the campaign's Home, End and Escape handling.
+  if (study.length > 1) menu.addEventListener('keydown',e => {
+    if (!e.key.startsWith('Arrow') || e.ctrlKey || e.metaKey || e.altKey || !links.includes(e.target)) return
+    const horizontal = ['ArrowLeft','ArrowRight'].includes(e.key)
+    const sign = ['ArrowLeft','ArrowUp'].includes(e.key) ? -1 : 1
+    const centre = link => {
+      const r = link.getBoundingClientRect()
+      const x = r.left + r.width/2, y = r.top + r.height/2
+      return horizontal ? [x,y] : [y,x]
+    }
+    const [x,y] = centre(e.target)
+    let next, best = Infinity
+    for (const link of links) {
+      const [u,v] = centre(link)
+      const distance = sign * (u-x)
+      const score = distance + Math.abs(v-y)*3
+      if (distance > 1 && score < best) { next = link; best = score }
+    }
+    e.preventDefault()
+    e.stopImmediatePropagation()
+    next?.focus()
+  },true)
   // Up, down, Home, End and Escape already belong to the campaign.
   menu.addEventListener('keydown',e => {
     if (!['ArrowRight','ArrowLeft'].includes(e.key) || e.ctrlKey || e.metaKey || e.altKey) return

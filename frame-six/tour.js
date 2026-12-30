@@ -17,9 +17,14 @@
   const relight=!!root.dataset?.return
   const optional=!!root.dataset?.overview
   const startOpen=!!root.dataset?.startOpen
-  const study=startOpen&&new URLSearchParams(location.search).get('assembly')
+  const testParams=new URLSearchParams(location.search)
+  const study=startOpen&&testParams.get('assembly')
+  const trial=window.re27Study
+  // A short viewport, reduced motion or data saving may skip scene setup.
+  // Do not let the legacy tour install its own momentum handlers then.
+  const freeFallback=testParams.get('snap')==='off'&&!trial?.scene
   // Keep the earlier free tour and six-stop ending available by URL.
-  const snapParts=startOpen&&study!=='open'
+  const snapParts=startOpen&&study!=='open'&&!freeFallback
   const snapLit=snapParts&&study!=='snap'
   const skip=snapLit&&find('.skip-parts')
   const header=snapLit&&find('.model-head')
@@ -96,7 +101,6 @@
 
   let guided=false, manual=null, internal=false, active=-1, scheduled=0
   let target=overview, pose=overview, moving=0, stepping=false
-  const testParams=new URLSearchParams(location.search)
   const trialEnabled=testParams.get('original')!=='1'
   const recovery=trialEnabled&&testParams.get('v1')!=='1'
   const softEntry=recovery&&testParams.get('v2')!=='1'
@@ -105,7 +109,6 @@
   const directLens=()=>scrollLens()&&testParams.get('v4')!=='1'
   // In the close-up variant the top of the stage is the first stop.
   const lensEnd=()=>directLens()?0:scrollLens()?44/partTravel:captionLead
-  const trial=window.re27Study
   const trace=null
   let lead=0, targetLead=0
   let width=0, height=0, focusLift=0, landingHeight=0, maxZoom=1, visible=false
@@ -1303,6 +1306,94 @@
     }
     if(parked)root.classList.add('parked')
     init()
+    if(trial.freeScroll){
+      // Everything, including the lens zoom and the return from F, is a
+      // sample of the document position. No rail, wheel or touch handlers.
+      const entry=.62, step=.76, closing=1.36
+      const last=cameras.length-1
+      const at=i=>entry+i*step
+      const length=at(last)+closing
+      const lines=intro.querySelectorAll('h2 span')
+      const pin=find('.assembly-pin')
+      let previous
+      root.classList.add('claim-ready')
+      model.onpointerdown=model.onpointermove=model.onpointerup=null
+
+      function between(from,to,t){
+        // Slow slightly near each part, keeping some velocity at its centre.
+        const f=mix(t,smooth(t),.7)
+        const a=Math.min(maxZoom,from.z), b=Math.min(maxZoom,to.z)
+        return {
+          z:mix(a,b,f),y:mix(from.y*a/from.z,to.y*b/to.z,f),
+          frameShift:mix(from.frameShift||0,to.frameShift||0,f),
+          spacing:1,anchorLens:mix(from.anchorLens||0,to.anchorLens||0,f),
+          approach:from===fullStack?f:undefined
+        }
+      }
+      function render(){
+        const top=root.getBoundingClientRect().top
+        const distance=Math.max(0,Math.min(length,-top/landingHeight))
+        if(previous===distance)return
+        previous=distance
+        const position=(distance-entry)/step
+        const phase=clamp((distance-at(last))/closing)
+        const part=position<-.36||phase>.08?-1:Math.min(last,Math.max(0,Math.round(position)))
+        const joined=phase>0&&window.re27Reassembly.sample(phase,cameras[last],maxZoom,overview)
+        // Fade both lines inside the clearance above the lens. No timed
+        // exits can be overtaken by a fast flick or a sudden reversal.
+        lines.forEach((line,i)=>line.style.opacity=1-smooth((position-i*.024)/.072))
+        if(distance<entry){
+          pose=between(fullStack,cameras[0],distance/entry)
+        }else if(!joined){
+          const i=Math.min(last-1,Math.floor(position))
+          pose=between(cameras[i],cameras[i+1],position-i)
+        }else{
+          pose=joined.pose
+        }
+        select(part)
+        partsMode(part>=0&&keysFit.matches)
+        if(skip.disabled!==(part<0))skip.disabled=part<0
+        // Reveal the closing line with the light, before it scrolls offscreen.
+        // Keep show-message at full power so the dark frame stays underneath.
+        message.style.opacity=joined ? joined.power : 0
+        root.classList.toggle('show-message',phase>=.999)
+        paint()
+        if(joined)scrub(end*joined.spread,true,joined.power)
+        else scrub(end)
+      }
+      function resizeFree(){
+        compose()
+        root.style.setProperty('--rejoin',at(last)*landingHeight+'px')
+        root.style.setProperty('--free-travel',length*landingHeight+'px')
+        dock.classList.toggle('keys-fit',keysFit.matches)
+        previous=undefined
+        render()
+      }
+      // Only an explicit choice moves the page. Native smooth scrolling
+      // can be interrupted by the very next wheel or touch gesture.
+      function visit(i){
+        const top=scrollY+root.getBoundingClientRect().top+(i>last?length:at(i))*landingHeight
+        scrollTo({top,behavior:reduce.matches?'instant':'smooth'})
+      }
+      stops.forEach((key,i)=>{
+        key.addEventListener('click',()=>visit(i))
+        key.addEventListener('locatepart',()=>visit(i))
+        key.addEventListener('keydown',e=>{
+          if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return
+          e.preventDefault()
+          const next=(i+(e.key==='ArrowRight'?1:-1)+stops.length)%stops.length
+          stops[next].focus({preventScroll:true})
+          visit(next)
+        })
+      })
+      skip.addEventListener('click',()=>visit(last+1))
+      addEventListener('scroll',render,{passive:true})
+      addEventListener('pageshow',resizeFree)
+      const observer=new ResizeObserver(resizeFree)
+      for(const element of [bench,pin,intro])observer.observe(element)
+      resizeFree()
+      return
+    }
     const exit=trial.claimExit||{mode:'lines',duration:185}
     root.style.setProperty('--exit-duration',exit.duration+'ms')
     const change=(i,animate=true)=>{
@@ -1447,7 +1538,7 @@
       return true
     }
   }
-  const land=optional&&!snapLit&&lightLanding()
+  const land=optional&&!snapLit&&!freeFallback&&lightLanding()
   function read(){
     scheduled=0
     let stage=measure()
@@ -1636,7 +1727,7 @@
           move(cameras[i],true)
           model.dispatchEvent(new Event('assemblyinspect'))
         }
-        watchDismissal()
+        if(!freeFallback)watchDismissal()
         return
       }
       // Go directly to the chosen stop instead of flashing through five captions.
