@@ -3,6 +3,9 @@
 (() => {
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
   let save=!!navigator.connection?.saveData
+  const link=navigator.connection
+  const slowLink=()=>['slow-2g','2g','3g'].includes(link?.effectiveType)||
+    (link?.downlink>0&&link.downlink<=2)
   const freeFilms=document.body.classList.contains('frame-six')
   const chapterPosters=document.currentScript?.hasAttribute('data-chapter-posters')
   const mobile=matchMedia('(max-width:860px), (pointer:coarse)')
@@ -57,7 +60,7 @@
         v.ontimeupdate=()=>{
           if(reel.playing!==v||v.paused||v.readyState<3)return
           if(chapter&&!v.classList.contains('loaded')&&Math.abs(v.currentTime-reel.startAt)>.08)showFrame()
-          if(mobile.matches&&Math.abs(v.currentTime-reel.startAt)>.25)warmNext(reel)
+          if((mobile.matches||reel.deferredWarm)&&Math.abs(v.currentTime-reel.startAt)>.25)warmNext(reel)
           if(reel.timer&&Math.abs(v.currentTime-reel.watchedAt)>.08)cancelRecovery(reel)
           if(reel.retried&&Math.abs(v.currentTime-reel.retryAt)>.5)reel.retried=false
         }
@@ -229,8 +232,22 @@
   }
   function warmNext(reel){
     if(!freeFilms||save||reduce.matches||reel.videos.length<2)return
+    const v=reel.playing
+    if(v&&slowLink()&&bufferedAhead(v)<Math.min(2,v.duration-v.currentTime)){
+      reel.deferredWarm=true
+      return
+    }
+    reel.deferredWarm=false
     const following=reel.videos[(reel.i+1)%reel.videos.length]
     if(!following.src)attach(following)
+  }
+  function bufferedAhead(v){
+    const buffer=v.buffered
+    for(let i=0;i<buffer.length;i++){
+      if(buffer.start(i)<=v.currentTime+.05&&buffer.end(i)>v.currentTime)
+        return buffer.end(i)-v.currentTime
+    }
+    return 0
   }
   function draw(reel,now){
     const {playing}=reel
@@ -277,10 +294,18 @@
     if(r.timer&&delay>=6000&&r.watchedAt===v.currentTime)return
     cancelRecovery(r)
     const at=r.watchedAt=v.currentTime
+    const ahead=bufferedAhead(v)
     r.timer=setTimeout(()=>{
       r.timer=0
       if(r.playing!==v||r.hold||r.blocked||hidden||document.hidden||!enabled||v.ended)return
       if(!v.paused&&!v.error&&Math.abs(v.currentTime-at)>.08)return
+      // A slow download may take more than one timeout. Keep bytes that
+      // are still coming in. A real stall still gets the existing retry.
+      if(reload&&!v.error&&v.readyState<3&&v.networkState===v.NETWORK_LOADING&&
+        bufferedAhead(v)>ahead+.01){
+        recover(r,v,true,6000)
+        return
+      }
       if(r.retried){
         r.blocked=true
         r.request=null

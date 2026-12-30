@@ -12,12 +12,14 @@
   const step = 144
   const base = step * 5
   const last = base + 120
+  const packSize = 12
   const settle = step / 2
   const dir = portrait.matches ? './portrait/' : './wide/'
-  // Reuse the lens preload and the unchanged wide assembly on repeat visits.
-  const packVersion = key => key >= 14 && key <= 41 ? '8z'
-    : (key >= 8 && key <= 63) || key >= 68 ? '8w' : '8'
-  const still = n => dir + String(n).padStart(3,'0') + '.webp?v=' + (n === last ? '8w' : '8')
+  // Reuse the lens preload and unchanged packs on repeat visits.
+  const packVersion = key => (key >= 8 && key <= 20) || key >= 65 ? '8za'
+    : key >= 21 && key <= 41 ? '8z'
+    : key >= 42 && key <= 63 ? '8w' : '8'
+  const still = n => dir + String(n).padStart(3,'0') + '.webp?v=' + packVersion(Math.floor(n / packSize))
   stage.className = 'optic-pass'
   stage.setAttribute('aria-hidden','true')
   cover.alt = ''
@@ -101,7 +103,7 @@
         placeLens(last)
       }
       player = window.createSequence(canvas, {
-        last, packSize:12, initial:frame/last, still,
+        last, packSize, initial:frame/last, still,
         src:key => dir + String(key).padStart(2,'0') + '.bin?v=' + packVersion(key),
         present:i => {
           align(i)
@@ -155,6 +157,13 @@
       seek(i === -1 ? last : Math.max(0,i)*step)
     },
     join(reverse) {
+      // The last pose is a separate small image. Give it a head start
+      // without competing with the current pack or loading reverse frames.
+      if (frame !== last) {
+        const end = new Image()
+        end.fetchPriority = 'low'
+        end.src = still(last)
+      }
       const start = reverse ? base : frame
       // X goes straight to the wide assembly. Never scan past all six
       // close-ups, or paint two semi-transparent products over each other.

@@ -23,7 +23,9 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
   let cameraAnimations=[]
   const clamp=v=>Math.max(0,Math.min(1,v))
   const smooth=v=>{v=clamp(v);return v*v*(3-2*v)}
-  const dialog=()=>document.body.classList.contains('section-trip')||document.querySelector('dialog[open],#sections.expanded')||(window.visualViewport?.scale||1)!==1
+  // A sheet can already be closed when Safari restores scroll and focus.
+  // Ignore those transient offsets just as we do with a visible dialog.
+  const dialog=()=>trial.cardReturn||document.body.classList.contains('section-trip')||document.querySelector('dialog[open],#sections.expanded')||(window.visualViewport?.scale||1)!==1
   const origin=()=>scrollY+root.getBoundingClientRect().top
   const traceStage=i=>trace?.('stage',Math.round(scrollY),i)
   const capture={capture:true,passive:false}

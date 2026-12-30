@@ -11,7 +11,13 @@
   function stack(parent,key){
     const labels=tabs.map(tab=>{
       const span=document.createElement('span')
-      span.textContent=tab.dataset[key]
+      const text=tab.dataset[key]
+      const parts=parent.hasAttribute('data-circled')&&/^([A-Z])\.\s+(.+)$/.exec(text)
+      if(parts){
+        const letter=document.createElement('i')
+        letter.textContent=parts[1]
+        span.append(letter,' '+parts[2])
+      }else span.textContent=text
       span.setAttribute('aria-hidden','true')
       return span
     })

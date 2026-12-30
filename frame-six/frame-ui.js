@@ -224,7 +224,7 @@
   // moves. Only page scroll/resize updates this, never a scroll in the card.
   function anchorSheet(){
     if(frameSix&&current&&current!==menu&&mobileSheet.matches){
-      current.style.setProperty('--sheet-y',Math.max(0,scrollY)+'px')
+      current.style.setProperty('--sheet-y',Math.max(0,sheetPosition?.pinnedTop??scrollY)+'px')
     }
   }
   function position(){
@@ -692,10 +692,12 @@
   // Keep a card's scroll independent of the page through dialog focus
   // restoration and the return history traversal. A new gesture wins.
   let sheetPosition
-  function holdPage(card=false){
+  function holdPage(card=false,order=false){
     const top=scrollY
     const editions=card&&q('#versions')
     const left=editions?.scrollLeft
+    const pinned=card&&order&&mobileSheet.matches
+    const rowY=pinned&&source?.matches('#versions a')?editions.getBoundingClientRect().top:null
     const study=card&&window.re27Study
     const restoration=history.scrollRestoration
     // Save the underlying entry as manual *before* pushState. A back
@@ -704,21 +706,36 @@
     if(card){
       if(study)study.cardReturn=true
       history.scrollRestoration='manual'
+      if(pinned)document.documentElement.classList.add('order-held')
     }
     const owner=new AbortController()
     const options={signal:owner.signal,passive:true}
     let timer
     function restore(){
       if(editions&&Math.abs(editions.scrollLeft-left)>1)editions.scrollLeft=left
-      if(Math.abs(scrollY-top)<1)return
-      scrollTo({top,behavior:'instant'})
+      // Keep the same part of the card in view if Safari's bars resized
+      // the section above it. The horizontal rail has its own snap offset.
+      const y=rowY===null?top:scrollY+editions.getBoundingClientRect().top-rowY
+      // The sheet and its backdrop are absolute in document coordinates.
+      // Move their anchor with the row, never with a transient scroll offset.
+      if(pinned&&Math.abs(sheetPosition.pinnedTop-y)>=1){
+        sheetPosition.pinnedTop=y
+        anchorSheet()
+      }
+      if(Math.abs(scrollY-y)<1)return
+      scrollTo({top:y,behavior:'instant'})
       // Touch inertia has no wheel events. Wait for a quiet interval
       // after the last correction, unless a new gesture has begun.
       if(timer!==undefined)linger()
     }
     function release(){
       clearTimeout(timer)
+      timer=undefined
       owner.abort()
+      if(pinned){
+        document.documentElement.classList.remove('order-held')
+        restore()
+      }
       if(card){
         if(study)study.cardReturn=false
         history.scrollRestoration=restoration
@@ -735,7 +752,11 @@
       addEventListener('hashchange',restore,options)
     }
     addEventListener('pagehide',release,options)
-    sheetPosition={release,restore,linger,settle(){
+    if(pinned){
+      addEventListener('resize',restore,options)
+      window.visualViewport?.addEventListener('resize',restore,options)
+    }
+    sheetPosition={pinnedTop:pinned?top:null,release,restore,linger,settle(){
       restore()
       // Native momentum can be non-cancelable. It still belongs to the
       // card until the capture listener identifies a new gesture.
@@ -743,7 +764,7 @@
         addEventListener(type,e=>{
           if(type==='wheel'&&releaseTail)return
           if(!e.defaultPrevented)release()
-        },options)
+        },{...options,capture:true})
       }
       linger()
     }}
@@ -764,7 +785,7 @@
     if(!current)sheetPosition?.release()
     const directoryCard=replay?.dataset?.directory&&el.classList.contains('campaign-sheet')&&trigger
     const lockSheet=frameSix&&el!==menu&&(mobileSheet.matches||el.id==='order')
-    if(!sheetPosition&&(directoryCard||lockSheet||cardPanel(el)))holdPage(cardPanel(el))
+    if(!sheetPosition&&(directoryCard||lockSheet||cardPanel(el)))holdPage(cardPanel(el),el.id==='order')
     // Safari can leave a distant link focused after a pointer click.
     // Native dialog.close() must have a local, visible focus owner too.
     if(cardPanel(el)&&!current){
@@ -814,7 +835,11 @@
       else if(staged(el))present(el,true)
     }
     // Start on the sheet. Tab moves to its first link without flashing a ring on Close.
-    el.focus({preventScroll:true})
+    // On iOS focusing the entire tall dialog can pan the document to
+    // reveal its lower edge. Leave the visible handle in focus instead.
+    if(handle&&el.id==='order')handle.focus({preventScroll:true})
+    else el.focus({preventScroll:true})
+    sheetPosition?.restore()
     notify(true)
   }
   // Trackpads can retarget the last few ticks to the page as a dialog

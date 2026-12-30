@@ -2,9 +2,16 @@
 // src takes a pack number. still takes a frame number (optional).
 window.createSequence = function createSequence(canvas, {last, src, still, initial=0, present, packSize=6}) {
   const phone = matchMedia('(max-width:820px), (pointer:coarse)').matches
-  const capacity = phone ? 8 : 12
-  const parallel = phone ? 2 : 3
-  const network = phone ? 3 : 4
+  // Keep every pose at its native resolution. A decoded wide frame alone
+  // takes about 7.4 MiB, so retain fewer neighbours on modest devices.
+  const {deviceMemory, hardwareConcurrency, connection} = navigator
+  const limited = (deviceMemory > 0 && deviceMemory <= 4) ||
+    (hardwareConcurrency > 0 && hardwareConcurrency <= 4)
+  const capacity = limited ? (phone ? 5 : 7) : (phone ? 8 : 12)
+  const parallel = limited || phone ? 2 : 3
+  const slow = connection?.saveData || ['slow-2g','2g','3g'].includes(connection?.effectiveType) ||
+    (connection?.downlink > 0 && connection.downlink <= 2)
+  const network = slow ? 2 : phone ? 3 : 4
   const group = i => Math.floor(i/packSize)
   const end = group(last)
   const files = new Map(), images = new Map()
@@ -120,10 +127,11 @@ window.createSequence = function createSequence(canvas, {last, src, still, initi
   }
   function pump() {
     if (paused) return
-    // Use the full request budget on a flick. Leave room for a seek
-    // when parked or coasting by just one pose at a time.
+    // Leave a slot for a seek, even during a flick on a slow link.
+    // Let in-flight intermediates finish so there's always progress.
     for (const key of packs) {
-      if (loading.size >= network - (fast || key === group(target) ? 0 : 1)) break
+      const urgent = key === group(target) || (fast && !slow)
+      if (loading.size >= network - (urgent ? 0 : 1)) break
       const start = key*packSize
       // The last pack can be just a duplicate of the final poster.
       if (start === last && endpoint(last)) continue
@@ -146,7 +154,8 @@ window.createSequence = function createSequence(canvas, {last, src, still, initi
     if (stopped || !Number.isFinite(n) || n === target) return
     const direction = n === 0 ? 1 : n === last ? -1 : n > target ? 1 : -1
     const delta = Math.abs(n-target)
-    const speed = target < 0 || delta > packSize ? 1 : delta
+    const jump = target < 0 || delta > packSize
+    const speed = jump ? 1 : delta
     target = n
     if (paused) return
     // Paint any available intermediate before discarding the old window.
@@ -154,8 +163,11 @@ window.createSequence = function createSequence(canvas, {last, src, still, initi
     paint()
     const key = group(n)
     fast = speed > 1
-    const reach = navigator.connection?.saveData ? 1 : n === 0 || n === last ? 2 :
-      !fast ? 3 : phone ? 4 : 5
+    // A direct landing on the lit bulb needs only its poster. Never drop
+    // the matching pack from the queue, in case the poster fails to load.
+    const parked = n === 0 || n === last
+    const reach = jump && n === last && endpoint(n) ? 0 :
+      slow ? (parked ? 0 : 1) : parked ? 2 : !fast ? 3 : phone ? 4 : 5
     packs = [key]
     for (let j=1; j<=reach; j++) {
       const ahead = key+j*direction

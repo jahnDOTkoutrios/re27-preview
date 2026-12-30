@@ -18,7 +18,8 @@
   const entrance = document.documentElement.dataset.entry
   const heading = document.documentElement.dataset.heading || 'original'
   const compactSpread = heading === 'studio'
-  const openingPair = compactSpread && view === 'flow' && document.currentScript.hasAttribute('data-opening-pair')
+  const mobileGallery = compactSpread && view === 'flow' && document.currentScript.hasAttribute('data-mobile-gallery')
+  const nativeGallery = () => mobileGallery && narrow.matches
   const stage = pictures.parentElement
   let printLabels
   if (compactSpread) {
@@ -43,8 +44,8 @@
       image.replaceWith(crop)
       crop.append(image)
     }
-    // On a phone keep the introduction and the shorter cards in one
-    // sticky frame. Move the same heading back above it on desktop.
+    // Group the introduction with the shorter cards on a phone.
+    // On desktop the introduction scrolls away before the cards pin.
     function placeIntro() {
       if (narrow.matches) stage.prepend(header)
       else stage.before(header)
@@ -162,18 +163,12 @@
       const width = [pictures.clientWidth,works[0].offsetWidth,pictures.scrollWidth,narrow.matches,corner()].join(':')
       if (width === measure) return
       measure = width
-      const first = stops[active]?.index || 0
+      const first = stops[active]?.index
       const step = (cards || narrow.matches) ? 1 : 2
       const end = pictures.scrollWidth - pictures.clientWidth
-      if (drive) show.style.setProperty('--travel', (end + opening() + corner())+'px')
+      if (nativeGallery()) show.style.removeProperty('--travel')
+      else if (drive) show.style.setProperty('--travel', (end + opening() + corner())+'px')
       const start = works[0].offsetLeft
-      if (openingPair && narrow.matches) {
-        // Fit two photographs between the page margins with one real gutter.
-        const width = works[0].offsetWidth
-        const gap = works[1].offsetLeft - start - width
-        const pair = (pictures.clientWidth - 2 * start - gap) / (2 * width)
-        pictures.style.setProperty('--pair-scale',Math.min(1,pair).toFixed(5))
-      }
       stops = []
       for (let i=0;i<works.length;i+=step) {
         const x = Math.min(end,works[i].offsetLeft-start)
@@ -189,13 +184,19 @@
         dot.addEventListener('click', () => choose(i))
         pages.append(dot)
       })
-      choose(Math.min(stops.length-1,Math.floor(first/step)),true)
+      // Respect a restored horizontal offset on entry. On resize align
+      // the chosen print with its new measured position.
+      if (!nativeGallery() || first != null) choose(Math.min(stops.length-1,Math.floor((first ?? 0)/step)),true)
       mark()
     }
     layout()
     const resize = new ResizeObserver(layout)
     resize.observe(works[0])
     resize.observe(pictures)
+    if (mobileGallery) {
+      narrow.addEventListener('change',layout)
+      addEventListener('pageshow',mark)
+    }
     pictures.addEventListener('scroll',mark,{passive:true})
     pictures.addEventListener('keydown',e => horizontalKeys(e,active,stops.length,choose))
     pages.addEventListener('keydown',e => horizontalKeys(e,[...pages.children].indexOf(e.target),stops.length,i => {
@@ -207,8 +208,8 @@
     pictures.addEventListener('pointercancel',() => { down = null })
     pictures.addEventListener('click',e => {
       if (!down || Math.hypot(down[0]-e.clientX,down[1]-e.clientY)>9) return
-      // During the phone opening each visible print is a direct target.
-      if (openingPair && narrow.matches && drive?.enabled() && pinTop() > 1) {
+      // A tap on the next partially visible print brings it into view.
+      if (nativeGallery()) {
         const index = works.indexOf(e.target.closest('.work'))
         if (index >= 0) choose(Math.min(index,stops.length-1))
         return
@@ -247,8 +248,14 @@
       bookmark = null
       removeEventListener('scroll',release,true)
     }
+    if (mobileGallery) narrow.addEventListener('change',() => {
+      if (!nativeGallery()) return
+      bookmark = null
+      show.classList.remove('held','passing')
+      removeEventListener('scroll',release,true)
+    })
     document.addEventListener('re27sectiontrip', ({detail:trip}) => {
-      if (getComputedStyle(frame).position !== 'sticky') return
+      if (nativeGallery() || getComputedStyle(frame).position !== 'sticky') return
       const y = scrollY
       const rect = box.getBoundingClientRect()
       const intro = box === show && view !== 'sequence' && !introInside() ? header.getBoundingClientRect().height : 0
@@ -270,6 +277,7 @@
       const jump = top => window.scrollTo({top,behavior:'instant'})
       jump(y - used * travel)
       trip.signal.addEventListener('abort', () => {
+        if (nativeGallery()) return
         const top = frame.getBoundingClientRect().top
         const here = scrollY
         const height = box.getBoundingClientRect().height
@@ -290,7 +298,7 @@
   // one-to-one, including reverse scroll, without a time-based catch-up.
   function horizontalScroll() {
     const mode = matchMedia('(prefers-reduced-motion:no-preference) and (min-height:451px)')
-    const enabled = () => mode.matches
+    const enabled = () => mode.matches && !nativeGallery()
     const position = () => -pinTop() - opening()
     const reach = () => pictures.scrollWidth - pictures.clientWidth
     // Use the chapter picker's existing route. It bookmarks the active
@@ -334,7 +342,7 @@
     // photographs as the project approaches, before a long swipe needs them.
     const warm = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return
-      works.forEach(work => { work.querySelector('img').loading = 'eager' })
+      if (!nativeGallery()) works.forEach(work => { work.querySelector('img').loading = 'eager' })
       warm.disconnect()
     },{rootMargin:'75% 0px'})
     warm.observe(show)
@@ -361,7 +369,7 @@
       if (pinned(y)) drag = {id:e.pointerId,x:e.clientX,y:e.clientY,start:y}
     })
     pictures.addEventListener('pointermove',e => {
-      if (!drag || e.pointerId !== drag.id) return
+      if (!drag || e.pointerId !== drag.id || !enabled()) return
       const dx = drag.x - e.clientX
       if (!drag.active) {
         if (Math.abs(dx) < 8) return
@@ -385,7 +393,7 @@
     const chapter = show.closest('#collaborations')
     let lastEdge, lastApproach, lastClosing, lastOffset
     const draw = () => {
-      if (show.classList.contains('held')) return
+      if (nativeGallery() || show.classList.contains('held')) return
       const rect = header.getBoundingClientRect()
       const top = chapter.getBoundingClientRect().top
       const bounds = show.getBoundingClientRect()
@@ -418,10 +426,7 @@
         }
       }
       const inset = entrance === 'strip' ? opening() : 0
-      // Let the pair enter at half size. Grow it to the first portrait
-      // before the horizontal scroll starts. No extra sticky travel.
-      const t = reduce.matches || (entrance && innerHeight <= 450) ? 0
-        : introInside() ? openingPair ? clamp(bottom / Math.max(1,rect.height * 1.85)) : 0
+      const t = reduce.matches || (entrance && innerHeight <= 450) || introInside() ? 0
         : compactSpread
         ? clamp((bottom + turn) / (rect.bottom - top + turn))
         : entrance
@@ -925,6 +930,7 @@
     matchReel()
     // The image is sticky. Measure the edge of the black page above it.
     // Follow the actual scroll, including inertial scrolling after touchend.
+    const returnAt = document.body.classList.contains('frame-compact-campaign') ? .66 : .5
     let previous = scrollY, clarity = 0, lastScroll = 0, speed = 0
     function focusFrame(e) {
       const y = scrollY
@@ -938,14 +944,15 @@
       previous = y
       if (returning || reduce.matches || (window.visualViewport?.scale || 1) !== 1) return
       const rect = details.getBoundingClientRect()
-      const amount = Math.min(.5,clamp(1 - rect.bottom / innerHeight))
+      const amount = Math.min(returnAt,clamp(1 - rect.bottom / innerHeight))
       if (amount !== clarity) {
         if (!clarity) cueOpening()
         clarity = amount
         poster.style.setProperty('--clarity',clarity)
       }
-      // Landing on Contact itself must always leave its links usable.
-      if (down && rect.top < -2 && amount >= .5) restart(speed)
+      // Leave the footer under direct scroll control for longer. Reversing
+      // or stopping on a contact link never starts a delayed return.
+      if (down && rect.top < -2 && amount >= returnAt && !window.re27Study?.cardReturn) restart(speed)
     }
     for (const type of ['scroll','resize','pageshow']) addEventListener(type,focusFrame,{passive:true})
   }
