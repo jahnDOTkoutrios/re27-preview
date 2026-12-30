@@ -123,27 +123,31 @@
     button.addEventListener('click',()=>{
       cancelAnimationFrame(frame)
       const opening=copy.inert
-      const from=copy.offsetHeight
-      const top=copy.getBoundingClientRect().top
+      const {height:from,top}=copy.getBoundingClientRect()
       const bounds=usableBounds()
       const scroller=mobile.matches?sheet:inner
       const start=scroller.scrollTop
+      // Pin the current height before inert applies height:0. Otherwise a
+      // layout read below can clamp scrollTop before the first closing frame.
+      copy.style.height=from+'px'
       button.setAttribute('aria-expanded',String(opening))
       copy.inert=!opening
-      copy.style.height=''
       const to=opening?copy.scrollHeight:0
       const next=button.parentElement.nextElementSibling
       const tail=next?next.querySelector('.order-toggle').offsetHeight+12:18
-      const lift=Math.max(0,Math.min(top-bounds.top-button.offsetHeight-54,top+to-bounds.bottom+tail))
-      follow=opening?button:null
+      const lift=opening
+        ? Math.max(0,Math.min(top-bounds.top-button.offsetHeight-54,top+to-bounds.bottom+tail))
+        : Math.min(0,Math.max(0,scroller.scrollHeight-scroller.clientHeight-from)-start)
+      follow=button
       if(matchMedia('(prefers-reduced-motion: reduce)').matches){
-        if(opening&&lift)scroller.scrollTop=start+lift
+        copy.style.height=''
+        if(lift)scroller.scrollTop=start+lift
         return
       }
       const begin=performance.now()
       function step(now){
-        const t=Math.min(1,Math.max(0,(now-begin)/(opening?360:280)))
-        const amount=1-(1-t)**3
+        const t=Math.min(1,Math.max(0,(now-begin)/360))
+        const amount=t*t*(3-2*t)
         copy.style.height=t===1?'':(from+(to-from)*amount)+'px'
         if(follow===button&&lift)scroller.scrollTop=start+lift*amount
         if(t<1)frame=requestAnimationFrame(step)

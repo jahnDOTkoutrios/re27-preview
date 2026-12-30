@@ -15,7 +15,8 @@
   const settle = step / 2
   const dir = portrait.matches ? './portrait/' : './wide/'
   // Reuse the lens preload and the unchanged wide assembly on repeat visits.
-  const packVersion = key => (key >= 8 && key <= 63) || key >= 68 ? '8w' : '8'
+  const packVersion = key => key >= 14 && key <= 41 ? '8z'
+    : (key >= 8 && key <= 63) || key >= 68 ? '8w' : '8'
   const still = n => dir + String(n).padStart(3,'0') + '.webp?v=' + (n === last ? '8w' : '8')
   stage.className = 'optic-pass'
   stage.setAttribute('aria-hidden','true')
@@ -38,6 +39,15 @@
     if (i < settle || !(previous >= settle)) {
       const t = Math.min(1,i/settle)
       stage.style.setProperty('--lens-hold',1-t*t*(3-2*t))
+    }
+    // Give F some space, then meet the unscaled wide shot at frame 764.
+    // Track the presented pose in both directions, even on a skipped frame.
+    const approach = base - step * .75
+    if (i > approach && i < 764) {
+      const t = i <= base ? (i-approach)/(base-approach) : (764-i)/(764-base)
+      stage.style.scale = String(1-.12*t*t*(3-2*t))
+    } else if (stage.style.scale) {
+      stage.style.scale = ''
     }
     // Reframe only after the widest shot, following the rendered pose
     // so the camera also retraces the move on the way back to F.

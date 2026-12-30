@@ -72,8 +72,13 @@ html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-inde
   }
 }
 
-/* Keep the sticky return film behind the contact panel even when the
-   boundary between the two layers is on a fractional device pixel. */
+/* The transparent rail only holds snap positions. The component
+   controls have their own keyboard outlines. */
+#exploded .part-rail[aria-hidden="true"]{outline:none}
+
+/* Overlap adjacent black surfaces at fractional device-pixel boundaries
+   without moving the shop or the contact panel's scroll targets. */
+#exploded + #preorder.coda,
 [data-view="flow"] #contact .contact-body {
   box-shadow: 0 -2px #000;
 }
@@ -188,26 +193,38 @@ html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-inde
   #contact .offices a:hover{opacity:.7}
 }
 
-/* Each spread has a real gutter, also during horizontal travel. */
-@media(min-width:761px) and (min-aspect-ratio:10/11){
-  [data-heading=studio] #collaborations .pictures{column-gap:var(--gutter)}
-  [data-heading=studio] #collaborations .work{width:calc((100% - var(--gutter)) / 2)}
+/* Selecta Medium's vertical stems are 120 units on a 1000-unit em.
+   An inset ring keeps the fractional stroke at small type sizes. */
+#specifications .spec-figures button > span{
+  display:inline-flex;align-items:center;justify-content:center;gap:.45em
 }
-/* Mirror the opening four prints at the end of the two-up rail.
-   Only compensate for the width lost to scaling. The flex gaps stay fixed. */
+#specifications .spec-figures button > span > i{
+  display:grid;place-items:center;flex:none;width:1.58em;height:1.58em;
+  font:inherit;line-height:1;letter-spacing:0;border-radius:50%;
+  box-shadow:inset 0 0 0 .12em currentColor
+}
+@media(max-width:369px){
+  #specifications .spec-figures button > span{flex-direction:column}
+}
+@media(prefers-reduced-motion:no-preference){
+  #order .order-copy[inert]{transition-duration:.26s,.34s}
+}
+
+/* The two full-size prints meet at the centre. Introduce the shop
+   gutter only as the four opening and closing prints shrink. */
 @media(prefers-reduced-motion:no-preference) and (min-height:451px) and (min-width:761px) and (min-aspect-ratio:10/11){
   [data-heading=studio] #collaborations{
     --initial-scale:.432
   }
   [data-heading=studio] #collaborations .work{
-    --shift:calc(var(--offset) + var(--side,0) * 100% * (1 - var(--initial-scale)))
+    --shift:calc(var(--offset) + var(--side,0) * (100% * (1 - var(--initial-scale)) - var(--gutter)))
   }
   [data-heading=studio] #collaborations .work:nth-child(-n+4){
-    --offset:calc(-100% * var(--initial-scale) - var(--gutter))
+    --offset:calc(-100% * var(--initial-scale) - .5 * var(--gutter))
   }
   [data-heading=studio] #collaborations .work:nth-last-child(-n+4){
     --edge:var(--closing,0);
-    --offset:calc(100% + var(--gutter));
+    --offset:calc(100% + .5 * var(--gutter));
     --align-y:calc(100dvh - 100% * var(--size))
   }
   [data-heading=studio] #collaborations .work:nth-child(4){
@@ -230,15 +247,35 @@ html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-inde
 /* Keep the current photo opaque while the next edition decodes. */
 #order .edition-pictures.stacked img{mix-blend-mode:normal;transition:none}
 
+/* The default desktop picker keeps the phone's two columns and four rows.
+   Explicit desktop studies below can still use their own proportions. */
+.frame-tour #sections[data-nav="3b"]:not([data-labels]){
+  --thumb:clamp(48px,16.5vw,70px);
+  --inset:max(clamp(12px,5vw,24px),env(safe-area-inset-left),env(safe-area-inset-right));
+  --max-width:calc(100vw - 2 * var(--inset))
+}
+#sections[data-nav="3b"]:not([data-labels]) .nav-layout{
+  grid-template-columns:minmax(0,3fr) minmax(max-content,2fr)
+}
+@media(min-width:741px){
+  .frame-tour #sections[data-nav="3b"]:not([data-picker],[data-labels]){
+    --measure:382px;--gutter:19px;--still-radius:7px;--label-size:var(--controls);
+    --nav-line:clamp(40px,(100dvh - var(--bottom) - var(--key) - 88px) / 4,54px)
+  }
+  #sections[data-nav="3b"]:not([data-picker],[data-labels]) .nav-layout>div{
+    display:grid;grid-template-columns:1fr;grid-template-rows:auto repeat(4,var(--nav-line));
+    gap:0;align-items:stretch;
+    padding-bottom:calc(var(--gutter) - (var(--nav-line) - var(--thumb) * 9 / 16) / 2)
+  }
+  #sections[data-nav="3b"]:not([data-picker],[data-labels]) .nav-layout>div p{margin:0 0 10px}
+  .frame-tour #sections[data-nav="3b"]:not([data-picker],[data-labels]) .nav-layout>div:first-child a{
+    grid-template-columns:var(--thumb) auto;align-content:center;align-items:center;column-gap:13px
+  }
+  #sections[data-nav="3b"]:not([data-picker],[data-labels]) .nav-layout a span{
+    grid-area:1/2;justify-content:start;text-align:left;min-height:0
+  }
+}
 @media(max-width:740px){
-  .frame-tour #sections[data-nav="3b"]:not([data-labels]){
-    --thumb:clamp(48px,16.5vw,70px);
-    --inset:max(clamp(12px,5vw,24px),env(safe-area-inset-left),env(safe-area-inset-right));
-    --max-width:calc(100vw - 2 * var(--inset))
-  }
-  #sections[data-nav="3b"]:not([data-labels]) .nav-layout{
-    grid-template-columns:minmax(0,3fr) minmax(max-content,2fr)
-  }
   .bottom-caption #exploded[data-overview] .tour-card.part-readout{
     padding-left:calc(var(--pad) + clamp(5px,1.6vw,8px))
   }
