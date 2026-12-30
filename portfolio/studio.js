@@ -16,37 +16,51 @@
   const params = new URLSearchParams(location.search)
   const nav = params.get('nav') || '0'
   const entrance = document.documentElement.dataset.entry
+  const heading = document.documentElement.dataset.heading || 'original'
+  if (heading !== 'original') {
+    // Arrange the same four lines on a common grid. Reveal them as one unit.
+    const head = header.querySelector('.project-head')
+    head.removeAttribute('data-reveal')
+    for (const line of head.children) line.setAttribute('data-reveal','')
+  }
   // One portrait width to open eight slices into the normal 01D layout.
   // This is part of the runway, so the last photograph ends at the same pin.
   const opening = () => entrance === 'strip' ? works[0].offsetWidth : 0
-  const meter = params.get('meter') === 'fill' ? 'fill' : 'dots'
+  const meter = params.get('meter') === 'dots' ? 'dots' : 'fill'
   // Keep the other choices when comparing one aspect in the D drawer.
-  const free = document.documentElement.dataset.snap === 'off'
+  const ending = document.documentElement.dataset.return || 'focus'
+  const snap = document.documentElement.dataset.snap
+  const free = snap === 'off'
+  const scrollMode = free ? 'free' : snap || 'guided'
   const card = document.documentElement.dataset.card || 'outline'
   const about = params.get('about') || (view === 'flow' ? 'scenes' : 'original')
   const outlineView = ['flow','sideways'].includes(view)
-  const choices = document.querySelectorAll('#rev-drawer :is([data-entry-study],[data-meter-study],[data-scroll-study],[data-card-study],[data-about-study],[data-menu-study],[data-study])')
+  const choices = document.querySelectorAll('#rev-drawer :is([data-type-study],[data-entry-study],[data-meter-study],[data-scroll-study],[data-return-study],[data-card-study],[data-about-study],[data-menu-study],[data-study])')
   for (const link of choices) {
     const url = new URL(link.href)
     const item = link.dataset
-    const flowOnly = item.entryStudy || item.meterStudy || (item.cardStudy && !outlineView)
+    const flowOnly = item.typeStudy || item.entryStudy || item.meterStudy || (item.cardStudy && !outlineView)
     const nextView = item.study || (flowOnly ? 'flow' : view)
     url.searchParams.set('view',nextView)
     if (nextView === 'flow') {
-      const entry = item.entryStudy || (!item.cardStudy && entrance)
+      const entry = item.typeStudy ? 'spread' : item.entryStudy || (!item.cardStudy && entrance)
       if (entry) url.searchParams.set('entry',entry)
-      if ((item.meterStudy || meter) === 'fill') url.searchParams.set('meter','fill')
+      const type = item.typeStudy || heading
+      if (entry === 'spread' && type !== 'original') url.searchParams.set('type',type)
+      url.searchParams.set('meter',item.meterStudy || meter)
     }
     url.searchParams.set('nav',item.menuStudy || nav)
-    if (item.scrollStudy ? item.scrollStudy === 'free' : free) url.searchParams.set('snap','off')
+    if ((item.returnStudy || ending) === 'wipe') url.searchParams.set('return','wipe')
+    const nextScroll = item.scrollStudy || scrollMode
+    if (nextScroll !== 'guided') url.searchParams.set('snap',nextScroll === 'free' ? 'off' : nextScroll)
     if (item.aboutStudy || params.has('about') || (!item.study && nextView !== view)) url.searchParams.set('about',item.aboutStudy || about)
     if ((item.cardStudy || card) === 'grey') url.searchParams.set('card','grey')
     link.href = url.href
     if (item.menuStudy) link.classList.toggle('current-menu',item.menuStudy === nav)
     if (item.study === view) link.setAttribute('aria-current','page')
-    else if (item.aboutStudy === about || (outlineView && !entrance && item.cardStudy === card)
+    else if ((entrance === 'spread' && item.typeStudy === heading) || item.aboutStudy === about || (outlineView && !entrance && item.cardStudy === card)
       || (entrance && item.entryStudy === entrance) || (view === 'flow' && item.meterStudy === meter)
-      || item.scrollStudy === (free ? 'free' : 'guided')) {
+      || item.scrollStudy === scrollMode || item.returnStudy === ending) {
       link.setAttribute('aria-current','true')
     } else link.removeAttribute('aria-current')
   }
@@ -156,6 +170,63 @@
     })
   }
 
+  // Section links pass the pinned photographs as a single page. Remove
+  // only the extra sticky travel, accounting for the part already scrolled
+  // before measuring the link. Keep the same view if we link back to it.
+  function galleryShortcut(frame) {
+    const chapter = show.closest('#collaborations')
+    const box = view === 'compare' ? frame.parentElement : show
+    let bookmark = null
+
+    // Don't let offscreen scroll events replace the photograph we left.
+    // A manual approach from either side resumes the regular scroll mapping.
+    function release() {
+      if (show.classList.contains('passing')) return
+      const rect = frame.getBoundingClientRect()
+      if (rect.bottom <= 0 || rect.top >= innerHeight) return
+      show.classList.remove('held')
+      bookmark = null
+      removeEventListener('scroll',release,true)
+    }
+    document.addEventListener('re27sectiontrip', ({detail:trip}) => {
+      if (getComputedStyle(frame).position !== 'sticky') return
+      const y = scrollY
+      const rect = box.getBoundingClientRect()
+      const intro = box === show && view !== 'sequence' ? header.getBoundingClientRect().height : 0
+      const start = y + rect.top + intro
+      const travel = rect.height - intro - frame.getBoundingClientRect().height
+      const to = y + trip.dest.getBoundingClientRect().top
+      const returning = trip.dest === chapter && bookmark !== null
+      if (travel < 1 || (!returning && (Math.max(y,to) < start || Math.min(y,to) > start + travel))) return
+
+      const used = clamp((y-start)/travel)
+      if (y >= start-1 && y <= start+travel+1) bookmark = used
+      if (trip.dest === chapter && bookmark !== null) trip.target = frame
+      // A first visit from below should show the introduction throughout.
+      // Otherwise freeze both the strip and the precise offset between works.
+      const hold = trip.dest !== chapter || trip.target === frame
+      const land = hold ? bookmark ?? used : 0
+      show.classList.toggle('held',hold)
+      show.classList.add('passing')
+      const jump = top => window.scrollTo({top,behavior:'instant'})
+      jump(y - used * travel)
+      trip.signal.addEventListener('abort', () => {
+        const top = frame.getBoundingClientRect().top
+        const here = scrollY
+        const height = box.getBoundingClientRect().height
+        show.classList.remove('passing')
+        const extra = box.getBoundingClientRect().height - height
+        // Reinsert above, below, or through the pin. The middle case
+        // restores exactly the same photograph, including a partial one.
+        jump(here + extra * (Math.abs(top) < 1 ? land : top < 0 ? 1 : 0))
+        if (hold) {
+          addEventListener('scroll',release,{capture:true,passive:true})
+          release()
+        }
+      },{once:true})
+    })
+  }
+
   // 01D. Each pixel of page scroll moves the photographs one pixel.
   // Only the ends are clamped. No snapping or easing between spreads.
   function horizontalScroll() {
@@ -164,8 +235,8 @@
     const position = () => -header.getBoundingClientRect().bottom - opening()
     const reach = () => pictures.scrollWidth - pictures.clientWidth
     function render() {
-      if (!enabled()) return
-      const x = Math.max(0,Math.min(position(),reach()))
+      if (!enabled() || show.classList.contains('held')) return
+      const x = show.classList.contains('passing') ? 0 : Math.max(0,Math.min(position(),reach()))
       if (Math.abs(pictures.scrollLeft-x) >= .5) pictures.scrollLeft = x
     }
     function select(x) {
@@ -229,11 +300,14 @@
     // frames. Update the crop even when the header never intersected.
     let lastEdge
     const draw = () => {
+      if (show.classList.contains('held')) return
       const rect = header.getBoundingClientRect()
+      const bottom = show.classList.contains('passing')
+        ? rect.bottom - show.closest('#collaborations').getBoundingClientRect().top : rect.bottom
       const inset = opening()
       const t = reduce.matches || (entrance && innerHeight <= 450) ? 0 : entrance
-        ? clamp((rect.bottom + inset) / (rect.height + inset))
-        : clamp((rect.bottom - rect.height*.09) / (rect.height + innerHeight*.13))
+        ? clamp((bottom + inset) / (rect.height + inset))
+        : clamp((bottom - rect.height*.09) / (rect.height + innerHeight*.13))
       // Grow the visible width by the same ratio at each step. A linear
       // mask would push most of the eight lamps away in the first few pixels.
       const eased = t*t*(3-2*t)
@@ -318,16 +392,18 @@
     track.append(...show.children)
     frame.append(track,meter)
     show.append(frame)
+    galleryShortcut(frame)
     const staticView = matchMedia('(prefers-reduced-motion: reduce),(max-height:450px)')
     let queued = false, visible = false
     function draw() {
       queued = false
+      if (show.classList.contains('held')) return
       if (staticView.matches) {
         track.style.transform = ''
         return
       }
       const distance = show.offsetHeight - frame.offsetHeight
-      const progress = clamp(-show.getBoundingClientRect().top / distance)
+      const progress = distance > 0 ? clamp(-show.getBoundingClientRect().top / distance) : 0
       track.style.transform = 'translate3d(' + (-progress * pictures.offsetWidth) + 'px,0,0)'
       meter.style.transform = 'scaleX(' + progress + ')'
     }
@@ -347,6 +423,8 @@
     draw()
   }
 
+  if (view === 'flow' || view === 'expand') galleryShortcut(pictures.parentElement)
+  if (view === 'compare') galleryShortcut(pictures)
   if (view === 'index') index()
   else if (view === 'sequence') panorama()
   else if (view === 'compare') window.re27Compare(show)
@@ -359,8 +437,8 @@
   if (about === 'triptych') studioTriptych()
   else if (about === 'scenes') practiceScenes()
 
-  // Use the same stories and photography as Three scenes, with each text
-  // immediately beside its subject even when the columns wrap on a phone.
+  // The three-column version pairs the studio introduction with the
+  // installation and uses its own films for the two product stories.
   function studioTriptych() {
     const section = document.querySelector('#about')
     const source = section.querySelector('template').content.cloneNode(true)
@@ -368,7 +446,8 @@
     const photo = section.querySelector('.installation img')
     const row = document.createElement('div')
     row.className = 'studio-plates'
-    heading.querySelector('.practice-body').remove()
+    const statement = heading.querySelector('.statement').textContent.trim()
+    heading.replaceChildren(heading.querySelector('h2'))
     const films = new Map()
     const auto = () => !reduce.matches && !navigator.connection?.saveData
     const touch = matchMedia('(hover:none) and (max-width:760px)')
@@ -411,23 +490,24 @@
       }
     },{threshold:[0,.8]})
     source.querySelectorAll('.practice-notes button').forEach(note => {
-      const {caption,still,description} = note.dataset
+      const {plate:clip,plateAlt} = note.dataset
       const plate = document.createElement('figure')
       plate.dataset.reveal = ''
       const copy = document.createElement('figcaption')
       note.querySelector('span').remove() // Only the numbered version uses the index.
-      copy.textContent = note.textContent.trim()
-      if (still) {
+      copy.textContent = clip ? note.textContent.trim() :
+        statement + ' Here, eight Re27 pendants hang at different heights.'
+      if (clip) {
         const button = document.createElement('button')
         button.type = 'button'
         button.className = 'plate-film'
-        button.setAttribute('aria-label','Play or pause film: ' + caption)
+        button.setAttribute('aria-label','Play or pause film. ' + plateAlt)
         button.setAttribute('aria-pressed','false')
-        button.dataset.clip = '../cuts/' + still + '.mp4'
+        button.dataset.clip = '../portfolio/' + clip + '.mp4'
         const image = new Image()
         image.loading = 'lazy'
-        image.src = '../cuts/' + still + '.webp'
-        image.alt = description
+        image.src = '../portfolio/' + clip + '.webp'
+        image.alt = plateAlt
         button.append(image)
         button.addEventListener('pointerenter',e => {
           if (e.pointerType === 'mouse' && auto()) play(button)
@@ -565,6 +645,7 @@
 
   const bridge = document.querySelector('.return-film')
   const hero = document.querySelector('#top')
+  const contact = bridge.closest('#contact')
   let returning = false
   function restart() {
     if (returning || document.querySelector('body.section-trip,dialog[open],#sections.expanded')) return
@@ -584,30 +665,19 @@
     const veil = document.createElement('div')
     veil.className = 'return-veil'
     veil.setAttribute('aria-hidden','true')
-    // Keep the very same crop while the footer photograph grows to the
-    // edges. Only reset the document underneath a fully opaque frame.
-    const motion = {duration:670,easing:'cubic-bezier(.63,0,.18,1)',fill:'both'}
-    const start = bridge.getBoundingClientRect()
-    const poster = bridge.querySelector('picture')
-    const photo = poster.cloneNode(true)
+    // Both layers use the same source, crop and filter. At the end of
+    // the scroll the photograph already covers the whole viewport.
+    const photo = bridge.querySelector('picture').cloneNode(true)
     photo.querySelector('img').loading = 'eager'
-    const shade = document.createElement('i')
-    veil.append(photo,shade)
+    veil.append(photo)
     document.body.append(veil)
-    const height = veil.offsetHeight
-    const top = Math.max(0,start.top)
-    const from = start.top + (start.height-height)/2
-    const layer = getComputedStyle(poster)
-    const cover = view === 'index'
-      ? veil.animate([{opacity:0},{opacity:1}],{duration:320,fill:'both'})
-      : veil.animate([{clipPath:'inset('+top+'px 0 0)'},{clipPath:'inset(0px 0 0)'}],motion)
-    if (view !== 'index') veil.animate([{opacity:0},{opacity:1}],{duration:125})
-    photo.animate([
-      {transform:'translateY('+from+'px) scale(1.08)',filter:layer.filter},
-      {transform:'translateY(0) scale(1)',filter:'blur(0px) brightness(1)'}
-    ],motion)
-    shade.animate([{top:start.top+'px',height:start.height+'px',opacity:1},{top:'0px',height:height+'px',opacity:0}],motion)
-    const hideLabel = bridge.querySelector('span').animate([{opacity:1},{opacity:0}],{duration:150,fill:'both'})
+    const top = Math.max(0,contact.querySelector('.contact-body').getBoundingClientRect().bottom)
+    const wipe = ending === 'wipe' && view !== 'index'
+    const covered = view !== 'index' && top < 2
+    const cover = wipe
+      ? veil.animate([{clipPath:'inset('+top+'px 0 0)'},{clipPath:'inset(0px 0 0)'}],
+          {duration:Math.min(560,310 + top*.33),easing:'cubic-bezier(.53,0,.22,1)',fill:'both'})
+      : veil.animate([{opacity:covered ? 1 : 0},{opacity:1}],{duration:covered ? 34 : 300,fill:'both'})
     // Suppress only the momentum that triggered this return. A tail
     // reaching the film would otherwise immediately advance to the bulb.
     const protect = e => {
@@ -618,9 +688,13 @@
     const lock = new AbortController()
     for (const type of ['wheel','touchmove']) addEventListener(type,protect,{capture:true,passive:false,signal:lock.signal})
     cover.onfinish = () => {
+      const movie = hero.querySelector('video')
+      if (movie?.readyState && movie.currentTime > 0) movie.currentTime = 0
       reset()
-      hideLabel.cancel()
-      const reveal = veil.animate([{opacity:1},{opacity:0}], {duration:460,delay:45,easing:'ease-in-out',fill:'both'})
+      // Bring the texture into focus as the first frames start playing.
+      photo.animate([{transform:'scale(1)',filter:'blur(0px) brightness(1)'}],
+        {duration:620,easing:'cubic-bezier(.22,.64,.24,1)',fill:'both'})
+      const reveal = veil.animate([{opacity:1},{opacity:0}], {duration:480,delay:140,easing:'ease-in-out',fill:'both'})
       reveal.onfinish = () => {
         lock.abort()
         veil.remove()
@@ -636,8 +710,10 @@
 
   // The image endings return to the first frame. Arm at rest, then wait
   // for another deliberate gesture so a long coast cannot skip the footer.
-  if (!free && view !== 'index') {
-    const bottom = () => !reduce.matches && bridge.getBoundingClientRect().bottom <= innerHeight + 2
+  if (view !== 'index') {
+    // A sticky image touches the viewport edge even while covered. Use
+    // the actual end of the page so an earlier scroll can't fire a return.
+    const bottom = () => !reduce.matches && contact.getBoundingClientRect().bottom <= innerHeight + 2
     let armed = false, idle, finger, delta = 0, last = 0
     function settle() {
       armed = false
@@ -645,11 +721,9 @@
       clearTimeout(idle)
       idle = null
       if (bottom()) idle = setTimeout(() => {
-        if (!bottom()) return
-        armed = true
-        bridge.classList.add('at-end')
-      }, 210)
-      else bridge.classList.remove('at-end')
+        armed = bottom()
+        idle = null
+      }, 140)
     }
     new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) {
@@ -660,7 +734,6 @@
         clearTimeout(idle)
         idle = null
         armed = false
-        bridge.classList.remove('at-end')
       }
     }).observe(bridge)
     addEventListener('wheel', e => {
@@ -671,8 +744,14 @@
       delta += e.deltaY*(e.deltaMode ? 16 : 1)
       if (delta>34) restart()
     },{passive:true})
+    addEventListener('keydown', e => {
+      if (!armed || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || !bottom()) return
+      if (!['ArrowDown','PageDown',' '].includes(e.key) || e.target.closest('dialog,nav,button,input,textarea,select')) return
+      e.preventDefault()
+      restart()
+    })
     addEventListener('touchstart', e => {
-      finger = armed && bottom() && !e.target.closest('dialog,nav,button') && e.touches.length === 1 ? e.touches[0] : null
+      finger = bottom() && !e.target.closest('dialog,nav,button') && e.touches.length === 1 ? e.touches[0] : null
     },{passive:true})
     addEventListener('touchend',e => {
       const end = e.changedTouches[0]

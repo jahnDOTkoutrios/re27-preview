@@ -223,3 +223,16 @@ html.re27-free #exploded .render.seated.wired::before{transition:none}
 
 html.re27-free #exploded.guided .light-message{visibility:visible;opacity:0;transition:none}
 html.re27-free #exploded.guided .light-message span{opacity:1;transform:none;transition:none}
+
+/* Free motion from lens to base. Reuse the campaign entrance and the
+   closing animation, then let the document scroll straight into Editions. */
+html[data-snap=edges] #exploded.parked .part-rail{
+  scroll-snap-type:none;overscroll-behavior-y:none
+}
+html[data-snap=edges] #exploded.parked .part-rail>div:not(:last-child){
+  height:76svh;scroll-snap-align:none;scroll-snap-stop:normal
+}
+html[data-snap=edges] #exploded.parked.in-scene.show-message{touch-action:pan-y pinch-zoom}
+html[data-snap=edges] #exploded.parked.claim-ready:not(.wide-view) .campaign-claim h2 span{
+  opacity:var(--line-opacity,1);transition:none
+}

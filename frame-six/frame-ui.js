@@ -888,14 +888,20 @@
   function scrollSection(dest){
     cancelTrip?.()
     if(reduce.matches)return dest.scrollIntoView({behavior:'instant'})
-    const start=scrollY
-    // The last chapters offset their moving artwork with scroll-margin-top.
-    const margin=parseFloat(getComputedStyle(dest).scrollMarginTop)||0
-    const top=start+dest.getBoundingClientRect().top-margin
-    const distance=Math.max(0,Math.min(top,document.documentElement.scrollHeight-innerHeight))-start
-    if(!distance)return window.re27Study?.arrive?.(dest)
-    const duration=Math.min(1950,650+290*Math.sqrt(Math.abs(distance)/innerHeight))
+    // Let pinned chapters shorten their run before we measure either end.
+    // The abort signal restores the layout on arrival and on interruption.
     const input=new AbortController()
+    const trip={dest,target:dest,signal:input.signal}
+    document.dispatchEvent(new CustomEvent('re27sectiontrip',{detail:trip}))
+    const start=scrollY
+    const margin=parseFloat(getComputedStyle(trip.target).scrollMarginTop)||0
+    const top=start+trip.target.getBoundingClientRect().top-margin
+    const distance=Math.max(0,Math.min(top,document.documentElement.scrollHeight-innerHeight))-start
+    if(Math.abs(distance)<1){
+      input.abort()
+      return window.re27Study?.arrive?.(dest)
+    }
+    const duration=Math.min(1950,650+290*Math.sqrt(Math.abs(distance)/innerHeight))
     let frame,began
     document.body.classList.toggle('section-trip',true)
     cancelTrip=()=>{
@@ -948,7 +954,7 @@
       else if(a.hash!==location.hash)history.pushState(null,'',a.hash)
       dest.tabIndex=-1
       dest.focus({preventScroll:true})
-      if(sectionLink)scrollSection(dest)
+      if(sectionLink||a.hasAttribute('data-section-link'))scrollSection(dest)
       else dest.scrollIntoView({behavior:reduce.matches?'instant':'smooth'})
     }
     if(sectionLink)navigate()

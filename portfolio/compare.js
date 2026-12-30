@@ -159,6 +159,7 @@ window.re27Compare = function (show) {
   let last = 0, frameId = 0
   function render() {
     frameId = 0
+    if (show.classList.contains('held')) return
     const next = page()
     display(wrap(next + offset),next < last ? -1 : 1)
     last = next

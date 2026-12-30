@@ -2,7 +2,7 @@
 // photographs themselves, so dragging, keys and vertical scroll all agree.
 ;(() => {
   if (document.documentElement.dataset.view !== 'flow' ||
-      new URLSearchParams(location.search).get('meter') !== 'fill') return
+      new URLSearchParams(location.search).get('meter') === 'dots') return
   const chapter = document.querySelector('#sections a[href="#collaborations"]')
   const button = document.querySelector('.dock .nav-pair .chapter-label')
   const pictures = document.querySelector('#collaborations .pictures')

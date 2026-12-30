@@ -11,6 +11,7 @@ html[data-view]{scroll-behavior:auto}
 .frame-tour #sections{--picker-width:min(clamp(222px,16em,262px),100vw - 24px)}
 .frame-tour #sections.expanded a:nth-child(n+7){--lag:0s}
 #studio #downloads-title{pointer-events:none}
+#studio .specifications-link{align-items:flex-start;font-size:var(--studio-text)}
 #studio #downloads-title>*{display:none}
 /* These are the same four sizes as the campaign directory, dock and technical notes. */
 .frame-six #studio{--studio-text:var(--controls);--studio-title:var(--title)}
@@ -179,6 +180,10 @@ html[data-view]{scroll-behavior:auto}
   [data-view=flow] .show{--travel:700vw}
 }
 
+/* During a section-link trip the gallery occupies just its visible height. */
+:is([data-view=flow],[data-view=expand]) .show.passing::after{display:none}
+[data-view=sequence] .show.passing,[data-view=compare] .show.passing .artworks{height:auto}
+
 /* 01B. Keep the portrait aspect ratio and the campaign's gutters. */
 [data-view=cards] .show{position:relative}
 [data-view=cards] .exhibition{
@@ -346,11 +351,10 @@ html[data-view]{scroll-behavior:auto}
 
 /* Permanent contact details and a way back into the film. */
 #contact{min-height:100svh;display:flex;flex-direction:column}
-.contact-body{margin:0 var(--pad);border-top:1px solid #ffffff42;padding:clamp(46px,5.3vw,100px) 0;flex:1}
-#contact-title{font-size:var(--copy);margin-bottom:1.2em;color:#fffb}
+.contact-body{margin:0 var(--pad);padding:clamp(46px,5.3vw,100px) 0}
 #contact .enquiries{max-width:32ch;font-size:var(--title);line-height:1.05;text-wrap:pretty}
 #contact .mail{display:inline-block;margin-top:.24em;font-size:var(--title);line-height:1.05}
-#contact .offices{display:grid;grid-template-columns:1fr 1fr 2fr;align-items:center;margin:clamp(44px,5vw,112px) 0;gap:20px}
+#contact .offices{display:grid;grid-template-columns:1fr 1fr 2fr;align-items:center;margin-top:clamp(44px,5vw,112px);gap:20px}
 #contact address{font:inherit}
 #contact address span{display:block;color:#fffa;margin-top:5px}
 #contact .get-files{
@@ -361,56 +365,55 @@ html[data-view]{scroll-behavior:auto}
 #contact .get-files span{position:relative;width:.9em;height:.9em}
 .get-files span:before,.get-files span:after{content:'';position:absolute;top:calc(50% - .5px);left:0;width:100%;height:1px;background:white}
 .get-files span:after{transform:rotate(90deg)}
-#contact .colophon{display:block;color:#fff9;font-size:var(--fact-size);line-height:1.43}
-#contact .colophon span{display:block;margin-top:.7em}
-.return-film{
-  display:grid;place-items:center start;min-height:max(320px,42svh);position:relative;overflow:hidden;isolation:isolate;
-  padding:30px var(--pad) var(--dock-gap)
+/* The black page slides off a stationary first frame. Keep both in
+   the same containing block so the photograph can never cover the page. */
+[data-view]:not([data-view=index]) .contact-body{
+  position:relative;z-index:1;background:black;margin:0;padding-inline:var(--pad);
+  padding-bottom:max(124px,22svh);min-height:73svh
 }
+.return-film{
+  flex:none;position:sticky;bottom:0;display:block;height:100dvh;
+  overflow:clip;isolation:isolate;background:black
+}
+/* Leave the last strip of black for the wipe. Keep it shorter than
+   the contact padding so neither the email nor the offices get cut off. */
+[data-return=wipe] .return-film{height:calc(100dvh - 20svh)}
 .return-film:focus-visible{outline-offset:-4px}
-.return-film picture{position:absolute;inset:50% 0 auto;height:100lvh;translate:0 -50%;z-index:-1;transform:scale(1.08);filter:blur(16px) brightness(1.25);transition:filter .8s var(--rail-ease)}
-.return-film:before,.return-veil i{content:'';position:absolute;inset:0;background:linear-gradient(#000,transparent 60%),#0004;z-index:0;pointer-events:none}
-.return-film>span{position:relative;font-size:var(--title)}
+.return-film picture,.return-veil picture{
+  display:block;position:absolute;bottom:0;left:0;width:100%;height:100dvh;
+  transform:scale(1.07);filter:blur(15px) brightness(.91)
+}
+.return-film img,.return-veil img{display:block;width:100%;height:100%;object-fit:cover}
+.return-film>span{display:none}
 [data-view=index] .contact-body{
   display:grid;grid-template-columns:1fr 1fr;gap:var(--pad);align-content:start;
   padding-top:clamp(37px,4vw,100px)
 }
-[data-view=index] #contact-title{grid-column:1/-1;color:white;margin:0;font-size:var(--title)}
 [data-view=index] #contact .enquiries{font-size:var(--copy);max-width:29ch}
-[data-view=index] #contact .mail{grid-row:3;margin-top:calc(-.6 * var(--pad))}
-[data-view=index] #contact .offices{grid-row:2/4;grid-column:2;grid-template-columns:1fr 1fr;margin:0;align-items:start}
-[data-view=index] #contact .colophon{grid-column:1/-1}
+[data-view=index] #contact .mail{grid-row:2;margin-top:calc(-.6 * var(--pad))}
+[data-view=index] #contact .offices{grid-row:1/3;grid-column:2;grid-template-columns:1fr 1fr;margin:0;align-items:start}
 [data-view=index] .return-film{
-  display:flex;justify-content:start;align-items:start;margin:0 var(--pad);border-top:1px solid #fff4;
+  position:relative;height:auto;flex:1;display:flex;justify-content:start;align-items:start;margin:0 var(--pad);
   padding:24px 0 var(--dock-gap);min-height:calc(112px + var(--dock-gap))
 }
-[data-view=index] .return-film picture,[data-view=index] .return-film:before{display:none}
-[data-view=index] .return-film>span{font-size:var(--title)}
+[data-view=index] .return-film picture{display:none}
+[data-view=index] .return-film>span{display:block;font-size:var(--title)}
 [data-view=sequence] #contact .enquiries{font-size:var(--copy);max-width:36ch}
-[data-view=sequence] .return-film{height:100lvh;min-height:520px;padding-bottom:30px}
-[data-view=sequence] .return-film>span{font-size:var(--title)}
-.return-veil{position:fixed;inset:0 0 auto;height:100lvh;background:#000;z-index:7;overflow:clip;touch-action:pinch-zoom;isolation:isolate}
-.return-veil picture,.return-veil img{display:block;width:100%;height:100%;object-fit:cover}
-.return-veil i{display:block}
+.return-veil{position:fixed;inset:0;background:#000;z-index:7;overflow:clip;touch-action:pinch-zoom;isolation:isolate}
 body:has(.return-veil) nav.dock{pointer-events:none}
 @media(hover:hover){
   #contact .mail:hover,[data-view=index] .return-film:hover{opacity:.65}
   #contact .get-files:hover{background-color:#333}
-  .return-film:hover picture{filter:blur(6px) brightness(1.12)}
 }
 @media(max-width:760px){
-  #contact .offices{grid-template-columns:1fr 1fr;gap:35px 16px;margin:38px 0}
+  #contact .offices{grid-template-columns:1fr 1fr;gap:35px 16px;margin:38px 0 0}
   #contact .enquiries{text-wrap:balance}
-  [data-view]:where(:not([data-view=index],[data-view=sequence])) .return-film{place-items:start;padding-top:36px}
   [data-view=index] .contact-body{display:block}
-  [data-view=index] #contact-title{margin-bottom:30px}
   [data-view=index] #contact .mail{margin-top:12px}
-  [data-view=index] #contact .offices{margin:38px 0}
+  [data-view=index] #contact .offices{margin:38px 0 0}
 }
 @media(prefers-reduced-motion:reduce){
   .studio-chapter *,.directory-icon path,.spreads button:after{transition:none!important}
-  [data-view=sequence] .return-film{height:auto;min-height:280px}
-  [data-view]:not([data-view=index]) .return-film>span:after{display:none}
 }
 
 /* Leave the photographs clear once the reader turns the first spread. */
@@ -421,11 +424,6 @@ body:has(.return-veil) nav.dock{pointer-events:none}
 @media(max-width:760px),(max-aspect-ratio:10/11){
   [data-view=gallery] .show.turned .project-head{opacity:0}
 }
-[data-view]:not([data-view=index]) .return-film>span:after{
-  content:'Scroll to return';display:block;position:absolute;top:calc(100% + 10px);width:100%;white-space:nowrap;
-  font-size:var(--controls);color:#fffb;opacity:0;transition:opacity .36s
-}
-[data-view]:not([data-view=index]) .return-film.at-end>span:after{opacity:1}
 @media(prefers-reduced-motion:no-preference){
   .studio-chapter [data-reveal].is-in{animation:chapter-intro .72s var(--rail-ease) backwards}
   .studio-chapter :is(.practice,.intro,.enquiries).is-in{animation-delay:.065s}
@@ -590,23 +588,21 @@ html[data-snap="off"] .frame-tour :is(#versions,#sections[data-nav="5"],.picture
   --gutter:clamp(12px,1.45vw,24px);--curve:clamp(14px,1.4vw,24px);
   display:block;padding:clamp(84px,8vw,162px) var(--pad)
 }
-#about.triptych .practice{
-  display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:var(--gutter);
-  margin:0 0 clamp(32px,4vw,72px)
-}
+#about.triptych .practice{margin:0 0 clamp(32px,4vw,72px)}
 #about.triptych h2{margin:0;line-height:1.1}
-#about.triptych .statement{max-width:35ch}
-@media(min-width:990px){
-  #about.triptych .practice{grid-template-columns:repeat(3,minmax(0,1fr))}
-  #about.triptych h2{grid-column:span 2}
-}
 .studio-plates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gutter)}
 .studio-plates figure>img,.studio-plates .plate-film{
   display:block;position:relative;width:100%;height:auto;aspect-ratio:16/10;
   border-radius:var(--curve);object-position:50% 40%;overflow:hidden
 }
-.studio-plates .plate-film{margin:0;border:0;padding:0;background:none;cursor:pointer}
-.plate-film :is(video,img){display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.studio-plates .plate-film{
+  appearance:none;margin:0;border:0;padding:0;background:none;cursor:pointer;isolation:isolate
+}
+/* Clip both media layers once, just inside their last row of pixels.
+   Video and still layers can round a fractional grid edge differently. */
+#about .plate-film :is(video,img){
+  display:block;position:absolute;inset:-1px;width:calc(100% + 2px);height:calc(100% + 2px);object-fit:cover
+}
 .plate-film video{opacity:0;transition:opacity .28s var(--rail-ease)}
 .plate-film video.visible{opacity:1}
 #about .studio-plates figcaption{
@@ -620,7 +616,61 @@ html[data-snap="off"] .frame-tour :is(#versions,#sections[data-nav="5"],.picture
   .studio-chapter .studio-plates figure.is-in{animation-delay:var(--delay,0s)}
 }
 @media(max-width:760px){
-  #about.triptych .practice{grid-template-columns:1fr;gap:20px;margin-bottom:34px}
+  #about.triptych .practice{margin-bottom:34px}
   .studio-plates{grid-template-columns:1fr;gap:40px}
   #about .studio-plates figcaption{max-width:42ch}
+}
+
+/* Abat-Jour opening spread. Keep the measures and sizes of the original.
+   The right-hand text column shares the second photograph's left edge. */
+[data-heading] #collaborations .exhibition{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;
+  row-gap:0;--line-gap:calc(var(--title) * .36)
+}
+[data-heading] .project-head{display:contents}
+[data-heading] .project-head h2,[data-heading] #collaborations .intro{margin:0}
+[data-heading] .project-head :is(.venue,.folio-label){line-height:1.25}
+[data-heading] .project-head .venue{color:#fffb;text-wrap:balance}
+
+/* 01. Lead with the name and group the two credits underneath it. */
+[data-heading=stack] .project-head h2{grid-area:1/1;margin-bottom:var(--line-gap)}
+[data-heading=stack] .folio-label{grid-area:2/1}
+[data-heading=stack] .venue{grid-area:3/1;margin-top:.18em}
+[data-heading=stack] .exhibition .intro{grid-area:1/2/4/3;align-self:center}
+
+/* 02. Two matching labels, on the same baseline and with the same gap. */
+[data-heading=pair] .project-head :is(.folio-label,.venue){
+  grid-row:1;color:white;margin-bottom:var(--line-gap)
+}
+[data-heading=pair] .folio-label{grid-column:1}
+[data-heading=pair] .venue{grid-column:2}
+[data-heading=pair] .project-head h2{grid-area:2/1}
+[data-heading=pair] .exhibition .intro{grid-area:2/2;padding-top:.12em}
+
+/* 03. Set the credit in the outside quarter of the spread. */
+[data-heading=margin] #collaborations .exhibition{
+  grid-template-columns:repeat(4,minmax(0,1fr));align-items:center
+}
+[data-heading=margin] .project-head h2{grid-area:1/2/3/3}
+[data-heading=margin] .folio-label{grid-area:1/1;align-self:end}
+[data-heading=margin] .venue{grid-area:2/1;align-self:start;margin-top:.18em}
+[data-heading=margin] .exhibition .intro{grid-area:1/3/3/5}
+@media(max-width:940px),(max-aspect-ratio:10/11){
+  [data-heading=margin] #collaborations .exhibition{grid-template-columns:repeat(2,minmax(0,1fr))}
+  [data-heading=margin] .project-head h2{grid-area:1/1/3/2}
+  [data-heading=margin] .folio-label{grid-area:1/2}
+  [data-heading=margin] .venue{grid-area:2/2}
+  [data-heading=margin] #collaborations .intro{grid-area:3/1/4/3;margin-top:24px}
+}
+@media(max-width:760px),(max-aspect-ratio:10/11){
+  [data-heading=stack] .project-head :is(h2,.venue,.folio-label){grid-column:1/-1}
+  [data-heading=stack] #collaborations .intro{grid-area:4/1/5/3;margin-top:22px}
+  [data-heading=pair] #collaborations .exhibition{grid-template-columns:auto 1fr}
+  [data-heading=pair] .venue{justify-self:end}
+  [data-heading=pair] .project-head h2{grid-column:1/-1}
+  [data-heading=pair] #collaborations .intro{grid-area:3/1/4/3;margin-top:14px;padding-top:0}
+}
+@media(max-width:390px){
+  [data-heading=margin] #collaborations .exhibition{grid-template-columns:auto minmax(0,1fr)}
+  [data-heading=pair] .venue{max-width:15ch}
 }

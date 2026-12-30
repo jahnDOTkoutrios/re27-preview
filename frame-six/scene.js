@@ -1,10 +1,11 @@
 // Shared film transition, native rail and optional wide opening.
-window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,partsMode,select,change,beginJoin,current,busy,end,scrub,queue,resize,camera,revealLens}){
+window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,partsMode,select,change,beginJoin,undoJoin,follow,current,busy,end,scrub,queue,resize,camera,revealLens}){
   const hero=document.querySelector('#top')
   const flower=!!trial.flower
   const lastFilm=flower&&document.querySelector('#assembly .film-track')
   const overview=trial.mode==='wide'||flower
   const railMode=!trial.spring&&(trial.mode==='rail'||overview), travel=trial.mode==='travel'
+  const edges=trial.edgeScroll&&railMode
   const cards=document.querySelector('#versions')
   // In the long layouts the document can coast through the landing from
   // either side. The visible section and its separate A-F rail stay still.
@@ -58,6 +59,13 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
   trial.settled=i=>title(i===0&&engaged&&!tween)
   trace?.('engine',trial.mode)
   function show(i){
+    // Edge mode uses the real fractional rail offset. Only captions and
+    // button states round to the nearest letter.
+    if(edges&&i>=0&&i<=5&&!tween){
+      follow(i)
+      i=Math.round(i)
+      if(i===savedPart)return
+    }
     const showKeys=i>=0&&i<6
     root.classList.toggle('part-steps',showKeys)
     root.classList.toggle('assembly-pinned',showKeys)
@@ -76,7 +84,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
       }
     }
     traceStage(i)
-    if(i===6&&current()===5)join=beginJoin()
+    if(i===6&&(current()===5||edges&&current()>=0))join=beginJoin()
     else if(i<0)select(-1)
     else if(i!==current())change(i===6?-1:i,!(i===0&&current()<0))
     if(i===0&&!busy()&&engaged&&!tween)title(true)
@@ -538,6 +546,13 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     const top=root.getBoundingClientRect().top
     if(travel&&top>1.5)return dir>0?'film':''
     if(top< -1.5&&!(travel&&current()===0&&dir<0))return ''
+    if(edges){
+      if(frame)return 'wait'
+      if(point===6)return dir<0?'undo':''
+      if(dir<0&&rail.scrollTop<=.5)return 'back'
+      if(dir>0&&rail.scrollTop>=5*stopHeight-.5)return 'join'
+      return ''
+    }
     if((travel?current():point)===0&&dir<0)return busy()?'wait':flower?'previous':'back'
     if(travel)return ''
     if(point===6&&dir>0)return phase===1?(cards?'advance':''):'wait'
@@ -550,18 +565,27 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     if(a==='film'||a==='back')fly(a==='film')
     else if(a==='advance')advancePage()
     else if(a==='previous')flowerZoom(false)
+    else if(a==='join')choose(6,source)
     else if(a==='undo')visit(5)
     else if(a==='step')choose(point+dir,source)
     else if(a==='wait')trace?.('blocked',travel?current():point,source)
   }
+  let panTime=-Infinity,panDelta=0
   function wheel(e){
     if(e.ctrlKey||e.shiftKey||e.metaKey||!e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY)||dialog())return
     const dir=Math.sign(e.deltaY),now=performance.now()
     const a=action(dir)
+    // Let native momentum come to rest at A or F. A new push may
+    // leave either end immediately, even before the wheel goes quiet.
+    const coasting=edges&&(a==='back'||a==='join')&&!e.deltaMode&&now-panTime<125&&
+      Math.sign(panDelta)===dir&&Math.abs(e.deltaY)<Math.abs(panDelta)*1.5+2&&
+      !(panDelta===e.deltaY&&Math.abs(panDelta)>=40)
     const residual=direction===dir&&now-tail<125
+    if(edges&&(!a||coasting)){panTime=now;panDelta=e.deltaY}
     if(!a&&!residual){direction=0;return}
     if(!e.cancelable)return
     e.preventDefault();e.stopPropagation()
+    if(coasting)return
     tail=now;direction=dir
     if(!residual)execute(a,dir,'wheel')
   }
@@ -598,7 +622,10 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     if(!dir)return
     const a=action(dir)
     if(a){e.preventDefault();execute(a,dir,'key')}
-    else if(railMode&&engaged&&point+dir>=0&&point+dir<=6){e.preventDefault();visit(point+dir)}
+    else if(edges&&engaged&&point<6){
+      e.preventDefault()
+      rail.scrollBy({top:dir*(e.key.startsWith('Arrow')?40:stopHeight),behavior:'smooth'})
+    }else if(railMode&&engaged&&point+dir>=0&&point+dir<=6){e.preventDefault();visit(point+dir)}
   })
   addEventListener('pagehide',()=>{cancelAnimationFrame(pageFrame);endPage();cancel()})
   if(travel)return
@@ -656,10 +683,11 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     rail.className='part-rail'
     rail.setAttribute('aria-hidden','true')
     rail.tabIndex=-1
-    for(let i=0;i<7;i++)rail.append(document.createElement('div'))
+    const intervals=edges?5:6
+    for(let i=0;i<=intervals;i++)rail.append(document.createElement('div'))
     root.append(rail)
     const measure=()=>{
-      stopHeight=(rail.scrollHeight-rail.clientHeight)/6
+      stopHeight=(rail.scrollHeight-rail.clientHeight)/intervals
       if(stopHeight)rail.scrollTop=point*stopHeight
     }
     measure()
@@ -669,7 +697,11 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
       if(!engaged||tween||!stopHeight)return
       const x=rail.scrollTop/stopHeight
       trace?.('rail',Math.round(rail.scrollTop),Math.round(x*100)/100)
-      if(Math.abs(point-x)>.52)choose(Math.round(x),'native')
+      if(edges){
+        if(frame||point===6||dialog())return
+        point=Math.max(0,Math.min(5,x))
+        show(point)
+      }else if(Math.abs(point-x)>.52)choose(Math.round(x),'native')
       clearTimeout(timer)
       timer=setTimeout(()=>trace?.('railEnd',point,Math.round(rail.scrollTop)),140)
     },{passive:true})
@@ -681,6 +713,13 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
       return
     }
     trace?.('jump',i)
+    if(edges&&i<6){
+      if(point<6){
+        rail.scrollTo({top:i*stopHeight,behavior:'smooth'})
+        return
+      }
+      join=undoJoin()
+    }
     if(rail)rail.scrollTo({top:i*stopHeight,behavior:'instant'})
     choose(i,'tap')
   }
@@ -700,7 +739,11 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
   model.onpointerdown=model.onpointermove=model.onpointerup=null
   addEventListener('scroll',flower?followPage:sync,{passive:true})
   addEventListener('pageshow',sync)
-  new ResizeObserver(()=>{resize();sync()}).observe(bench)
+  new ResizeObserver(()=>{
+    resize()
+    sync()
+    if(edges&&engaged&&point<6&&!tween&&!frame)follow(point)
+  }).observe(bench)
   new MutationObserver(()=>{
     if(document.body.classList.contains('section-trip')){
       side=approach=coast=0;previousTop=undefined;tail=0

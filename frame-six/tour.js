@@ -22,7 +22,7 @@
   const trial=window.re27Study
   // A short viewport, reduced motion or data saving may skip scene setup.
   // Do not let the legacy tour install its own momentum handlers then.
-  const freeFallback=testParams.get('snap')==='off'&&!trial?.scene
+  const freeFallback=(testParams.get('snap')==='off'||document.documentElement.dataset.snap==='edges')&&!trial?.scene
   // Keep the earlier free tour and six-stop ending available by URL.
   const snapParts=startOpen&&study!=='open'&&!freeFallback
   const snapLit=snapParts&&study!=='snap'
@@ -1306,6 +1306,33 @@
     }
     if(parked)root.classList.add('parked')
     init()
+    function between(from,to,t){
+      // Slow slightly near each part, keeping some velocity at its centre.
+      const f=mix(t,smooth(t),.7)
+      const a=Math.min(maxZoom,from.z), b=Math.min(maxZoom,to.z)
+      return {
+        z:mix(a,b,f),y:mix(from.y*a/from.z,to.y*b/to.z,f),
+        frameShift:mix(from.frameShift||0,to.frameShift||0,f),
+        spacing:1,anchorLens:mix(from.anchorLens||0,to.anchorLens||0,f),
+        approach:from===fullStack?f:undefined
+      }
+    }
+    const lines=intro?.querySelectorAll('h2 span')
+    function partsPose(position){
+      const i=Math.min(cameras.length-2,Math.floor(position))
+      return between(cameras[i],cameras[i+1],position-i)
+    }
+    function fadeLines(position){
+      const property=trial.edgeScroll?'--line-opacity':'opacity'
+      lines?.forEach((line,i)=>line.style.setProperty(property,1-smooth((position-i*.024)/.072)))
+    }
+    function follow(position){
+      if(moving){cancelAnimationFrame(moving);moving=0}
+      pose=partsPose(position)
+      select(Math.round(position))
+      fadeLines(position)
+      paint()
+    }
     if(trial.freeScroll){
       // Everything, including the lens zoom and the return from F, is a
       // sample of the document position. No rail, wheel or touch handlers.
@@ -1313,23 +1340,11 @@
       const last=cameras.length-1
       const at=i=>entry+i*step
       const length=at(last)+closing
-      const lines=intro.querySelectorAll('h2 span')
       const pin=find('.assembly-pin')
       let previous
       root.classList.add('claim-ready')
       model.onpointerdown=model.onpointermove=model.onpointerup=null
 
-      function between(from,to,t){
-        // Slow slightly near each part, keeping some velocity at its centre.
-        const f=mix(t,smooth(t),.7)
-        const a=Math.min(maxZoom,from.z), b=Math.min(maxZoom,to.z)
-        return {
-          z:mix(a,b,f),y:mix(from.y*a/from.z,to.y*b/to.z,f),
-          frameShift:mix(from.frameShift||0,to.frameShift||0,f),
-          spacing:1,anchorLens:mix(from.anchorLens||0,to.anchorLens||0,f),
-          approach:from===fullStack?f:undefined
-        }
-      }
       function render(){
         const top=root.getBoundingClientRect().top
         const distance=Math.max(0,Math.min(length,-top/landingHeight))
@@ -1341,12 +1356,11 @@
         const joined=phase>0&&window.re27Reassembly.sample(phase,cameras[last],maxZoom,overview)
         // Fade both lines inside the clearance above the lens. No timed
         // exits can be overtaken by a fast flick or a sudden reversal.
-        lines.forEach((line,i)=>line.style.opacity=1-smooth((position-i*.024)/.072))
+        fadeLines(position)
         if(distance<entry){
           pose=between(fullStack,cameras[0],distance/entry)
         }else if(!joined){
-          const i=Math.min(last-1,Math.floor(position))
-          pose=between(cameras[i],cameras[i+1],position-i)
+          pose=partsPose(position)
         }else{
           pose=joined.pose
         }
@@ -1409,10 +1423,9 @@
     }
     // In the joined ending a single clock owns both the render and camera.
     // Start at the displayed pose even if F was still coming into view.
-    function beginJoin(){
+    function beginJoin(from=pose){
       cancelAnimationFrame(moving)
       moving=0
-      const from=pose
       target=overview
       select(-1)
       return phase=>{
@@ -1441,6 +1454,7 @@
       ],motion))
     }
     window.sceneRe27({trial,root,bench,model,skip,stops,index,dock,trace,partsMode,select,change,beginJoin,revealLens,
+      follow,undoJoin:()=>beginJoin(cameras.at(-1)),
       current:()=>active,busy:()=>!!moving,end,scrub,queue,
       resize:()=>{compose();paint()},camera:()=>pose.z})
     if(parked)return
