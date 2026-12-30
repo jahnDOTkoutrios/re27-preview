@@ -392,7 +392,17 @@ html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-inde
     scroll-padding-inline:var(--pad);
     container-type:normal;translate:none
   }
-  [data-view=flow][data-heading=studio]:not([data-snap=off]) #collaborations .pictures{scroll-snap-type:x mandatory}
+  [data-view=flow][data-heading=studio]:not([data-snap=off]) #collaborations .pictures{
+    /* Clear the previous print even with fractional scroll positions.
+       Leave enough room for the last print to reach the same stop. */
+    --snap-inset:calc(var(--gutter) - 2px);
+    scroll-snap-type:x mandatory;
+    scroll-padding-inline-start:var(--snap-inset);
+    padding-inline-end:calc(100% - var(--print-width) - var(--snap-inset))
+  }
+  [data-view=flow][data-heading=studio]:not([data-snap=off]) #collaborations .work:first-child{
+    scroll-margin-inline-start:calc(var(--pad) - var(--snap-inset))
+  }
   [data-view=flow][data-heading=studio] #collaborations .work{
     width:var(--print-width);scroll-snap-align:start;
     opacity:1;translate:none;transform:none
