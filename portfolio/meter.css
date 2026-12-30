@@ -1,0 +1,16 @@
+/* Let a keyboard user still focus and operate the original spread controls. */
+#collaborations.has-dock-meter .spreads:not(:focus-within){
+  opacity:0;pointer-events:none
+}
+.nav-pair .gallery-meter{
+  position:absolute;inset:1px;border-radius:inherit;overflow:hidden;
+  pointer-events:none;background:#0002;opacity:0
+}
+.nav-pair .gallery-meter[aria-hidden=false]{opacity:1}
+.nav-pair .gallery-meter::before{
+  content:"";position:absolute;inset:0;background:#ffffff38;
+  transform-origin:left;transform:scaleX(var(--gallery-fill,0))
+}
+@media(prefers-reduced-motion:no-preference){
+  .nav-pair .gallery-meter{transition:opacity .2s var(--rail-ease)}
+}

@@ -38,9 +38,10 @@
   <link rel="stylesheet" href="../frame-six/scene.css?v=32"><script src="../frame-six/start.js?v=21" data-layout="campaign"></script>
   <script src="../drawing-gallery.js?v=ksp66s" defer></script><script src="../frame-six/assembly.js?v=20" defer></script>
 
-  <link rel="stylesheet" href="../portfolio/studio.css?v=8">
+  <link rel="stylesheet" href="../portfolio/studio.css?v=9">
   <link rel="stylesheet" href="../portfolio/compare.css?v=1">
   <link rel="stylesheet" href="../portfolio/menus.css?v=3">
+  <link rel="stylesheet" href="../portfolio/meter.css?v=1">
   <script>
     // A direct link below the product must not open the inspection rail
     // while the browser is still laying out its fragment destination.
@@ -52,6 +53,7 @@
     const study = options.get('view')
     const root = document.documentElement
     if (options.get('snap') === 'off') root.dataset.snap = 'off'
+    if (study === 'flow' && ['spread','strip','cover'].includes(options.get('entry'))) root.dataset.entry = options.get('entry')
     if (options.get('card') === 'grey') root.dataset.card = 'grey'
     root.dataset.view = ['index','sequence','expand','flow','sideways','cards','compare'].includes(study) ? study : 'gallery'
     root.toggleAttribute('data-foldout',['expand','flow','sideways'].includes(study))
@@ -526,7 +528,14 @@
           <div class="rev-subhead">Collaborations</div>
           <a data-card-study="outline" href="?view=flow#collaborations">Black with outline</a>
           <a data-card-study="grey" href="?view=flow&amp;card=grey#collaborations">Dark grey</a>
+          <a data-entry-study="spread" href="?view=flow&amp;entry=spread#collaborations">01　Opening spread</a>
+          <a data-entry-study="strip" href="?view=flow&amp;entry=strip#collaborations">02　Eight views</a>
+          <a data-entry-study="cover" href="?view=flow&amp;entry=cover#collaborations">03　Photographic cover</a>
+          <div class="rev-subhead">Gallery progress</div>
+          <a data-meter-study="fill" href="?view=flow&amp;meter=fill#collaborations">Menu fill</a>
+          <a data-meter-study="dots" href="?view=flow#collaborations">Dots</a>
           <div class="rev-subhead">Beyond the bulb</div>
+          <a data-about-study="triptych" href="?view=flow&amp;about=triptych#about">Three columns</a>
           <a data-about-study="scenes" href="?view=flow#about">Three scenes</a>
           <a data-about-study="original" href="?view=flow&amp;about=original#about">Original text</a>
           <div class="rev-subhead">Assembly</div>
@@ -557,7 +566,7 @@
       </div>
     </dialog>
     <script src="../portfolio/compare.js?v=1" defer></script>
-    <script src="../portfolio/studio.js?v=10" defer></script>
+    <script src="../portfolio/studio.js?v=11" defer></script>
     <script src="../review.js?v=1felvk9" defer></script>
   <script src="../frame-six/frame-details.js?v=20" defer></script><script src="../frame-order.js?v=1yi6jdj" defer></script>
   <script src="../frame-six/frame-ui.js?v=32" defer></script><script src="../frame-six/frame-film.js?v=20" defer></script>
@@ -569,4 +578,5 @@
   <script src="../frame-pace.js?v=fdmi47" defer></script>
   <script src="../glass-optics.js?v=ls7399" defer></script><script src="../frame-glass.js?v=i0d4tu" defer></script>
   <script src="../portfolio/menus.js?v=2" defer></script>
+  <script src="../portfolio/meter.js?v=1" defer></script>
 </body></html>

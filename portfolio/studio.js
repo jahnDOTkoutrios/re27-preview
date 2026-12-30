@@ -13,25 +13,40 @@
   // Use D to compare the same chapter, including the last two sections.
   const studies = document.querySelectorAll('#rev-drawer [data-study]')
   const menus = document.querySelectorAll('#rev-drawer [data-menu-study]')
-  const nav = new URLSearchParams(location.search).get('nav') || '0'
+  const params = new URLSearchParams(location.search)
+  const nav = params.get('nav') || '0'
+  const entrance = document.documentElement.dataset.entry
+  // One portrait width to open eight slices into the normal 01D layout.
+  // This is part of the runway, so the last photograph ends at the same pin.
+  const opening = () => entrance === 'strip' ? works[0].offsetWidth : 0
+  const meter = params.get('meter') === 'fill' ? 'fill' : 'dots'
   // Keep the other choices when comparing one aspect in the D drawer.
   const free = document.documentElement.dataset.snap === 'off'
   const card = document.documentElement.dataset.card || 'outline'
-  const about = new URLSearchParams(location.search).get('about') || (view === 'flow' ? 'scenes' : 'original')
+  const about = params.get('about') || (view === 'flow' ? 'scenes' : 'original')
   const outlineView = ['flow','sideways'].includes(view)
-  const choices = document.querySelectorAll('#rev-drawer :is([data-scroll-study],[data-card-study],[data-about-study],[data-menu-study],[data-study])')
+  const choices = document.querySelectorAll('#rev-drawer :is([data-entry-study],[data-meter-study],[data-scroll-study],[data-card-study],[data-about-study],[data-menu-study],[data-study])')
   for (const link of choices) {
     const url = new URL(link.href)
     const item = link.dataset
-    url.searchParams.set('view',item.study || (item.cardStudy && !outlineView ? 'flow' : view))
+    const flowOnly = item.entryStudy || item.meterStudy || (item.cardStudy && !outlineView)
+    const nextView = item.study || (flowOnly ? 'flow' : view)
+    url.searchParams.set('view',nextView)
+    if (nextView === 'flow') {
+      const entry = item.entryStudy || (!item.cardStudy && entrance)
+      if (entry) url.searchParams.set('entry',entry)
+      if ((item.meterStudy || meter) === 'fill') url.searchParams.set('meter','fill')
+    }
     url.searchParams.set('nav',item.menuStudy || nav)
     if (item.scrollStudy ? item.scrollStudy === 'free' : free) url.searchParams.set('snap','off')
-    if (item.aboutStudy || (!item.study && about === 'original') || (!item.study && view !== 'flow')) url.searchParams.set('about',item.aboutStudy || about)
+    if (item.aboutStudy || params.has('about') || (!item.study && nextView !== view)) url.searchParams.set('about',item.aboutStudy || about)
     if ((item.cardStudy || card) === 'grey') url.searchParams.set('card','grey')
     link.href = url.href
     if (item.menuStudy) link.classList.toggle('current-menu',item.menuStudy === nav)
     if (item.study === view) link.setAttribute('aria-current','page')
-    else if (item.aboutStudy === about || (outlineView && item.cardStudy === card) || item.scrollStudy === (free ? 'free' : 'guided')) {
+    else if (item.aboutStudy === about || (outlineView && !entrance && item.cardStudy === card)
+      || (entrance && item.entryStudy === entrance) || (view === 'flow' && item.meterStudy === meter)
+      || item.scrollStudy === (free ? 'free' : 'guided')) {
       link.setAttribute('aria-current','true')
     } else link.removeAttribute('aria-current')
   }
@@ -60,6 +75,10 @@
     const container = cards ? header : view === 'gallery' ? show : pictures.parentElement
     container.append(pages)
     const drive = view === 'flow' ? horizontalScroll() : null
+    if (entrance === 'strip') {
+      pictures.style.setProperty('--count',works.length)
+      works.forEach((work,i) => work.style.setProperty('--order',i))
+    }
     pictures.tabIndex = 0
     let stops = [], active = 0, measure = null
     const choose = (i, instant = false) => {
@@ -87,7 +106,7 @@
       const first = stops[active]?.index || 0
       const step = (cards || narrow.matches) ? 1 : 2
       const end = pictures.scrollWidth - pictures.clientWidth
-      if (drive) show.style.setProperty('--travel', end+'px')
+      if (drive) show.style.setProperty('--travel', (end + opening())+'px')
       const start = works[0].offsetLeft
       stops = []
       for (let i=0;i<works.length;i+=step) {
@@ -122,6 +141,13 @@
     pictures.addEventListener('pointercancel',() => { down = null })
     pictures.addEventListener('click',e => {
       if (!down || Math.hypot(down[0]-e.clientX,down[1]-e.clientY)>9) return
+      // The opening strip consists of the real photographs. Select the
+      // spread that contains the clicked piece, even halfway through opening.
+      if (entrance === 'strip' && drive.enabled() && header.getBoundingClientRect().bottom + opening() > 2) {
+        const index = works.indexOf(e.target.closest('.work'))
+        if (index !== -1) choose(stops.findLastIndex(stop => stop.index <= index))
+        return
+      }
       const x = e.clientX - pictures.getBoundingClientRect().left
       const next = active + (x < pictures.clientWidth*.42 ? -1 : 1)
       if (drive?.enabled() && next === stops.length) {
@@ -135,7 +161,7 @@
   function horizontalScroll() {
     const mode = matchMedia('(prefers-reduced-motion:no-preference) and (min-height:451px)')
     const enabled = () => mode.matches
-    const position = () => -header.getBoundingClientRect().bottom
+    const position = () => -header.getBoundingClientRect().bottom - opening()
     const reach = () => pictures.scrollWidth - pictures.clientWidth
     function render() {
       if (!enabled()) return
@@ -162,8 +188,8 @@
 
     // Sideways input moves the same distance while the gallery is pinned.
     // Vertical gestures, including their momentum, stay with the browser.
-    const pinned = y => y >= -1 && y <= reach()+1
-    const move = (x,y) => window.scrollBy({top:Math.min(reach(),Math.max(0,x))-y,behavior:'instant'})
+    const pinned = y => y >= -opening()-1 && y <= reach()+1
+    const move = (x,y) => window.scrollBy({top:Math.min(reach(),Math.max(-opening(),x))-y,behavior:'instant'})
     pictures.addEventListener('wheel',e => {
       if (!enabled() || e.ctrlKey || e.metaKey || !e.cancelable || Math.abs(e.deltaX)<Math.max(1,Math.abs(e.deltaY)*1.5)) return
       const y = position()
@@ -197,21 +223,30 @@
   }
 
   function foldout() {
-    // Reach the full bleed just before the first photograph hits the top.
-    // Scroll changes only the two visual insets, never the page geometry.
+    // Finish opening before the photographs start travelling sideways.
+    // Scroll changes only the visual crops, never the page geometry.
     // A fling or a chapter link can jump over the entire header between
     // frames. Update the crop even when the header never intersected.
     let lastEdge
     const draw = () => {
       const rect = header.getBoundingClientRect()
-      const t = reduce.matches ? 0 : clamp((rect.bottom - rect.height*.09) / (rect.height + innerHeight*.13))
-      const edge = (t*t*(3-2*t)).toFixed(4)
+      const inset = opening()
+      const t = reduce.matches || (entrance && innerHeight <= 450) ? 0 : entrance
+        ? clamp((rect.bottom + inset) / (rect.height + inset))
+        : clamp((rect.bottom - rect.height*.09) / (rect.height + innerHeight*.13))
+      // Grow the visible width by the same ratio at each step. A linear
+      // mask would push most of the eight lamps away in the first few pixels.
+      const eased = t*t*(3-2*t)
+      const ratio = (narrow.matches ? 1 : 2) / works.length
+      const edge = (inset && ratio < 1 ? (1 - ratio ** eased) / (1 - ratio) : eased).toFixed(5)
       if (edge === lastEdge) return
       lastEdge = edge
       show.style.setProperty('--edge',edge)
     }
     addEventListener('scroll',draw,{passive:true})
-    new ResizeObserver(draw).observe(header)
+    const resize = new ResizeObserver(draw)
+    resize.observe(header)
+    if (entrance) resize.observe(pictures)
     reduce.addEventListener('change',draw)
     draw()
   }
@@ -321,7 +356,104 @@
     if (view === 'cards') portraits()
   }
 
-  if (about === 'scenes') practiceScenes()
+  if (about === 'triptych') studioTriptych()
+  else if (about === 'scenes') practiceScenes()
+
+  // Use the same stories and photography as Three scenes, with each text
+  // immediately beside its subject even when the columns wrap on a phone.
+  function studioTriptych() {
+    const section = document.querySelector('#about')
+    const source = section.querySelector('template').content.cloneNode(true)
+    const heading = section.querySelector('.practice')
+    const photo = section.querySelector('.installation img')
+    const row = document.createElement('div')
+    row.className = 'studio-plates'
+    heading.querySelector('.practice-body').remove()
+    const films = new Map()
+    const auto = () => !reduce.matches && !navigator.connection?.saveData
+    const touch = matchMedia('(hover:none) and (max-width:760px)')
+
+    function pause(button) {
+      films.get(button)?.pause()
+      button.setAttribute('aria-pressed','false')
+    }
+    function play(button) {
+      if (document.hidden) return
+      for (const other of films.keys()) if (other !== button) pause(other)
+      let video = films.get(button)
+      if (!video) {
+        video = document.createElement('video')
+        films.set(button,video)
+        video.muted = true
+        video.playsInline = true
+        video.setAttribute('aria-hidden','true')
+        video.src = button.dataset.clip
+        video.addEventListener('playing',() => {
+          video.classList.add('visible')
+          button.setAttribute('aria-pressed','true')
+        })
+        video.addEventListener('ended',() => pause(button))
+        video.addEventListener('error',() => {
+          video.classList.remove('visible')
+          pause(button)
+        })
+        button.append(video)
+      }
+      video.play().catch(() => { if (video.paused) pause(button) })
+    }
+    // On a narrow touch screen, preview each film once as it comes into
+    // view. A deliberate tap can always pause or play it, including with
+    // reduced motion or data saving, where the still is the default.
+    const inView = new IntersectionObserver(entries => {
+      for (const {target,intersectionRatio} of entries) {
+        if (!intersectionRatio) pause(target)
+        else if (intersectionRatio >= .8 && auto() && touch.matches && !films.has(target)) play(target)
+      }
+    },{threshold:[0,.8]})
+    source.querySelectorAll('.practice-notes button').forEach(note => {
+      const {caption,still,description} = note.dataset
+      const plate = document.createElement('figure')
+      plate.dataset.reveal = ''
+      const copy = document.createElement('figcaption')
+      note.querySelector('span').remove() // Only the numbered version uses the index.
+      copy.textContent = note.textContent.trim()
+      if (still) {
+        const button = document.createElement('button')
+        button.type = 'button'
+        button.className = 'plate-film'
+        button.setAttribute('aria-label','Play or pause film: ' + caption)
+        button.setAttribute('aria-pressed','false')
+        button.dataset.clip = '../cuts/' + still + '.mp4'
+        const image = new Image()
+        image.loading = 'lazy'
+        image.src = '../cuts/' + still + '.webp'
+        image.alt = description
+        button.append(image)
+        button.addEventListener('pointerenter',e => {
+          if (e.pointerType === 'mouse' && auto()) play(button)
+        })
+        button.addEventListener('pointerleave',e => {
+          if (e.pointerType === 'mouse' && auto()) pause(button)
+        })
+        button.addEventListener('click',() => {
+          if (button.getAttribute('aria-pressed') === 'true') pause(button)
+          else play(button)
+        })
+        plate.append(button)
+        inView.observe(button)
+      } else plate.append(photo)
+      plate.append(copy)
+      row.append(plate)
+    })
+    function updateMedia() {
+      if (document.hidden || !auto()) films.forEach((_,button) => pause(button))
+    }
+    section.classList.add('triptych')
+    section.replaceChildren(heading,row,source.querySelector('.practice-link'))
+    reduce.addEventListener('change',updateMedia)
+    document.addEventListener('visibilitychange',updateMedia)
+    updateMedia()
+  }
 
   // Let each sentence illustrate itself. Keep the original photograph as
   // the poster, and only request moving footage on deliberate interaction.
