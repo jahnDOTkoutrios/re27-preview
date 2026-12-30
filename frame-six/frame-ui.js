@@ -19,7 +19,7 @@
   },true)
   const dialogs=all('.panel')
   const cardPage=document.documentElement.hasAttribute('data-open-cards')
-  const cardPanel=el=>cardPage&&el?.matches('#order,.campaign-sheet')
+  const cardPanel=el=>cardPage&&el?.matches('#order,.campaign-sheet,#studio')
   const studio=dialogs.find(el=>el.id==='studio')
   const studioLinks=all('#studio nav a')
   const panels=new Map(dialogs.filter(el=>el!==studio).map(el=>['#'+el.id,el]))
@@ -692,12 +692,20 @@
   // Keep a card's scroll independent of the page through dialog focus
   // restoration and the return history traversal. A new gesture wins.
   let sheetPosition
-  function holdPage(card=false,order=false){
+  function holdPage(card=false,sheet=false){
     const top=scrollY
-    const editions=card&&q('#versions')
-    const left=editions?.scrollLeft
-    const pinned=card&&order&&mobileSheet.matches
-    const rowY=pinned&&source?.matches('#versions a')?editions.getBoundingClientRect().top:null
+    const row=card&&source?.closest('#versions,#finale nav')
+    const left=row?.scrollLeft
+    const pinned=card&&sheet&&mobileSheet.matches
+    // Safari's toolbar changes the height of the sections above a card.
+    // Opening from the dock during a handoff can also add or remove 104px
+    // of headroom. Keep the visible section at the same viewport position.
+    let anchor=pinned?row||source?.closest('#contact'):null
+    if(pinned&&!anchor){
+      const stage=q('#exploded')
+      if(stage&&Math.abs(stage.getBoundingClientRect().top)<2)anchor=stage
+    }
+    const anchorY=anchor?.getBoundingClientRect().top
     const study=card&&window.re27Study
     const restoration=history.scrollRestoration
     // Save the underlying entry as manual *before* pushState. A back
@@ -706,16 +714,14 @@
     if(card){
       if(study)study.cardReturn=true
       history.scrollRestoration='manual'
-      if(pinned)document.documentElement.classList.add('order-held')
+      if(pinned)document.documentElement.classList.add('card-held')
     }
     const owner=new AbortController()
     const options={signal:owner.signal,passive:true}
     let timer
     function restore(){
-      if(editions&&Math.abs(editions.scrollLeft-left)>1)editions.scrollLeft=left
-      // Keep the same part of the card in view if Safari's bars resized
-      // the section above it. The horizontal rail has its own snap offset.
-      const y=rowY===null?top:scrollY+editions.getBoundingClientRect().top-rowY
+      if(row&&Math.abs(row.scrollLeft-left)>1)row.scrollLeft=left
+      const y=anchor?Math.max(0,scrollY+anchor.getBoundingClientRect().top-anchorY):top
       // The sheet and its backdrop are absolute in document coordinates.
       // Move their anchor with the row, never with a transient scroll offset.
       if(pinned&&Math.abs(sheetPosition.pinnedTop-y)>=1){
@@ -733,7 +739,7 @@
       timer=undefined
       owner.abort()
       if(pinned){
-        document.documentElement.classList.remove('order-held')
+        document.documentElement.classList.remove('card-held')
         restore()
       }
       if(card){
@@ -741,6 +747,7 @@
         history.scrollRestoration=restoration
       }
       sheetPosition=null
+      if(study)study.syncScene?.()
     }
     function linger(){
       clearTimeout(timer)
@@ -751,7 +758,9 @@
       addEventListener('popstate',restore,options)
       addEventListener('hashchange',restore,options)
     }
-    addEventListener('pagehide',release,options)
+    addEventListener('pagehide',e=>{
+      if(!e.persisted||!q('dialog[open]'))release()
+    },options)
     if(pinned){
       addEventListener('resize',restore,options)
       window.visualViewport?.addEventListener('resize',restore,options)
@@ -785,7 +794,7 @@
     if(!current)sheetPosition?.release()
     const directoryCard=replay?.dataset?.directory&&el.classList.contains('campaign-sheet')&&trigger
     const lockSheet=frameSix&&el!==menu&&(mobileSheet.matches||el.id==='order')
-    if(!sheetPosition&&(directoryCard||lockSheet||cardPanel(el)))holdPage(cardPanel(el),el.id==='order')
+    if(!sheetPosition&&(directoryCard||lockSheet||cardPanel(el)))holdPage(cardPanel(el),true)
     // Safari can leave a distant link focused after a pointer click.
     // Native dialog.close() must have a local, visible focus owner too.
     if(cardPanel(el)&&!current){
@@ -837,7 +846,7 @@
     // Start on the sheet. Tab moves to its first link without flashing a ring on Close.
     // On iOS focusing the entire tall dialog can pan the document to
     // reveal its lower edge. Leave the visible handle in focus instead.
-    if(handle&&el.id==='order')handle.focus({preventScroll:true})
+    if(handle&&cardPanel(el))handle.focus({preventScroll:true})
     else el.focus({preventScroll:true})
     sheetPosition?.restore()
     notify(true)
@@ -845,6 +854,30 @@
   // Trackpads can retarget the last few ticks to the page as a dialog
   // disappears. Listen only for the remainder of that particular gesture.
   let lastWheelAt=-Infinity,lastDelta=0,releaseTail
+  function trackWheel(e){
+    if(e.ctrlKey||e.metaKey||e.shiftKey||e.deltaMode)return
+    lastWheelAt=performance.now()
+    lastDelta=e.deltaY
+  }
+  // Drawings use a standalone dialog with no history entry. Give it the
+  // same gesture boundary as the shop, including during its fade-out.
+  const drawings=cardPage&&q('#inspection')
+  if(drawings){
+    drawings.addEventListener('wheel',trackWheel,{passive:true})
+    document.addEventListener('reviewchange',({detail})=>{
+      if(detail.dialog!==drawings)return
+      if(detail.open){
+        cancelTrip?.()
+        releaseTail?.()
+        sheetPosition?.release()
+        lastDelta=0
+        holdPage(true)
+      }else{
+        containMomentum()
+        sheetPosition?.settle()
+      }
+    })
+  }
   function containMomentum(){
     const gap=110
     if(!lastDelta||performance.now()-lastWheelAt>=gap)return
@@ -956,10 +989,7 @@
       // Safari can clip the hero when root scrolling is toggled. Keep
       // outside gestures off the document without resizing its viewport.
       panel.addEventListener('wheel',e=>{
-        if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.deltaMode){
-          lastWheelAt=performance.now()
-          lastDelta=e.deltaY
-        }
+        trackWheel(e)
         if(!e.cancelable||e.ctrlKey||e.metaKey)return
         if(closing||mobileSheet.matches&&(e.target===panel||panel.scrollHeight<=panel.clientHeight))return e.preventDefault()
         if(!orderBody||!e.deltaY||e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return

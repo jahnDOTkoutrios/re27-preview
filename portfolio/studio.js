@@ -137,7 +137,8 @@
     pages.setAttribute('aria-label','Exhibition photographs')
     const container = cards ? header : view === 'gallery' ? show : pictures.parentElement
     container.append(pages)
-    const drive = view === 'flow' ? horizontalScroll() : null
+    let down
+    const drive = view === 'flow' ? horizontalScroll(() => { down = null }) : null
     if (entrance === 'strip') {
       pictures.style.setProperty('--count',works.length)
       works.forEach((work,i) => work.style.setProperty('--order',i))
@@ -202,12 +203,21 @@
       addEventListener('pageshow',mark)
     }
     pictures.addEventListener('scroll',mark,{passive:true})
-    pictures.addEventListener('keydown',e => horizontalKeys(e,active,stops.length,choose))
-    pages.addEventListener('keydown',e => horizontalKeys(e,[...pages.children].indexOf(e.target),stops.length,i => {
-      pages.children[i].focus({preventScroll:true})
-      choose(i)
-    }))
-    let down
+    // A focused spread can stay focused long after scrolling back to the bulb.
+    const inView = () => {
+      const {top,bottom} = pictures.getBoundingClientRect()
+      return bottom > 0 && top < innerHeight
+    }
+    pictures.addEventListener('keydown',e => {
+      if (inView()) horizontalKeys(e,active,stops.length,choose)
+    })
+    pages.addEventListener('keydown',e => {
+      if (!inView()) return
+      horizontalKeys(e,[...pages.children].indexOf(e.target),stops.length,i => {
+        pages.children[i].focus({preventScroll:true})
+        choose(i)
+      })
+    })
     pictures.addEventListener('pointerdown',e => { down = [e.clientX,e.clientY] })
     pictures.addEventListener('pointercancel',() => { down = null })
     pictures.addEventListener('click',e => {
@@ -300,7 +310,7 @@
 
   // Round just the change of direction at either end. The middle remains
   // one-to-one, including reverse scroll, without a time-based catch-up.
-  function horizontalScroll() {
+  function horizontalScroll(cancelClick) {
     const mode = matchMedia('(prefers-reduced-motion:no-preference) and (min-height:451px)')
     const enabled = () => mode.matches && !nativeGallery()
     const position = () => -pinTop() - railStart()
@@ -378,18 +388,28 @@
       if (pinned(y)) drag = {id:e.pointerId,x:e.clientX,y:e.clientY,start:y}
     })
     pictures.addEventListener('pointermove',e => {
-      if (!drag || e.pointerId !== drag.id || !enabled()) return
+      if (!drag || e.pointerId !== drag.id) return
+      if (!e.buttons || !enabled() || !pinned(position())) {
+        cancelClick()
+        release()
+        return
+      }
       const dx = drag.x - e.clientX
       if (!drag.active) {
         if (Math.abs(dx) < 8) return
         if (Math.abs(dx) < Math.abs(drag.y-e.clientY)) {drag = null;return}
         drag.active = true
+        // A drag ending near its origin must not also advance a spread.
+        cancelClick()
         pictures.setPointerCapture(e.pointerId)
       }
       move(drag.start,dx,position())
     })
     const release = () => {drag = null}
-    pictures.addEventListener('pointerup',release)
+    // Before capture, a press can be released outside the pictures.
+    addEventListener('pointerup',release,true)
+    addEventListener('blur',release)
+    pictures.addEventListener('lostpointercapture',release)
     pictures.addEventListener('pointercancel',release)
     return {enabled,render,select}
   }
@@ -942,7 +962,8 @@
     matchReel()
     // The image is sticky. Measure the edge of the black page above it.
     // Follow the actual scroll, including inertial scrolling after touchend.
-    const returnAt = document.body.classList.contains('frame-compact-campaign') ? .66 : .5
+    const campaignReturn = document.body.classList.contains('frame-compact-campaign')
+    const returnAt = campaignReturn ? .66 : .5
     let previous = scrollY, clarity = 0, lastScroll = 0, speed = 0
     function focusFrame(e) {
       const y = scrollY
@@ -961,6 +982,12 @@
         if (!clarity) cueOpening()
         clarity = amount
         poster.style.setProperty('--clarity',clarity)
+        if (campaignReturn) {
+          // Ease only the extra blur away. At the trigger the original
+          // filter and its rate of change match the film handoff again.
+          const t = clarity / returnAt
+          poster.style.setProperty('--defocus',1 - t * t * (3 - 2 * t))
+        }
       }
       // Leave the footer under direct scroll control for longer. Reversing
       // or stopping on a contact link never starts a delayed return.

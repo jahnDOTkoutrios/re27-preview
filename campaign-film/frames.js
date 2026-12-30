@@ -15,10 +15,10 @@ window.createSequence = function createSequence(canvas, {last, src, still, initi
   const group = i => Math.floor(i/packSize)
   const end = group(last)
   const files = new Map(), images = new Map()
-  const loading = new Map(), decoding = new Set(), failed = new Set()
+  const loading = new Map(), decoding = new Map(), failed = new Set()
   const missingStills = new Set()
   const endpoint = i => still && (i === 0 || i === last) && !missingStills.has(i)
-  let ctx, target = -1, painted = -1, packs = [], nearby = []
+  let ctx, target = -1, painted = -1, replacing = false, packs = [], nearby = []
   let stopped = false, paused = false, fast = false, repaint = 0, resolve
   const ready = new Promise(done => { resolve = done })
 
@@ -37,7 +37,7 @@ window.createSequence = function createSequence(canvas, {last, src, still, initi
   }
   function paint() {
     repaint = 0
-    if (paused || painted === target) return
+    if (paused || (painted === target && !replacing)) return
     const next = images.has(target) ? target : closest(images)
     if (next == null) return
     const im = images.get(next)
@@ -50,6 +50,7 @@ window.createSequence = function createSequence(canvas, {last, src, still, initi
     if (ctx.isContextLost?.()) return
     ctx.drawImage(im,0,0)
     painted = next
+    replacing = false
     resolve(true)
     present?.(next)
   }
@@ -104,18 +105,18 @@ window.createSequence = function createSequence(canvas, {last, src, still, initi
     images.delete(i)
   }
   async function decode(i) {
-    decoding.add(i)
+    decoding.set(i,true)
     const file = files.get(i)
     try {
       const image = await bitmap(i,file)
-      if (paused || (!nearby.includes(i) && !along(i))) image.close?.()
+      if (paused || !decoding.get(i) || (!nearby.includes(i) && !along(i))) image.close?.()
       else {
         images.set(i,image)
         if (!repaint && (i === target || along(i) || failed.has(target))) repaint = requestAnimationFrame(paint)
       }
     } catch {
       // A missing poster should never block its matching packed pose.
-      if (!paused) (file ? failed : missingStills).add(i)
+      if (!paused && decoding.get(i)) (file ? failed : missingStills).add(i)
     } finally {
       decoding.delete(i)
       pump()
@@ -202,6 +203,27 @@ window.createSequence = function createSequence(canvas, {last, src, still, initi
     pump()
   }
 
+  // A replacement pack has the same poses and dimensions. The old pixels
+  // stay on the canvas until the new pose arrives, even at a stationary
+  // scroll position. Keep shared packs and the current travel direction.
+  function invalidate(changedPack) {
+    if (stopped) return
+    const changed = i => changedPack(group(i))
+    if (painted >= 0 && changed(painted)) replacing = true
+    for (const [key,controller] of loading) {
+      if (!changedPack(key)) continue
+      loading.delete(key)
+      controller.abort()
+    }
+    // Bitmap decodes cannot be aborted. Retain their slots until they
+    // finish, then close stale results without retiring a new request.
+    for (const i of decoding.keys()) if (changed(i)) decoding.set(i,false)
+    for (const i of images.keys()) if (changed(i)) discard(i)
+    for (const i of files.keys()) if (changed(i)) files.delete(i)
+    for (const i of failed) if (changed(i)) failed.delete(i)
+    pump()
+  }
+
   function pause() {
     if (paused) return
     paused = true
@@ -233,5 +255,5 @@ window.createSequence = function createSequence(canvas, {last, src, still, initi
   }
   canvas.addEventListener('contextrestored',restore)
   draw(initial)
-  return {draw, ready, pause, resume, destroy}
+  return {draw, ready, pause, resume, invalidate, destroy}
 }

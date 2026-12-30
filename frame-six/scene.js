@@ -600,6 +600,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
   }
   // Preview the boundary on the outgoing compositor layer. Page position,
   // film playback, the camera and the A-F rail stay at their resting state.
+  const pullRange=1.5 // Scale the distance for both steady pulls and quick flicks.
   let pull=null,releaseTimer=0,returnFrame=0
   function resetPull(){
     if(!pull)return
@@ -627,7 +628,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
   function preview(dir,distance,touch){
     const now=performance.now()
     if(!pull){
-      const limit=Math.min(138,Math.max(80,innerHeight*(touch ? .115 : .14)))
+      const limit=pullRange*Math.min(138,Math.max(80,innerHeight*(touch ? .115 : .14)))
       pull={dir,node:dir>0?hero:bench.parentElement,limit,start:now,amount:0,px:0}
     }
     clearTimeout(releaseTimer)
@@ -643,10 +644,11 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     pull.px=pull.limit*ratio*(.8-.24*ratio)
     pull.node.style.translate='0 '+(-dir*pull.px)+'px'
     if(!touch)releaseTimer=setTimeout(releasePull,125)
-    return ratio===1||(!touch&&now-pull.start<85&&pull.amount>=Math.max(68,.7*pull.limit))
+    return ratio===1||(!touch&&now-pull.start<85&&pull.amount>=Math.max(68*pullRange,.7*pull.limit))
   }
   if(elastic)for(const ev of ['resize','blur','pagehide','re27sectiontrip','reviewchange']){
-    addEventListener(ev,()=>{if(pull){resetPull();finger=null}})
+    // The section and dialog events are dispatched on document without bubbling.
+    addEventListener(ev,()=>{if(pull){resetPull();finger=null}},true)
   }
   let panTime=-Infinity,panDelta=0
   function wheel(e){
@@ -705,7 +707,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
       const {dir,amount,limit}=pull
       const dt=performance.now()-finger.time
       const a=dir>0?'film':'back'
-      if(e.type==='touchend'&&!dialog()&&dt<145&&amount>=Math.max(limit*.45,dt*.55)&&action(dir)===a)
+      if(e.type==='touchend'&&!dialog()&&dt<145&&amount>=Math.max(limit*.45,dt*.55*pullRange)&&action(dir)===a)
         execute(a,dir,'touch')
       else releasePull()
     }
@@ -732,6 +734,8 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
   })
   addEventListener('pagehide',()=>{cancelAnimationFrame(pageFrame);endPage();cancel()})
   if(travel)return
+  // A transition can finish while a sheet is open, when sync() is suspended.
+  trial.syncScene=sync
   if(!flower)hero.inert=!trial.film
   trial.arrive=(dest,replay=false)=>{
     resetPull()
@@ -776,8 +780,9 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     else sync()
   }
   addEventListener('hashchange',event=>{
-    // A sheet returning to a stale fragment must leave the page where it opened.
-    if(trial.cardReturn&&/^#(order|light-notes|material-notes|assembly-notes)$/.test(new URL(event.oldURL).hash))return
+    // Back restores the page under a card, even if a fresh gesture released
+    // its scroll hold before the asynchronous hashchange arrived.
+    if(html.hasAttribute('data-open-cards')&&/^#(order|light-notes|material-notes|assembly-notes|downloads)$/.test(new URL(event.oldURL).hash))return
     if(flower)side=0
     if(location.hash==='#top')trial.arrive(hero)
     else if(location.hash==='#exploded')trial.arrive(root)

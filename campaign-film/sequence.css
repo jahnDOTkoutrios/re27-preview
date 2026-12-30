@@ -12,6 +12,33 @@
 }
 /* Reserve the original tour's layout and controls. Only the artwork changes. */
 #exploded.motion-picture .model{visibility:hidden;pointer-events:none}
+/* The optional optical comparison occupies the spare side of the exit row. */
+#exploded .focus-picker{
+  position:fixed;top:max(32px,env(safe-area-inset-top));left:max(32px,env(safe-area-inset-left));
+  z-index:4;display:flex;gap:2px;padding:4px;border-radius:40px;
+  background:var(--smoke);box-shadow:var(--lip);
+  -webkit-backdrop-filter:var(--diffusion);backdrop-filter:var(--diffusion);
+  visibility:hidden;opacity:0;pointer-events:none;
+  transition:visibility 0s .18s,opacity .18s ease
+}
+#exploded.in-scene:not(.show-message,.inner-step,.wide-view) .focus-picker{
+  visibility:visible;opacity:1;pointer-events:auto;transition-delay:0s
+}
+#exploded .focus-picker button{
+  color:#ccc;background:none;box-shadow:none;font:inherit;font-size:15px;
+  padding:0 16px;height:36px;border:0;border-radius:30px;cursor:pointer;
+  transition:background-color .2s,color .2s
+}
+#exploded .focus-picker button:hover{color:white}
+#exploded .focus-picker button[aria-pressed=true]{color:black;background:#f4f4f4}
+#exploded .focus-picker button:focus-visible{outline:2px solid white;outline-offset:1px}
+@media(max-width:860px){
+  #exploded .focus-picker{
+    top:max(6px,env(safe-area-inset-top),calc(var(--tour-top) - 5px));
+    left:max(var(--pad),env(safe-area-inset-left));padding:3px
+  }
+  #exploded .focus-picker button{font-size:14px;padding:0 clamp(10px,3vw,14px)}
+}
 /* The aperture stays at the actual viewport edge. A smooth gradient
    spans 15% of the screen with no opaque strip over the artwork. */
 #exploded.motion-picture .optic-window{
@@ -77,10 +104,10 @@ html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-inde
 @media(max-width:680px){
   /* Keep the page at its real position beneath the absolute sheet,
      including the focus and history restoration that follow close(). */
-  html[data-open-cards].order-held:has(>body.frame-six){
+  html[data-open-cards].card-held:has(>body.frame-six){
     overflow:hidden;overscroll-behavior-y:none;overflow-anchor:none
   }
-  html.order-held .frame-six dialog.panel#order.leaving{
+  html.card-held .frame-six dialog.panel.leaving{
     overflow-y:hidden;touch-action:none
   }
 }
@@ -227,6 +254,16 @@ html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-inde
 #contact .offices a span{display:block;color:#fffa;margin-top:5px}
 @media(hover:hover){
   #contact .offices a:hover{opacity:.7}
+}
+/* Each item enters independently so the second phone row waits for the viewport. */
+@media(prefers-reduced-motion:no-preference){
+  #contact .enquiries.is-in{animation-delay:0s}
+  #contact .mail.is-in{animation-delay:75ms}
+  #contact .offices > .is-in:nth-child(1){animation-delay:150ms}
+  #contact .offices > .is-in:nth-child(2){animation-delay:225ms}
+  #contact .offices > .is-in:nth-child(3){animation-delay:300ms}
+  #contact .offices > .is-in:nth-child(4){animation-delay:375ms}
+  #contact [data-reveal]:focus-visible{animation:none}
 }
 
 /* Selecta Medium's vertical stems are 120 units on a 1000-unit em.

@@ -14,13 +14,24 @@
   const last = base + 120
   const packSize = 12
   const settle = step / 2
-  const dir = portrait.matches ? './portrait/' : './wide/'
+  const layout = portrait.matches ? 'portrait/' : 'wide/'
+  const dir = './' + layout
+  const params = new URLSearchParams(location.search)
+  const focusModes = ['sharp','subtle','shallow']
+  const study = params.get('focus')
+  let focus = focusModes.includes(study) ? study : 'sharp'
+  const focusPack = key => key >= 3 && key <= 63
   // Reuse the lens preload and unchanged packs on repeat visits.
   const packVersion = key => (key >= 39 && key <= 58) || key >= 68 ? '8zb'
     : (key >= 8 && key <= 20) || key >= 65 ? '8za'
     : key >= 21 && key <= 41 ? '8z'
     : key >= 42 && key <= 63 ? '8w' : '8'
   const still = n => dir + String(n).padStart(3,'0') + '.webp?v=' + packVersion(Math.floor(n / packSize))
+  function pack(key) {
+    const file = String(key).padStart(2,'0') + '.bin?v='
+    if (focus !== 'sharp' && focusPack(key)) return './focus/' + focus + '/' + layout + file + '1'
+    return dir + file + packVersion(key)
+  }
   stage.className = 'optic-pass'
   stage.setAttribute('aria-hidden','true')
   cover.alt = ''
@@ -34,6 +45,39 @@
   root.classList.add('motion-picture')
 
   let frame = 0, player, inRange = true, entering = false
+  // Compare the same pose without moving the rail, recreating the canvas
+  // or waking the sequence while the film or another chapter is visible.
+  if (focusModes.includes(study)) {
+    const picker = document.createElement('div')
+    picker.className = 'focus-picker'
+    picker.setAttribute('role','group')
+    picker.setAttribute('aria-label','Depth of field')
+    const buttons = focusModes.map(mode => {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.textContent = mode[0].toUpperCase()+mode.slice(1)
+      button.setAttribute('aria-pressed',String(mode===focus))
+      button.addEventListener('click',() => select(mode))
+      picker.append(button)
+      return button
+    })
+    function select(mode) {
+      if (mode===focus) return
+      focus = mode
+      player?.invalidate(focusPack)
+      buttons.forEach((el,i)=>el.setAttribute('aria-pressed',String(focusModes[i]===mode)))
+      const url = new URL(location.href)
+      url.searchParams.set('focus',mode)
+      history.replaceState(history.state,'',url)
+    }
+    root.append(picker)
+    document.addEventListener('keydown',e=>{
+      if (!['1','2','3'].includes(e.key) || e.altKey || e.metaKey || e.ctrlKey || e.defaultPrevented ||
+          !picker.getClientRects().length || getComputedStyle(picker).visibility!=='visible' ||
+          document.querySelector('dialog[open],#sections.expanded') || e.target.closest?.('input,textarea,select,[contenteditable]')) return
+      select(focusModes[Number(e.key)-1])
+    })
+  }
   // Balance A between the two-line claim and the keys. Return to the
   // normal camera axis as the claim leaves, tied to the frame on screen.
   const lensOffset = () => stage.offsetHeight * parseFloat(getComputedStyle(stage).getPropertyValue('--lens-offset'))
@@ -105,7 +149,7 @@
       }
       player = window.createSequence(canvas, {
         last, packSize, initial:frame/last, still,
-        src:key => dir + String(key).padStart(2,'0') + '.bin?v=' + packVersion(key),
+        src:pack,
         present:i => {
           align(i)
           cover.hidden = true
@@ -135,7 +179,7 @@
   // The entry uses the actual first frame for A. The other six bands
   // are the screws and B–F from frame 764, cropped to 256 × 864 at y=944.
   // Reuse the campaign's rise delays as the stage slides up below the film.
-  const useIris = new URLSearchParams(location.search).get('transition') === 'iris'
+  const useIris = params.get('transition') === 'iris'
   const stack = document.createElement('div')
   if (!useIris) {
     stack.className = 'entry-stack'

@@ -26,7 +26,7 @@
   }
   const titles=stack(title,'title'), captions=stack(caption,'copy')
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
-  const notify=open=>document.dispatchEvent(new CustomEvent('reviewchange',{detail:{open}}))
+  const notify=open=>document.dispatchEvent(new CustomEvent('reviewchange',{detail:{open,dialog}}))
   const wrap=n=>(n+tabs.length)%tabs.length
   const ease='cubic-bezier(.19,.78,.17,1)'
   let part=0, paused=false, progress=null, drag=null, closing=false
@@ -133,6 +133,8 @@
   function open(index,source){
     fromSheet=sheet?.contains(source)
     paused=closing=false
+    // Give native dialog dismissal a nearby focus target, including in Safari.
+    source.focus({preventScroll:true})
     dialog.showModal()
     select(index)
     notify(true)
