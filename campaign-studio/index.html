@@ -38,7 +38,9 @@
   <link rel="stylesheet" href="../frame-six/scene.css?v=29"><script src="../frame-six/start.js?v=20" data-layout="campaign"></script>
   <script src="../drawing-gallery.js?v=ksp66s" defer></script><script src="../frame-six/assembly.js?v=20" defer></script>
 
-  <link rel="stylesheet" href="../portfolio/studio.css?v=3">
+  <link rel="stylesheet" href="../portfolio/studio.css?v=4">
+  <link rel="stylesheet" href="../portfolio/compare.css?v=1">
+  <link rel="stylesheet" href="../portfolio/menus.css?v=1">
   <script>
     // A direct link below the product must not open the inspection rail
     // while the browser is still laying out its fragment destination.
@@ -47,7 +49,7 @@
       document.documentElement.classList.add('film-home')
     }
     const study = new URLSearchParams(location.search).get('view')
-    document.documentElement.dataset.view = ['index','sequence'].includes(study) ? study : 'gallery'
+    document.documentElement.dataset.view = ['index','sequence','expand','flow','cards','compare'].includes(study) ? study : 'gallery'
   </script>
 </head>
 <body class="full-frame frame-ten frame-tour frame-six frame-compact-campaign">
@@ -494,9 +496,22 @@
           <button type="button" aria-keyshortcuts="D Escape" id="rev-close" aria-label="Close"><svg class="cross-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M3 3L13 13"/><path d="M3 13L13 3"/></svg></button>
         </div>
         <div role="navigation" aria-label="Current versions">
+          <a data-study="expand" href="?view=expand#collaborations">01A　Foldout</a>
+          <a data-study="cards" href="?view=cards#collaborations">01B　Portraits</a>
+          <a data-study="compare" href="?view=compare#collaborations">01C　Hold to compare</a>
+          <a data-study="flow" href="?view=flow#collaborations">01D　Horizontal scroll</a>
           <a data-study="gallery" href="?view=gallery#collaborations" aria-current="page">01　Diptychs</a>
           <a data-study="index" href="?view=index#collaborations">02　Designer index</a>
           <a data-study="sequence" href="?view=sequence#collaborations">03　Panorama</a>
+          <div class="rev-subhead">Menus</div>
+          <a data-menu-study="0" href="?view=expand&amp;nav=0&amp;open=1">00　Campaign menu</a>
+          <a data-menu-study="1" href="?view=expand&amp;nav=1&amp;open=1">01　Reading list</a>
+          <a data-menu-study="2" href="?view=expand&amp;nav=2&amp;open=1">02　Two columns</a>
+          <a data-menu-study="3" href="?view=expand&amp;nav=3&amp;open=1">03　Filmstrip</a>
+          <a data-menu-study="4" href="?view=expand&amp;nav=4&amp;open=1">04　Index</a>
+          <a data-menu-study="5" href="?view=expand&amp;nav=5&amp;open=1">05　Ribbon</a>
+          <a data-menu-study="6" href="?view=expand&amp;nav=6&amp;open=1">06　Viewfinder</a>
+          <div class="rev-subhead">Product pages</div>
           <a href="../full-frame-6/index.html?rev=18598d117">Full Frame VI · Flower</a><a href="../full-frame-6-film/index.html?rev=18598d117">Full Frame VI · Film</a><a href="../full-frame-6-film-campaign/index.html?rev=18598d117">Film · Campaign</a><a href="../full-frame-6-flower-campaign/index.html?rev=18598d117">Flower · Campaign</a><a href="../full-frame-6-film-chapters/index.html?rev=18598d117">Film · Chapters</a></div>
         <details><summary>Archive</summary>
           <div role="navigation" aria-label="Archived sketches"><a href="../full-frame-7/index.html?rev=18598d117">Full Frame VII</a><a href="../full-frame-5/index.html?rev=18598d117">Full Frame V</a><a href="../full-frame-4/index.html?rev=18598d117">Full Frame IV</a><a href="../full-frame-3/index.html?rev=18598d117">Full Frame III</a><a href="../full-frame/index.html?rev=18598d117">Full Frame II</a><a href="../full-frame-01/index.html?rev=18598d117">Full Frame I</a><a href="../quiet/index.html?rev=18598d117">Quiet</a><a href="../aperture/index.html?rev=18598d117">Aperture</a><a href="../darkroom/index.html?rev=18598d117">Darkroom</a><a href="../dissolve/index.html?rev=18598d117">Dissolve</a><a href="../margin/index.html?rev=18598d117">Margin</a><a href="../edition/index.html?rev=18598d117">Edition</a><a href="../cinema/index.html?rev=18598d117">One screen</a><a href="../sentence/index.html?rev=18598d117">In a sentence</a><a href="../object/index.html?rev=18598d117">Object</a><a href="../round-02/index.html?rev=18598d117">Nine scenes</a><a href="../atlas/index.html?rev=18598d117">Contact sheet</a><a href="../split/index.html?rev=18598d117">Split screen</a><a href="../b/index.html?rev=18598d117">Chapter index</a></div>
@@ -506,7 +521,8 @@
         </details>
       </div>
     </dialog>
-    <script src="../portfolio/studio.js?v=3" defer></script>
+    <script src="../portfolio/compare.js?v=1" defer></script>
+    <script src="../portfolio/studio.js?v=4" defer></script>
     <script src="../review.js?v=1felvk9" defer></script>
   <script src="../frame-six/frame-details.js?v=20" defer></script><script src="../frame-order.js?v=1yi6jdj" defer></script>
   <script src="../frame-six/frame-ui.js?v=32" defer></script><script src="../frame-six/frame-film.js?v=20" defer></script>
@@ -517,4 +533,5 @@
   <script src="../frame-six/scene.js?v=32" defer></script><script src="../frame-six/tour.js?v=32" defer></script><script src="../optics.js?v=studio1" defer></script>
   <script src="../frame-pace.js?v=fdmi47" defer></script>
   <script src="../glass-optics.js?v=ls7399" defer></script><script src="../frame-glass.js?v=i0d4tu" defer></script>
+  <script src="../portfolio/menus.js?v=1" defer></script>
 </body></html>

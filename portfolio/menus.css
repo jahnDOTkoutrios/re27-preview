@@ -1,0 +1,186 @@
+/* Six treatments for the existing section picker. The dock, popover and
+   assembly all retain the same controls and hit targets. */
+.frame-tour #sections[data-nav]{
+  --max-width:calc(100vw - 24px);--step:clamp(44px,6.3svh,54px);
+  --tint:linear-gradient(146deg,#ffffff0d,transparent 55%),#0b0b0ce8;
+  --picker-width:min(var(--measure),var(--max-width));
+  font-size:var(--controls);text-align:left;line-height:1.16;
+  overflow:auto;isolation:isolate
+}
+.frame-tour #sections[data-nav] a{
+  min-width:0;min-height:var(--step);margin:0;box-sizing:border-box;
+  white-space:nowrap;touch-action:manipulation;letter-spacing:normal;
+  color:#fffb;background:transparent
+}
+.frame-tour #sections[data-nav] a:is(:focus-visible,[aria-current]){color:#fff}
+.frame-tour #sections[data-nav] hr{height:1px;border:0;background:#fff2;margin:8px 16px}
+#sections[data-nav] .nav-picture{
+  display:block;width:100%;height:100%;object-fit:cover;pointer-events:none
+}
+#sections[data-nav] .nav-picture[data-chapter=exploded]{object-fit:contain;background:black}
+#sections[data-nav] .nav-picture[data-chapter=specifications]{
+  object-fit:contain;background:black;padding:10%
+}
+#sections[data-nav] .nav-picture[data-chapter=contact]{
+  object-fit:contain;background:#111;padding:16%
+}
+.frame-tour .chapter-label .has-mark path{transform:none;opacity:0}
+.frame-tour .chapter-label[aria-expanded=true] .has-mark path:nth-child(1){transform:rotate(45deg);opacity:1}
+.frame-tour .chapter-label[aria-expanded=true] .has-mark path:nth-child(2){transform:rotate(-45deg);opacity:1}
+.frame-tour .chapter-label[aria-expanded=false] .has-mark .nav-mark{opacity:1}
+@media(hover:hover){
+  .frame-tour #sections[data-nav] a:hover{opacity:1;color:white}
+}
+@media(prefers-reduced-motion:no-preference){
+  .frame-tour .chapter-label .has-mark path{transition:opacity .2s,transform .34s var(--rail-ease)}
+  .frame-tour #sections[data-nav].expanded a{--lag:calc((7 - var(--order)) * 14ms)}
+  .frame-tour #sections[data-nav] .nav-display{transition:transform .42s var(--rail-ease)}
+}
+
+/* 01. A single light follows the reader along the chapter list. */
+.frame-tour #sections[data-nav="1"]{--measure:212px;padding:9px 6px}
+.frame-tour #sections[data-nav="1"] a{padding:0 18px 0 44px}
+#sections[data-nav="1"] a::before,#sections[data-nav="1"] .nav-display{
+  position:absolute;pointer-events:none;left:21px;width:6px;height:6px;
+  border-radius:100%;background:#fff;top:0
+}
+#sections[data-nav="1"] a::before{content:'';left:15px;top:calc(50% - 3px);opacity:.21}
+#sections[data-nav="1"] .nav-display{box-shadow:0 0 10px #fff6}
+.frame-tour #sections[data-nav="1"] hr{margin:8px 15px}
+
+/* 02. Two related sections on a single opal surface. */
+.frame-tour #sections[data-nav="2"]{
+  --measure:424px;--step:clamp(44px,6.3svh,52px);
+  padding:11px;background:var(--opal);box-shadow:var(--opal-rim),0 12px 46px #0002;color:#000
+}
+#sections[data-nav="2"] .nav-layout{display:grid;grid-template-columns:1fr 1fr}
+#sections[data-nav="2"] .nav-layout>div{min-width:0}
+#sections[data-nav="2"] .nav-layout>div+div{border-left:1px solid #0002;padding-left:10px}
+#sections[data-nav="2"] .nav-layout>div:first-child{padding-right:10px}
+#sections[data-nav="2"] p{font-size:var(--controls);padding:12px 14px 18px;color:#0009}
+.frame-tour #sections[data-nav="2"] a{color:#000;padding:0 14px}
+.frame-tour #sections[data-nav="2"] a:is(:focus-visible,[aria-current]){background:#000;color:#fff}
+@media(hover:hover){
+  .frame-tour #sections[data-nav="2"] a:hover:not([aria-current]){color:#000;background:#0001}
+}
+@media(max-width:400px){
+  .frame-tour #sections[data-nav="2"] :is(a,p){padding-inline:10px}
+  #sections[data-nav="2"] .nav-layout>div:first-child{padding-right:5px}
+  #sections[data-nav="2"] .nav-layout>div+div{padding-left:5px}
+}
+
+/* 03. A contact sheet with one still from every chapter. */
+.frame-tour #sections[data-nav="3"]{
+  --measure:min(820px,108svh);padding:10px;border-radius:26px;
+  background:var(--tint)
+}
+#sections[data-nav="3"] .nav-layout{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px
+}
+.frame-tour #sections[data-nav="3"] a{
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;justify-items:start;gap:9px;
+  padding:0 0 8px;border-radius:16px;color:white
+}
+#sections[data-nav="3"] .nav-picture{
+  aspect-ratio:1.34;height:auto;border-radius:16px;background:#000
+}
+#sections[data-nav="3"] a::after{
+  content:"";position:absolute;inset:0 0 auto;aspect-ratio:1.34;border-radius:16px;
+  box-shadow:inset 0 0 0 1px #ffffff1f;background:#0002;pointer-events:none
+}
+#sections[data-nav="3"] a[aria-current]::after{box-shadow:inset 0 0 0 2px white;background:transparent}
+#sections[data-nav="3"] a[aria-current]::before{
+  content:'';position:absolute;bottom:13px;right:8px;width:6px;height:6px;border-radius:50%;background:white
+}
+.frame-tour #sections[data-nav="3"] a{text-indent:6px}
+@media(hover:hover){
+  #sections[data-nav="3"] a:hover::after{background:transparent;box-shadow:inset 0 0 0 2px white}
+}
+@media(max-width:620px),(max-height:560px){
+  .frame-tour #sections[data-nav="3"]{--measure:408px}
+  #sections[data-nav="3"] .nav-layout{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #sections[data-nav="3"] .nav-picture,#sections[data-nav="3"] a::after{aspect-ratio:auto;height:clamp(60px,13svh,124px)}
+}
+@media(prefers-reduced-motion:no-preference){
+  #sections[data-nav="3"] a::after{transition:box-shadow .24s,background .24s}
+  #sections[data-nav="3"].expanded a{animation:nav-print .46s var(--rail-ease) calc(var(--order)*22ms) backwards}
+  @keyframes nav-print{from{translate:0 7px;opacity:0}}
+}
+
+/* 04. Numbered, full-width contents set at the campaign heading size. */
+.frame-tour #sections[data-nav="4"]{
+  --measure:890px;--step:clamp(52px,8.5svh,86px);
+  padding:12px clamp(18px,3vw,48px);background:var(--tint)
+}
+.frame-tour #sections[data-nav="4"] hr{display:none}
+.frame-tour #sections[data-nav="4"] a{
+  border-radius:0;gap:clamp(12px,2.5vw,44px);color:#fff9;
+  font-size:var(--title);padding:0;line-height:1.06;min-height:max(1.28em,var(--step))
+}
+#sections[data-nav="4"] a:not(:last-child){border-bottom:1px solid #ffffff26}
+#sections[data-nav="4"] a::before{
+  content:attr(data-no);font-size:var(--controls);font-variant-numeric:tabular-nums;
+  width:1.45em;color:#fff9
+}
+#sections[data-nav="4"] a[aria-current]::after{
+  content:'';width:.3em;height:.3em;margin-left:auto;background:white;border-radius:50%;flex:none
+}
+@media(max-width:390px),(max-height:580px){
+  .frame-tour #sections[data-nav="4"] a{font-size:var(--copy);--step:44px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .frame-tour #sections[data-nav="4"]{transform:translateY(14px)}
+  .frame-tour #sections[data-nav="4"].expanded{transform:none}
+  #sections[data-nav="4"] a::before{transition:color .22s}
+  #sections[data-nav="4"] a:hover::before{color:white}
+}
+
+/* 05. A horizontal strip, with the selected chapter lit from within. */
+.frame-tour #sections[data-nav="5"]{
+  width:max-content;max-width:var(--max-width);padding:5px;border-radius:99px;
+  --step:44px;scroll-snap-type:x proximity;scroll-padding-inline:6px
+}
+#sections[data-nav="5"] .nav-layout{display:flex;align-items:center;width:max-content}
+.frame-tour #sections[data-nav="5"] a{padding-inline:1.27em;scroll-snap-align:center;flex:none}
+.frame-tour #sections[data-nav="5"] hr{width:1px;height:1.35em;margin:0 7px}
+.frame-tour #sections[data-nav="5"] a[aria-current]{color:black;background:white}
+@media(hover:hover){
+  .frame-tour #sections[data-nav="5"] a:hover:not([aria-current]){background:#fff2}
+}
+@media(prefers-reduced-motion:no-preference){
+  .frame-tour #sections[data-nav="5"]{transform:scaleX(.88)}
+  .frame-tour #sections[data-nav="5"].expanded{transform:none}
+  .frame-tour #sections[data-nav="5"].expanded a{--lag:calc(abs(var(--order) - 3.5) * 24ms)}
+}
+
+/* 06. The next scene follows the pointer or the keyboard. */
+.frame-tour #sections[data-nav="6"]{
+  --measure:590px;--step:clamp(44px,6.3svh,60px);padding:10px;
+  background:var(--tint)
+}
+#sections[data-nav="6"] .nav-layout{
+  display:grid;grid-template-columns:minmax(0,1fr) max(40%,198px);column-gap:14px;
+  align-items:stretch
+}
+#sections[data-nav="6"] .nav-display{
+  grid-column:1;grid-row:1 / span 9;position:relative;overflow:hidden;
+  border-radius:19px;background:#000;pointer-events:none
+}
+#sections[data-nav="6"] .nav-picture{position:absolute;inset:0;opacity:0}
+#sections[data-nav="6"] .nav-picture.selected{opacity:1;z-index:1}
+.frame-tour #sections[data-nav="6"] a{grid-column:2;padding:0 14px}
+.frame-tour #sections[data-nav="6"] a[aria-current]{background:#fff2}
+#sections[data-nav="6"] a[aria-current]::after{
+  content:'';margin-left:auto;width:6px;height:6px;border-radius:50%;background:white
+}
+@media(max-width:510px){
+  #sections[data-nav="6"] .nav-layout{grid-template-columns:minmax(0,1fr) 145px;column-gap:6px}
+  #sections[data-nav="6"] .nav-picture[data-chapter="versions"]{object-position:44% center}
+  .frame-tour #sections[data-nav="6"] a{padding:0 10px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #sections[data-nav="6"] .nav-picture{transition:opacity .28s ease}
+}
+@media(prefers-reduced-motion:reduce){
+  .frame-tour #sections[data-nav] a,.frame-tour .has-mark path{transition:none}
+}

@@ -1,0 +1,103 @@
+/* A spread of paired photographs. Only the photographs turn. */
+[data-view=compare] #collaborations .exhibition{
+  display:grid;grid-template-columns:1fr 1fr;align-items:center;
+  padding-block:clamp(36px,6.4svh,100px)
+}
+[data-view=compare] .project-head{margin-inline:var(--margin)}
+[data-view=compare] #project-title{font-size:var(--title);margin:.23em 0}
+[data-view=compare] #collaborations .intro{
+  margin-inline:var(--margin);font-size:var(--copy);max-width:35ch
+}
+[data-view=compare] .compare-hint{
+  display:block;margin-top:1em;color:#fffb;font-size:var(--controls)
+}
+[data-view=compare] .artworks{
+  height:calc(100svh + 265svh);height:calc(100dvh + 265svh)
+}
+[data-view=compare] .artworks .pictures{
+  position:sticky;top:0;display:grid;isolation:isolate;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:minmax(0,1fr);height:100svh;height:100dvh
+}
+.compare-plate{overflow:hidden;background:black;isolation:isolate}
+.compare-plate img{
+  position:absolute;inset:0;pointer-events:none;-webkit-user-drag:none
+}
+[data-view=compare] .compare-caption{
+  position:absolute;inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;
+  gap:16px;padding:var(--margin) var(--margin) 12svh;
+  background:linear-gradient(#0008,transparent);pointer-events:none
+}
+.compare-name{
+  display:flex;align-items:baseline;gap:1em;font-size:var(--copy);
+  text-wrap:balance;line-height:1.12
+}
+.compare-name:before{
+  content:attr(data-number);font-size:var(--controls);
+  font-variant-numeric:tabular-nums
+}
+.compare-selector,.compare-hold{
+  display:flex;align-items:center;justify-content:center;border-radius:100px;
+  box-shadow:var(--lip);background:var(--smoke);font-size:var(--controls);
+  backdrop-filter:var(--diffusion);-webkit-backdrop-filter:var(--diffusion)
+}
+.compare-hold{
+  flex:none;pointer-events:auto;gap:.7em;height:44px;min-width:7.1em;
+  transition:color .25s,background-color .25s
+}
+.compare-hold:before{
+  content:"";display:block;width:10px;height:10px;
+  border:1px solid;border-radius:50%;box-sizing:border-box
+}
+.compare-hold[aria-pressed=true]{background:white;color:black}
+.compare-hold[aria-pressed=true]:before{background:currentColor}
+.compare-selector{
+  position:absolute;bottom:var(--dock-gap);left:50%;transform:translateX(-50%);padding-inline:8px;
+  width:max-content;max-width:calc(100% - 2 * var(--margin))
+}
+.compare-stop{
+  display:grid;place-items:center;width:min(40px,11.5vw);height:44px;border-radius:50%
+}
+.compare-stop:after{
+  content:"";width:6px;height:6px;border-radius:99px;background:#fffa;
+  transition:width .35s var(--rail-ease),background-color .25s
+}
+.compare-stop[aria-pressed=true]:after{width:22px;background:white}
+@media(hover:hover){
+  .compare-hold[aria-pressed=false]:hover{background-color:#fff2}
+  .compare-stop:hover:after{background:white}
+}
+/* On a phone the upper and lower halves meet at the pairing control.
+   This leaves the fixed site navigation out of the interaction area. */
+@media(max-aspect-ratio:1/1){
+  [data-view=compare] #collaborations .exhibition{
+    grid-template-columns:1fr;gap:16px;padding:26px 0
+  }
+  [data-view=compare] .project-head{
+    display:grid;grid-template-columns:auto 1fr;align-items:end;column-gap:18px
+  }
+  [data-view=compare] .project-head .folio-label{grid-column:1/-1;margin-bottom:8px}
+  [data-view=compare] #project-title{margin:0}
+  [data-view=compare] .project-head .venue{max-width:17ch}
+  [data-view=compare] .compare-hint{margin-top:8px}
+  [data-view=compare] .artworks .pictures{
+    grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr))
+  }
+  .compare-selector{bottom:50%;transform:translate(-50%,50%)}
+  .compare-plate img{object-position:center 58%}
+  [data-view=compare] .compare-caption{padding:16px var(--margin) 9svh}
+  [data-view=compare] .compare-plate+.compare-plate .compare-caption{padding-top:28px}
+}
+@media(max-width:680px){
+  [data-view=compare] .compare-name{gap:.65em;font-size:var(--controls)}
+  [data-view=compare] .compare-hold{min-width:6.4em;gap:.5em}
+}
+@media(max-height:480px) and (orientation:landscape){
+  [data-view=compare] .compare-caption{padding:12px 16px 12svh}
+  .compare-selector{bottom:calc(var(--key) + var(--bottom) + 8px)}
+}
+@media(prefers-reduced-motion:reduce){
+  [data-view=compare] .artworks{height:auto}
+  [data-view=compare] .artworks .pictures{position:relative}
+  .compare-stop:after{transition:none}
+}

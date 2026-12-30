@@ -12,29 +12,36 @@ html[data-view]{scroll-behavior:auto}
 .frame-tour #sections.expanded a:nth-child(n+7){--lag:0s}
 #studio #downloads-title{pointer-events:none}
 #studio #downloads-title>*{display:none}
+/* These are the same four sizes as the campaign directory, dock and technical notes. */
+.frame-six #studio{--studio-text:var(--controls);--studio-title:var(--title)}
+#studio #downloads-title,#studio .studio-files a>span:first-of-type{font-size:var(--copy);line-height:1.15}
+#studio :is(.studio-label,.studio-line h3){letter-spacing:normal}
+#studio .studio-files a>span:first-of-type{display:block;padding-right:20px}
+@media(max-width:680px){
+  #studio .studio-files a>span:first-of-type{padding-right:0}
+}
+#rev-drawer .rev-subhead{padding:18px 20px 8px;margin-top:8px;border-top:1px solid #fff3;color:#fffa}
+#rev-drawer [data-menu-study].current-menu:before{transform:scale(1)}
 .studio-chapter{
   --margin:clamp(20px,3.25vw,80px);
   --space-y:clamp(84px,10vw,210px);
   --dock-gap:calc(var(--key) + var(--bottom) + clamp(28px,3.6svh,60px));
-  --label:clamp(14px,1.09vw,19px);
-  --lead:clamp(34px,3.5vw,74px);
-  --type:clamp(17px,1.42vw,28px);
-  color:white;background:black;position:relative;font-size:var(--type);
+  color:white;background:black;position:relative;font-size:var(--copy);
   line-height:1.23;text-align:left;isolation:isolate;
 }
 .studio-chapter:focus{outline:none}
 .studio-chapter h2,.studio-chapter h3{
-  text-align:left;max-width:none;font-size:var(--lead);line-height:1.04;
+  text-align:left;max-width:none;font-size:var(--title);line-height:1.04;
   margin:0;letter-spacing:normal;font-weight:500;text-wrap:balance
 }
 .studio-chapter img{display:block;width:100%;height:100%;object-fit:cover;user-select:none}
 .studio-chapter figure{min-width:0;position:relative}
-.studio-chapter :is(.folio-label,.venue,.print-credit,figcaption,.offices,.get-files){font-size:var(--label)}
+.studio-chapter :is(.folio-label,.venue,.print-credit,figcaption,.offices,.get-files){font-size:var(--controls)}
 .studio-chapter .exhibition{position:relative;z-index:1}
-.studio-chapter .project-head h2{font-size:clamp(58px,6.3vw,150px);margin:.18em 0 .12em;line-height:1}
+.studio-chapter .project-head h2{margin:.24em 0 .15em;line-height:1.1}
 .studio-chapter .intro{max-width:40ch;text-wrap:pretty}
 .work figcaption{display:flex;gap:1.2em;align-items:baseline}
-.studio-chapter .print-credit{display:flex;gap:1em;padding:18px var(--margin) 0;color:#fffb;font-size:var(--controls)}
+.studio-chapter .print-credit{display:flex;gap:1em;padding:18px var(--pad) 0;color:#fffb;font-size:var(--controls)}
 .studio-chapter .print-credit span{margin-left:auto}
 .studio-chapter .pictures{display:flex}
 .studio-chapter .work{flex:none;overflow:hidden}
@@ -51,13 +58,13 @@ html[data-view]{scroll-behavior:auto}
 
 /* 01. An open spread. The names move with the photographs, the title stays. */
 [data-view=gallery] .show{position:relative}
-[data-view=gallery] .pictures{
+:is([data-view=gallery],[data-view=expand],[data-view=flow]) .pictures{
   overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;
   scrollbar-width:none;height:max(490px,100svh);cursor:pointer
 }
-[data-view=gallery] .pictures::-webkit-scrollbar{display:none}
-[data-view=gallery] .work{width:50%}
-[data-view=gallery] .work:nth-child(odd){scroll-snap-align:start}
+.studio-chapter .pictures::-webkit-scrollbar{display:none}
+:is([data-view=gallery],[data-view=expand],[data-view=flow]) .work{width:50%}
+:is([data-view=gallery],[data-view=expand],[data-view=flow]) .work:nth-child(odd){scroll-snap-align:start}
 [data-view=gallery] .exhibition{
   position:absolute;inset:auto 0 0;display:grid;grid-template-columns:1fr 1fr;align-items:end;
   padding:clamp(74px,14svh,190px) 0 var(--dock-gap);pointer-events:none;
@@ -65,7 +72,7 @@ html[data-view]{scroll-behavior:auto}
 }
 [data-view=gallery] .project-head{padding:0 var(--margin)}
 [data-view=gallery] .intro{
-  margin:0 var(--margin);max-width:30ch;font-size:clamp(18px,1.8vw,36px);
+  margin:0 var(--margin);max-width:30ch;
   line-height:1.18
 }
 .spreads{
@@ -83,7 +90,7 @@ html[data-view]{scroll-behavior:auto}
 @media(max-width:760px),(max-aspect-ratio:10/11){
   [data-view=gallery] .show{display:grid;grid-template-rows:max(490px,100svh) auto;grid-template-columns:100%}
   [data-view=gallery] :is(.artworks,.project-head,.spreads){grid-area:1/1/2/2}
-  [data-view=gallery] .work{width:100%;scroll-snap-align:start}
+  :is([data-view=gallery],[data-view=expand],[data-view=flow]) .work{width:100%;scroll-snap-align:start}
   [data-view=gallery] .work figcaption{padding-top:calc(var(--margin) + 7px)}
   [data-view=gallery] .exhibition{
     position:static;display:contents
@@ -94,7 +101,7 @@ html[data-view]{scroll-behavior:auto}
     background:linear-gradient(transparent,#0008 50%,#000a);pointer-events:none
   }
   [data-view=gallery] .intro{grid-area:2/1;margin:0;padding:42px var(--margin) 18px;font-size:var(--copy);max-width:42ch}
-  .spreads{position:relative;align-self:end;justify-self:start;inset:auto;margin:0 var(--margin) var(--dock-gap);max-width:calc(100% - 40px)}
+  [data-view=gallery] .spreads{position:relative;align-self:end;justify-self:start;inset:auto;margin:0 var(--margin) var(--dock-gap);max-width:calc(100% - 40px)}
   .spreads button{width:min(8.6vw,40px)}
 }
 @media(min-aspect-ratio:21/10){
@@ -103,8 +110,106 @@ html[data-view]{scroll-behavior:auto}
 
 @media(min-width:761px) and (max-height:490px){
   [data-view=gallery] .pictures{height:max(320px,100svh)}
-  [data-view=gallery] .project-head h2{font-size:46px}
-  [data-view=gallery] .intro{font-size:16px}
+  [data-view=gallery] .intro{font-size:var(--controls)}
+}
+
+
+/* 01A. The paper edge opens onto the photographs. The scrollable
+   viewport itself stays full width so the snap points never shift. */
+:is([data-view=expand],[data-view=flow],[data-view=cards]) #collaborations{
+  --curve:clamp(14px,1.4vw,24px);
+  --gutter:clamp(12px,1.45vw,24px);
+  padding-top:clamp(26px,5svh,68px)
+}
+:is([data-view=expand],[data-view=flow]) .show{
+  position:relative;--edge:1;clip-path:inset(0 calc(var(--edge) * 10%) 0 round calc(var(--edge) * var(--curve)))
+}
+:is([data-view=expand],[data-view=flow]) .exhibition{
+  background:white;color:black;padding:clamp(60px,9svh,140px) 18%;
+  display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:var(--pad)
+}
+:is([data-view=expand],[data-view=flow]) .project-head h2{margin:.35em 0 .24em}
+:is([data-view=expand],[data-view=flow]) .intro{max-width:34ch}
+:is([data-view=expand],[data-view=flow]) .artworks{position:relative;background:#050505}
+:is([data-view=expand],[data-view=flow]) .pictures{height:max(330px,100svh)}
+:is([data-view=expand],[data-view=flow]) .work img{transform:scale(calc(1 + .09 * var(--edge)))}
+:is([data-view=expand],[data-view=flow]) .work figcaption{
+  inset:auto 0 0;align-items:baseline;
+  padding:18svh var(--margin) var(--dock-gap);background:linear-gradient(transparent,#0008 64%,#0009);
+  font-size:var(--copy)
+}
+:is([data-view=expand],[data-view=flow]) .work figcaption span:first-child{font-size:var(--controls)}
+:is([data-view=expand],[data-view=flow]) .spreads{top:var(--margin);right:calc(var(--margin) + var(--edge) * 10%)}
+@media(max-width:760px),(max-aspect-ratio:10/11){
+  :is([data-view=expand],[data-view=flow]) .show{clip-path:inset(0 calc(var(--edge) * var(--pad)) round calc(var(--edge) * var(--curve)))}
+  :is([data-view=expand],[data-view=flow]) .exhibition{display:block;padding:clamp(34px,6svh,80px) calc(2 * var(--pad))}
+  :is([data-view=expand],[data-view=flow]) .intro{margin-top:24px}
+  :is([data-view=expand],[data-view=flow]) .spreads{inset:var(--margin) auto auto 50%;translate:-50% 0;max-width:94%}
+}
+@media(prefers-reduced-motion:reduce){
+  :is([data-view=expand],[data-view=flow]) .show{--edge:0}
+}
+
+/* Keep the fully open spread still for a short part of the scroll.
+   In 01D the extra distance turns the spreads using normal document scroll. */
+@media(prefers-reduced-motion:no-preference) and (min-height:451px){
+  :is([data-view=expand],[data-view=flow]) .show::after{
+    content:"";display:block;height:28svh
+  }
+  :is([data-view=expand],[data-view=flow]) .artworks{position:sticky;top:0}
+  :is([data-view=expand],[data-view=flow]) .pictures{height:100dvh}
+  [data-view=flow] .show::after{height:calc(28svh + var(--travel))}
+  [data-view=flow] .pictures{
+    overflow:hidden;scroll-snap-type:none;touch-action:pan-y pinch-zoom
+  }
+  [data-view=flow] .show{--travel:285svh}
+}
+@media(prefers-reduced-motion:no-preference) and (max-width:760px),
+      (prefers-reduced-motion:no-preference) and (max-aspect-ratio:10/11){
+  [data-view=flow] .show{--travel:490svh}
+}
+
+/* 01B. Keep the portrait aspect ratio and the campaign's gutters. */
+[data-view=cards] .show{position:relative}
+[data-view=cards] .exhibition{
+  margin:0 var(--pad) clamp(24px,3vw,42px);
+  display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:var(--gutter)
+}
+[data-view=cards] .intro{max-width:32ch}
+[data-view=cards] .pictures{
+  overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;
+  padding:0 var(--pad);scroll-padding-inline:var(--pad);scrollbar-width:none;
+  gap:var(--gutter);cursor:pointer
+}
+[data-view=cards] .work{
+  width:31%;scroll-snap-align:start
+}
+[data-view=cards] .work img{height:auto;aspect-ratio:4/5;border-radius:var(--curve)}
+[data-view=cards] .work figcaption{
+  background:none;position:static;padding:12px 0 0;font-size:var(--copy);gap:1em
+}
+[data-view=cards] .work figcaption span:first-child{font-size:var(--controls);color:#fffb}
+[data-view=cards] .work figcaption span:last-child{max-width:none}
+[data-view=cards] .spreads{
+  position:relative;inset:auto;width:max-content;max-width:100%;justify-self:end
+}
+[data-view=cards] .print-credit{margin-top:12px}
+@media(min-width:761px) and (max-width:1000px){
+  [data-view=cards] .work{width:40%}
+  [data-view=cards] .spreads button{width:29px}
+}
+@media(max-width:760px),(max-aspect-ratio:10/11){
+  [data-view=cards] .exhibition{display:block}
+  [data-view=cards] .intro{margin-top:20px}
+  [data-view=cards] .work{width:min(88%,55svh)}
+  [data-view=cards] .spreads{margin-top:22px;justify-self:start}
+  [data-view=cards] .print-credit{margin-top:0}
+}
+@media(prefers-reduced-motion:no-preference){
+  [data-view=cards] .work.arrived{animation:portrait-in .82s var(--rail-ease) var(--wait) backwards}
+  @keyframes portrait-in{
+    from{opacity:0;transform:translate3d(0,clamp(32px,9svh,96px),0)}
+  }
 }
 
 /* 02. A typographic exhibition index facing a single portrait. */
@@ -117,18 +222,17 @@ html[data-view]{scroll-behavior:auto}
   padding:clamp(42px,7svh,114px) var(--margin) var(--dock-gap) var(--pad);
 }
 [data-view=index] .venue,[data-view=index] .folio-label{color:#fffb}
-[data-view=index] .project-head h2{font-size:clamp(48px,min(5vw,9svh),116px)}
 [data-view=index] .intro{
-  font-size:clamp(16px,min(1.35vw,2.35svh),26px);
+
   margin:clamp(22px,4.5svh,65px) 0;max-width:38ch
 }
 .designer-list{display:grid;gap:0}
 .designer-list button{
   position:relative;display:grid;align-items:baseline;text-align:left;grid-template-columns:2.2em auto;
-  color:#ffffff91;font-size:clamp(21px,min(2.15vw,3.55svh),50px);
+  color:#ffffff91;font-size:var(--copy);
   padding:.18em 0;line-height:1.09;transition:color .24s;min-height:30px
 }
-.designer-list button span:first-child{font-size:.53em;align-self:center;font-variant-numeric:tabular-nums}
+.designer-list button span:first-child{font-size:var(--controls);align-self:center;font-variant-numeric:tabular-nums}
 .designer-list button[aria-pressed=true]{color:white}
 .designer-list button span:last-child{text-wrap:balance}
 [data-view=index] .artworks{align-self:start;position:sticky;top:0;height:100svh}
@@ -142,7 +246,6 @@ html[data-view]{scroll-behavior:auto}
   [data-view=index] .show{display:flex;flex-direction:column;min-height:0}
   [data-view=index] .exhibition{display:contents}
   [data-view=index] .project-head{padding:clamp(20px,4svh,38px) var(--pad) 20px;order:1}
-  [data-view=index] .project-head h2{font-size:clamp(46px,11vw,72px)}
   [data-view=index] .artworks{
     width:100%;height:min(100vw,49svh);order:2;top:0;
     background:black;z-index:2
@@ -153,7 +256,7 @@ html[data-view]{scroll-behavior:auto}
   [data-view=index] .intro{order:4;margin:24px var(--pad) 0;font-size:var(--copy)}
   [data-view=index] .designer-list{order:3;padding:20px var(--pad);background:black}
   [data-view=index] .designer-list button{
-    font-size:clamp(20px,5vw,28px);min-height:44px;align-items:center;
+    min-height:44px;align-items:center;
     scroll-margin:56svh 0 var(--dock-gap)
   }
   [data-view=index] .print-credit{padding-inline:var(--pad)}
@@ -170,8 +273,7 @@ html[data-view]{scroll-behavior:auto}
   background:linear-gradient(0deg,#0009,transparent 50%,#0007),url('../site/gerber-detail.webp') center 50%/cover;
   min-height:0;isolation:isolate
 }
-[data-view=sequence] .project-head h2{font-size:clamp(60px,min(13.8vw,24svh),275px);margin:.09em 0 .1em;line-height:1}
-[data-view=sequence] .intro{font-size:clamp(19px,min(2.15vw,4.5svh),42px);max-width:27ch;line-height:1.1}
+[data-view=sequence] .intro{max-width:27ch;line-height:1.1}
 [data-view=sequence] .artworks{flex:none}
 [data-view=sequence] .pictures{height:100%}
 [data-view=sequence] .work{width:var(--plate);height:100%}
@@ -182,8 +284,7 @@ html[data-view]{scroll-behavior:auto}
 }
 @media(max-width:760px){
   [data-view=sequence] .exhibition{padding-top:40px;background-position:52% 50%}
-  [data-view=sequence] .project-head h2{font-size:min(18.3vw,19svh)}
-  [data-view=sequence] .intro{font-size:clamp(21px,min(5.5vw,4.5svh),32px);max-width:26ch}
+  [data-view=sequence] .intro{max-width:26ch}
 }
 @media(prefers-reduced-motion:reduce),(max-height:450px){
   [data-view=sequence] .show{height:auto}
@@ -201,28 +302,32 @@ html[data-view]{scroll-behavior:auto}
 
 /* From the exhibition to the studio. */
 .studio-chapter#about{padding:var(--space-y) var(--pad);display:grid;align-items:center;gap:var(--pad)}
-.studio-chapter .practice h2{color:#fffb;font-size:var(--type);margin-bottom:1.2em}
-.studio-chapter .statement{font-size:var(--lead);line-height:1.055;text-wrap:pretty}
-.studio-chapter .practice-body{display:grid;gap:1em;margin-top:2em;max-width:44ch;text-wrap:pretty}
+.studio-chapter .practice h2{font-size:var(--title);margin-bottom:.65em}
+.studio-chapter .practice :is(.statement,.practice-body){font-size:var(--copy);line-height:1.25}
+.studio-chapter .statement{max-width:44ch;text-wrap:pretty}
+.studio-chapter .practice-body{display:grid;gap:.85em;margin-top:.85em;max-width:44ch;text-wrap:pretty}
 .studio-chapter .installation img{height:auto;aspect-ratio:4/5}
 .studio-chapter .installation figcaption{margin-top:12px;color:#fffb}
-[data-view=gallery] #about{grid-template-columns:1fr 1fr}
-[data-view=gallery] .installation img{aspect-ratio:1}
+[data-view]:where(:not([data-view=index],[data-view=sequence])) #about{grid-template-columns:1fr 1fr;align-items:start}
+[data-view]:where(:not([data-view=index],[data-view=sequence])) .installation{
+  align-self:stretch;display:grid;grid-template-rows:minmax(0,1fr) auto
+}
+[data-view]:where(:not([data-view=index],[data-view=sequence])) .installation img{
+  height:100%;aspect-ratio:16/9;min-height:0;object-position:50% 40%
+}
 [data-view=index] #about{grid-template-columns:1fr .75fr;align-items:start;padding-top:calc(var(--space-y) * .85)}
 [data-view=index] .installation{grid-area:1/2}
-[data-view=index] .statement{font-size:clamp(38px,4.3vw,95px)}
 [data-view=index] .practice-body{margin-top:clamp(34px,6vw,110px)}
 [data-view=sequence] #about{padding-inline:0;gap:0;padding-bottom:calc(.82 * var(--space-y))}
 [data-view=sequence] .installation img{height:min(60vw,88svh);object-position:50% 48%}
 [data-view=sequence] .installation figcaption{margin-left:var(--pad)}
 [data-view=sequence] .practice{margin:var(--space-y) var(--pad) 0}
-[data-view=sequence] .statement{font-size:clamp(33px,5.55vw,130px);line-height:1.015}
 [data-view=sequence] .practice-body{grid-template-columns:1fr 1fr;gap:var(--pad);max-width:none;margin-top:clamp(44px,6.2vw,125px)}
 [data-view=sequence] .practice-body p{max-width:40ch}
 @media(max-width:760px){
   .studio-chapter#about{grid-template-columns:1fr;gap:32px}
-  .studio-chapter .practice-body{margin-top:25px}
-  [data-view=gallery] .installation img{aspect-ratio:1.24}
+  [data-view]:where(:not([data-view=index],[data-view=sequence])) .practice{order:-1}
+  [data-view]:where(:not([data-view=index],[data-view=sequence])) .installation img{height:auto;aspect-ratio:4/5}
   [data-view=index] .installation{grid-area:auto;order:2}
   [data-view=index] .installation img{aspect-ratio:1.07}
   [data-view=sequence] .installation img{height:110vw}
@@ -232,9 +337,9 @@ html[data-view]{scroll-behavior:auto}
 /* Permanent contact details and a way back into the film. */
 #contact{min-height:100svh;display:flex;flex-direction:column}
 .contact-body{margin:0 var(--pad);border-top:1px solid #ffffff42;padding:clamp(46px,5.3vw,100px) 0;flex:1}
-#contact-title{font-size:var(--type);margin-bottom:1.2em;color:#fffb}
-#contact .enquiries{max-width:32ch;font-size:var(--lead);line-height:1.05;text-wrap:pretty}
-#contact .mail{display:inline-block;margin-top:.24em;font-size:clamp(40px,6vw,130px);line-height:1.05}
+#contact-title{font-size:var(--copy);margin-bottom:1.2em;color:#fffb}
+#contact .enquiries{max-width:32ch;font-size:var(--title);line-height:1.05;text-wrap:pretty}
+#contact .mail{display:inline-block;margin-top:.24em;font-size:var(--title);line-height:1.05}
 #contact .offices{display:grid;grid-template-columns:1fr 1fr 2fr;align-items:center;margin:clamp(44px,5vw,112px) 0;gap:20px}
 #contact address{font:inherit}
 #contact address span{display:block;color:#fffa;margin-top:5px}
@@ -246,23 +351,23 @@ html[data-view]{scroll-behavior:auto}
 #contact .get-files span{position:relative;width:.9em;height:.9em}
 .get-files span:before,.get-files span:after{content:'';position:absolute;top:calc(50% - .5px);left:0;width:100%;height:1px;background:white}
 .get-files span:after{transform:rotate(90deg)}
-#contact .colophon{display:block;color:#fff9;font-size:clamp(11px,.79vw,14px);line-height:1.43}
+#contact .colophon{display:block;color:#fff9;font-size:var(--fact-size);line-height:1.43}
 #contact .colophon span{display:block;margin-top:.7em}
 .return-film{
-  display:grid;place-items:center;min-height:max(320px,42svh);position:relative;overflow:hidden;isolation:isolate;
+  display:grid;place-items:center start;min-height:max(320px,42svh);position:relative;overflow:hidden;isolation:isolate;
   padding:30px var(--pad) var(--dock-gap)
 }
 .return-film:focus-visible{outline-offset:-4px}
-.return-film picture{position:absolute;inset:-42px;z-index:-1;filter:blur(25px) brightness(1.6);transition:filter .8s var(--rail-ease)}
-.return-film:before{content:'';position:absolute;inset:0;background:linear-gradient(#000,transparent 60%),#0004;z-index:0;pointer-events:none}
-.return-film>span{position:relative;font-size:var(--type)}
+.return-film picture{position:absolute;inset:50% 0 auto;height:100lvh;translate:0 -50%;z-index:-1;transform:scale(1.08);filter:blur(16px) brightness(1.25);transition:filter .8s var(--rail-ease)}
+.return-film:before,.return-veil i{content:'';position:absolute;inset:0;background:linear-gradient(#000,transparent 60%),#0004;z-index:0;pointer-events:none}
+.return-film>span{position:relative;font-size:var(--title)}
 [data-view=index] .contact-body{
   display:grid;grid-template-columns:1fr 1fr;gap:var(--pad);align-content:start;
   padding-top:clamp(37px,4vw,100px)
 }
-[data-view=index] #contact-title{grid-column:1/-1;color:white;margin:0;font-size:clamp(48px,9vw,190px)}
-[data-view=index] #contact .enquiries{font-size:clamp(24px,2.4vw,50px);max-width:29ch}
-[data-view=index] #contact .mail{grid-row:3;font-size:clamp(24px,3.45vw,82px);margin-top:calc(-.6 * var(--pad))}
+[data-view=index] #contact-title{grid-column:1/-1;color:white;margin:0;font-size:var(--title)}
+[data-view=index] #contact .enquiries{font-size:var(--copy);max-width:29ch}
+[data-view=index] #contact .mail{grid-row:3;margin-top:calc(-.6 * var(--pad))}
 [data-view=index] #contact .offices{grid-row:2/4;grid-column:2;grid-template-columns:1fr 1fr;margin:0;align-items:start}
 [data-view=index] #contact .colophon{grid-column:1/-1}
 [data-view=index] .return-film{
@@ -270,34 +375,32 @@ html[data-view]{scroll-behavior:auto}
   padding:24px 0 var(--dock-gap);min-height:calc(112px + var(--dock-gap))
 }
 [data-view=index] .return-film picture,[data-view=index] .return-film:before{display:none}
-[data-view=index] .return-film>span{font-size:var(--lead)}
-[data-view=sequence] #contact .enquiries{font-size:clamp(22px,2.05vw,42px);max-width:36ch}
-[data-view=sequence] #contact .mail{font-size:11vw}
+[data-view=index] .return-film>span{font-size:var(--title)}
+[data-view=sequence] #contact .enquiries{font-size:var(--copy);max-width:36ch}
 [data-view=sequence] .return-film{height:100lvh;min-height:520px;padding-bottom:30px}
-[data-view=sequence] .return-film>span{font-size:clamp(27px,4vw,92px)}
-.return-veil{position:fixed;inset:0;background:black;z-index:100;pointer-events:auto}
-.return-veil img{display:block;width:100%;height:100%;object-fit:cover;filter:blur(12px)}
+[data-view=sequence] .return-film>span{font-size:var(--title)}
+.return-veil{position:fixed;inset:0 0 auto;height:100lvh;background:#000;z-index:7;overflow:clip;touch-action:pinch-zoom;isolation:isolate}
+.return-veil picture,.return-veil img{display:block;width:100%;height:100%;object-fit:cover}
+.return-veil i{display:block}
+body:has(.return-veil) nav.dock{pointer-events:none}
 @media(hover:hover){
   #contact .mail:hover,[data-view=index] .return-film:hover{opacity:.65}
   #contact .get-files:hover{background-color:#333}
-  .return-film:hover picture{filter:blur(0)}
+  .return-film:hover picture{filter:blur(6px) brightness(1.12)}
 }
 @media(max-width:760px){
-  .studio-chapter{--lead:clamp(28px,7.4vw,48px);--label:14px}
   #contact .offices{grid-template-columns:1fr 1fr;gap:35px 16px;margin:38px 0}
-  #contact .mail{font-size:11.4vw}
   #contact .enquiries{text-wrap:balance}
-  [data-view=gallery] .return-film{place-items:start;padding-top:36px}
-  [data-view=gallery] .return-film>span{font-size:var(--lead)}
+  [data-view]:where(:not([data-view=index],[data-view=sequence])) .return-film{place-items:start;padding-top:36px}
   [data-view=index] .contact-body{display:block}
   [data-view=index] #contact-title{margin-bottom:30px}
-  [data-view=index] #contact .mail{font-size:8vw;margin-top:12px}
+  [data-view=index] #contact .mail{margin-top:12px}
   [data-view=index] #contact .offices{margin:38px 0}
 }
 @media(prefers-reduced-motion:reduce){
   .studio-chapter *,.directory-icon path,.spreads button:after{transition:none!important}
   [data-view=sequence] .return-film{height:auto;min-height:280px}
-  [data-view=sequence] .return-film>span:after{display:none}
+  [data-view]:not([data-view=index]) .return-film>span:after{display:none}
 }
 
 /* Leave the photographs clear once the reader turns the first spread. */
@@ -308,11 +411,11 @@ html[data-view]{scroll-behavior:auto}
 @media(max-width:760px),(max-aspect-ratio:10/11){
   [data-view=gallery] .show.turned .project-head{opacity:0}
 }
-[data-view=sequence] .return-film>span:after{
-  content:'Scroll to return';display:block;position:absolute;top:calc(100% + 20px);width:100%;
-  font-size:var(--label);color:#fffb;opacity:0;transition:opacity .36s
+[data-view]:not([data-view=index]) .return-film>span:after{
+  content:'Scroll to return';display:block;position:absolute;top:calc(100% + 10px);width:100%;white-space:nowrap;
+  font-size:var(--controls);color:#fffb;opacity:0;transition:opacity .36s
 }
-[data-view=sequence] .return-film.at-end>span:after{opacity:1}
+[data-view]:not([data-view=index]) .return-film.at-end>span:after{opacity:1}
 @media(prefers-reduced-motion:no-preference){
   .studio-chapter [data-reveal].is-in{animation:chapter-intro .72s var(--rail-ease) backwards}
   .studio-chapter :is(.practice,.intro,.enquiries).is-in{animation-delay:.065s}
