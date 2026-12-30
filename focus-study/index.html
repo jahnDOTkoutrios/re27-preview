@@ -9,11 +9,11 @@
   // Open the campaign at the real first stop. Keep the still comparison
   // available if the campaign would disable the scrolling sequence.
   const params = new URLSearchParams(location.search)
-  if (!['sharp','subtle','film','shallow'].includes(params.get('focus'))) params.set('focus','film')
+  if (!['sharp','subtle','film','shallow'].includes(params.get('focus'))) params.set('focus','subtle')
   const motion = matchMedia('(prefers-reduced-motion:no-preference) and (min-height:568px) and (min-width:320px)').matches
   location.replace(motion && !navigator.connection?.saveData
     ? '../campaign-film/?'+params+(location.hash || '#exploded') : './stills.html')
 </script>
-<a href="../campaign-film/?focus=film#exploded">Scroll through the assembly</a>
+<a href="../campaign-film/?focus=subtle#exploded">Scroll through the assembly</a>
 <a href="./stills.html">Compare stills</a>
 </html>

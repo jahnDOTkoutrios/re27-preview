@@ -110,7 +110,7 @@ window.createSequence = function createSequence(canvas, {last, src, fallback, st
       if (backup && backup !== primary) urls.push(backup)
       for (let attempt=0; attempt<urls.length && !signal.aborted; attempt++) {
         try {
-          const priority = target<0 ? 'low' : key === group(target) ? 'high' : key === packs[1] ? 'auto' : 'low'
+          const priority = target<0 ? 'low' : key === packs[0] ? 'high' : key === packs[1] ? 'auto' : 'low'
           const res = await fetch(urls[attempt], {signal,priority})
           if (!res.ok) throw Error(res.status)
           if (res.body?.getReader) {
@@ -194,7 +194,8 @@ window.createSequence = function createSequence(canvas, {last, src, fallback, st
     // Leave a slot for a seek, even during a flick on a slow link.
     // Let in-flight intermediates finish so there's always progress.
     for (const key of packs) {
-      const urgent = key === group(target) || (fast && !slow)
+      // A button can request a pose outside the free-scroll window.
+      const urgent = key === packs[0] || (fast && !slow)
       if (loading.size >= network - (urgent ? 0 : 1)) break
       const start = key*packSize
       // The last pack can be just a duplicate of the final poster.
@@ -214,7 +215,7 @@ window.createSequence = function createSequence(canvas, {last, src, fallback, st
     }
   }
 
-  function draw(progress) {
+  function draw(progress, forecast) {
     const n = Math.round(Math.min(1,Math.max(0,progress))*last)
     if (stopped || !Number.isFinite(n) || n === target) return
     const direction = n === 0 ? 1 : n === last ? -1 : n > target ? 1 : -1
@@ -255,7 +256,7 @@ window.createSequence = function createSequence(canvas, {last, src, fallback, st
     // Predict two ticks, taking the latest step so a decelerating scroll
     // immediately warms consecutive poses again.
     const step = direction*speed
-    const order = new Set([n,n+step,n+2*step])
+    const order = new Set(forecast ? [n,...forecast] : [n,n+step,n+2*step])
     for (let d=1; d<=capacity; d++) {
       order.add(n+direction*(2*d-1))
       order.add(n-direction*d)

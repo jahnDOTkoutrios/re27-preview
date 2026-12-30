@@ -20,14 +20,17 @@
     const film = body.querySelector('a[href="#top"]')
     film.hidden = true
     menu.prepend(film)
-    const services = document.createElement('a')
-    services.href = 'https://services.iiode.com/'
-    services.textContent = 'Services'
-    body.append(services)
+    const compact = menu.hasAttribute('data-compact')
+    if (!compact) {
+      const services = document.createElement('a')
+      services.href = 'https://services.iiode.com/'
+      services.textContent = 'Services'
+      body.append(services)
+    }
     if (params.get('labels') === 'on') menu.dataset.labels = 'on'
     // Desktop variants share 3b's markup, tab order and phone layout.
     const layouts = document.querySelectorAll('#rev-drawer [data-menu-study="3b"]')
-    const picker = params.get('picker')
+    const picker = params.get('picker') ?? (compact && !menu.dataset.labels ? 'bottom' : null)
     if (picker && [...layouts].some(a => a.dataset.picker === picker)) menu.dataset.picker = picker
     for (const a of layouts) a.classList.toggle('current-menu',a.dataset.picker === menu.dataset.picker)
   }

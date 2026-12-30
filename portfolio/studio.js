@@ -60,12 +60,16 @@
   }
   const introInside = () => header.parentElement === stage
   const pinTop = () => introInside() ? show.getBoundingClientRect().top : header.getBoundingClientRect().bottom
-  // Let the prints grow for a little longer than the heading is in view.
-  // The same distance folds them back up before the rail releases.
+  // Ease the pin and release over the same short distance. Give the four
+  // opening prints more room to grow before the horizontal rail starts.
   const soften = compactSpread && params.get('turn') !== 'classic'
   const corner = () => soften && !narrow.matches && !reduce.matches && innerHeight > 450
     ? Math.min(220,Math.round(innerHeight * .18)) : 0
-  const opening = () => entrance === 'strip' ? works[0].offsetWidth : corner()
+  const opening = () => {
+    if (entrance === 'strip') return works[0].offsetWidth
+    const turn = corner()
+    return campaignGallery && turn ? Math.min(470,Math.round(innerHeight * .38)) : turn
+  }
   // Hold the first full spread briefly in scroll space. The same pixels
   // retrace on reversal, with no timer or change to the enlargement.
   const settle = () => campaignGallery ? Math.round(corner() * .6) : 0
@@ -165,7 +169,7 @@
       })
     }
     function layout() {
-      const width = [pictures.clientWidth,works[0].offsetWidth,pictures.scrollWidth,narrow.matches,corner()].join(':')
+      const width = [pictures.clientWidth,works[0].offsetWidth,pictures.scrollWidth,narrow.matches,opening(),corner()].join(':')
       if (width === measure) return
       measure = width
       const first = stops[active]?.index
@@ -321,7 +325,7 @@
     const skip = document.querySelector('#exploded .skip-parts')?.cloneNode(true)
     if (skip && aboutLink) {
       skip.className = 'skip-gallery'
-      skip.setAttribute('aria-label','Skip collaborations and go to Beyond the bulb')
+      skip.setAttribute('aria-label','Skip gallery and go to Beyond the bulb')
       skip.addEventListener('click', () => aboutLink.click())
       pictures.before(skip)
     }
@@ -454,10 +458,11 @@
           pictures.style.setProperty('--closing',(closing * closing * (3 - 2 * closing)).toFixed(5))
         }
       }
+      const grow = campaignGallery && !passing ? opening() : turn
       const inset = entrance === 'strip' ? opening() : 0
       const t = reduce.matches || (entrance && innerHeight <= 450) || introInside() ? 0
         : compactSpread
-        ? clamp((bottom + turn) / (rect.bottom - top + turn))
+        ? clamp((bottom + grow) / (rect.bottom - top + grow))
         : entrance
         ? clamp((bottom + inset) / (rect.height + inset))
         : clamp((bottom - rect.height*.09) / (rect.height + innerHeight*.13))

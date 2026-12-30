@@ -19,7 +19,7 @@
   const params = new URLSearchParams(location.search)
   const focusModes = ['sharp','subtle','film','shallow']
   const study = params.get('focus')
-  let focus = focusModes.includes(study) ? study : 'film'
+  let focus = focusModes.includes(study) ? study : 'subtle'
   const focusPack = key => key >= 3 && key <= 63
   // Reuse the lens preload and unchanged packs on repeat visits.
   const packVersion = key => (key >= 39 && key <= 58) || key >= 68 ? '8zb'
@@ -159,10 +159,12 @@
       }
     })
   }
+  let forecast
   function seek(n) {
     frame = Math.max(0,Math.min(last,n))
     if (player) {
-      player.draw(frame/last)
+      player.draw(frame/last,forecast)
+      forecast = undefined
       if (inRange && drawn >= 0) align(drawn)
     } else if (inRange && (entering || !trial.film)) {
       if (frame === last) {
@@ -222,24 +224,69 @@
     }
     aperture.after(stack)
   }
+  // A very slow connection can make a long jump wait for dozens of packs.
+  // Hold the current pose until the destination is decoded, then dissolve
+  // the outgoing plate over it. No extra canvas during normal playback.
+  let outgoing
+  function dissolve() {
+    outgoing?.remove()
+    const old = stage.cloneNode(false)
+    const snapshot = canvas.cloneNode(false)
+    const ctx = snapshot.getContext('2d',{alpha:false})
+    if (!ctx) return
+    ctx.drawImage(canvas,0,0)
+    old.append(snapshot)
+    aperture.append(old)
+    outgoing = old
+    const fade = old.animate({opacity:[1,0]}, {duration:190,easing:'ease-out',fill:'forwards'})
+    fade.onfinish = () => {
+      old.remove()
+      if (outgoing === old) outgoing = null
+    }
+  }
+
   trial.sequence = {
     useIris,
-    // A button follows the visible pose, even if a wheel flick outran the
-    // network. Ease at the ends and present at most one new pose per paint.
+    // Pace taps in milliseconds, independent of display refresh rate.
+    // Reversals start from the pose on screen. Keep the middle of a long
+    // move at constant speed and ease only the first and last fifth.
     travelTo(destination) {
       if (!player || !inRange || shown < 0 || shown > base) return
       const start = shown, end = destination * step
-      const direction = Math.sign(end-start)
-      let cursor = start
+      const duration = Math.min(1540,720*Math.sqrt(Math.abs(end-start)/step))
+      const sample = ms => {
+        if (ms >= duration) return end
+        const t = ms/duration
+        const u = t < .2 ? 2.5*t*t : t > .8 ? .8-2.5*(1-t)*(1-t) : t-.1
+        return start+(end-start)*u/.8
+      }
+      let cursor = start, elapsed = 0, waiting = 0, previous
       seek(start)
-      return () => {
-        const left = Math.abs(end-cursor)
-        const ramp = Math.min(left,Math.abs(cursor-start))
-        const advance = Math.min(1,.18+Math.sqrt(ramp/8))
-        const next = left<=advance ? end : cursor+direction*advance
+      return now => {
+        const dt = previous == null ? 0 : Math.min(1000/30,now-previous)
+        previous = now
+        // Hold a missed sample instead of chasing later decodes. Never
+        // replay elapsed network time as one large jump on recovery.
+        if (waiting >= 240) {
+          if (!player.canStep(end)) return cursor/step
+          if (Math.abs(cursor-end)>step/8) dissolve()
+          return destination
+        }
+        const next = sample(elapsed)
         const pose = Math.round(next)
-        if (pose===drawn || player.canStep(pose)) cursor = next
-        return cursor / step
+        if (pose!==drawn && !player.canStep(pose)) {
+          waiting += dt
+          return cursor/step
+        }
+        waiting = Math.max(0,waiting-dt/2)
+        // Schedule the next paint now. A long move can cover many poses
+        // in a single refresh, well outside normal scroll prediction.
+        elapsed += dt
+        cursor = next
+        if (cursor!==end && pose!==drawn) {
+          forecast = [Math.round(sample(elapsed)),Math.round(sample(elapsed+dt))]
+        }
+        return cursor/step
       }
     },
     part(i) {

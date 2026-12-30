@@ -838,9 +838,9 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
   function flyTo(i){
     const advance=trial.sequence?.travelTo?.(i)
     if(!advance)return false
-    const tick=()=>{
+    const tick=now=>{
       if(!engaged||tween||frame||dialog()||trial.film||point===6)return stopFlight()
-      const next=advance()
+      const next=advance(now)
       if(next!==point||next===i){
         point=next
         rail.scrollTop=next*stopHeight

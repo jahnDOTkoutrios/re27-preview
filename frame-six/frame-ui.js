@@ -384,7 +384,7 @@
   const rest={opacity:1,transform:'none'}
   const keyMask=inset=>'inset(0px '+inset+'px round var(--key-radius,40px))'
   const round=keyMask(0)
-  function sequence(steps,opening){
+  function sequence(steps,opening,openEase=surfaceEase){
     const starts=opening?[]:steps.map(({el,fold})=>{
       const style=getComputedStyle(el)
       const pose={opacity:style.opacity,transform:style.transform}
@@ -399,7 +399,7 @@
       const open=autoOpacity?{transform:'none'}:fold.clipPath?{...rest,clipPath:round}:rest
       const motion=el.animate(opening?[fold,open]:[starts[i],fold],{
         id:'reveal',duration,delay,fill:opening?'backwards':'both',
-        easing:opening?surfaceEase:returnEase
+        easing:opening?openEase:returnEase
       })
       if(duration+delay>latest){last=motion;latest=duration+delay}
     }
@@ -576,9 +576,12 @@
     // Give the two pills time to fold before the studio covers them.
     const lead=opening&&el===studio&&el.classList.contains('from-dock')?150:0
     // On a phone the whole sheet moves as one opaque surface, even on reversal.
-    if(mobileSheet.matches)return sequence([{
-      el,fold:{opacity:1,transform:'translateY(100%)'},delay:lead,duration:opening?480:330
-    }],opening)
+    if(mobileSheet.matches){
+      const card=cardPanel(el)
+      return sequence([{
+        el,fold:{opacity:1,transform:'translateY(100%)'},delay:lead,duration:opening?(card?550:480):330
+      }],opening,card?'cubic-bezier(.22,.74,.2,1)':surfaceEase)
+    }
     const fold=cardFold(el,opening)
     if(fold)cardFrame(el,opening)
     const steps=[{el,fold:fold||{opacity:0,transform:'translateY(24px) scale(.93)'},
