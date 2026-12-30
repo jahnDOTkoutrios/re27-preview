@@ -19,6 +19,7 @@ window.createSequence = function createSequence(canvas, {last, src, fallback, st
   const missingStills = new Set()
   const endpoint = i => still && (i === 0 || i === last) && !missingStills.has(i)
   let ctx, target = -1, painted = -1, replacing = false, packs = [], nearby = []
+  let stride = 0, decodeLimit = capacity
   let stopped = false, paused = false, fast = false, repaint = 0, resolve
   const ready = new Promise(done => { resolve = done })
 
@@ -205,9 +206,8 @@ window.createSequence = function createSequence(canvas, {last, src, fallback, st
     if (target < 0) return
     request(target)
     if (!files.has(target) && painted !== target) request(closest(files))
-    for (const i of nearby) {
-      if (decoding.size >= parallel) break
-      request(i)
+    for (let j=0; j<nearby.length && j<decodeLimit && decoding.size<parallel; j++) {
+      request(nearby[j])
     }
     if (painted < 0 && !loading.size && !decoding.size && failed.has(target)) {
       if (!images.size) resolve(false)
@@ -253,9 +253,12 @@ window.createSequence = function createSequence(canvas, {last, src, fallback, st
       files.delete(i)
       failed.delete(i)
     }
-    // Predict two ticks, taking the latest step so a decelerating scroll
-    // immediately warms consecutive poses again.
+    // During a fast, predictable phone move only decode the requested
+    // image and the next two samples. Keep the cache for reversals and
+    // widen the window immediately when a swipe changes pace or direction.
     const step = direction*speed
+    decodeLimit = phone && fast && (forecast || step === stride) ? 3 : capacity
+    stride = step
     const order = new Set(forecast ? [n,...forecast] : [n,n+step,n+2*step])
     for (let d=1; d<=capacity; d++) {
       order.add(n+direction*(2*d-1))

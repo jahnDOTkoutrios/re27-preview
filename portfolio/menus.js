@@ -21,12 +21,10 @@
     film.hidden = true
     menu.prepend(film)
     const compact = menu.hasAttribute('data-compact')
-    if (!compact) {
-      const services = document.createElement('a')
-      services.href = 'https://services.iiode.com/'
-      services.textContent = 'Services'
-      body.append(services)
-    }
+    const services = document.createElement('a')
+    services.href = 'https://services.iiode.com/'
+    services.textContent = 'Services'
+    body.append(services)
     if (params.get('labels') === 'on') menu.dataset.labels = 'on'
     // Desktop variants share 3b's markup, tab order and phone layout.
     const layouts = document.querySelectorAll('#rev-drawer [data-menu-study="3b"]')

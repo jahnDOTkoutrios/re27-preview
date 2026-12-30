@@ -9,6 +9,7 @@
   const canvas = document.createElement('canvas')
   const cover = new Image()
   const portrait = matchMedia('(max-aspect-ratio:2/3)')
+  const mobile = matchMedia('(max-width:820px), (max-height:500px) and (pointer:coarse)')
   const step = 144
   const base = step * 5
   const last = base + 120
@@ -253,7 +254,8 @@
     travelTo(destination) {
       if (!player || !inRange || shown < 0 || shown > base) return
       const start = shown, end = destination * step
-      const duration = Math.min(1540,720*Math.sqrt(Math.abs(end-start)/step))
+      const distance = Math.sqrt(Math.abs(end-start)/step)
+      const duration = mobile.matches ? Math.min(1430,670*distance) : Math.min(1540,720*distance)
       const sample = ms => {
         if (ms >= duration) return end
         const t = ms/duration

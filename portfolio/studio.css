@@ -462,6 +462,16 @@ html.replay-in-page .frame-six #top.cover.replaying{position:absolute}
 .replay-in-page #contact.replaying{position:static;isolation:auto}
 .replay-in-page #contact.replaying .contact-body{position:absolute;z-index:7}
 .replay-in-page #contact.replaying .return-film{display:none}
+/* Hold the painted footer only across the mobile scroll reset. The
+   hero stays in document coordinates, including under Safari's bars. */
+html.replay-in-page #contact.bridging .contact-body{position:fixed}
+html.re27-overlay.replay-in-page #contact.bridging .return-film{
+  display:block;visibility:visible;position:fixed;inset:0 0 auto;
+  height:100lvh;z-index:5;pointer-events:none;will-change:opacity
+}
+html.re27-overlay.replay-in-page #contact.bridging .return-film picture{
+  animation:none;translate:none
+}
 #top.replaying h1,#top.replaying h1 span{--leave:0;transition:none}
 #contact.replaying .contact-body::before{
   content:"";position:absolute;inset:auto 0 100%;height:100vh;background:#000

@@ -818,7 +818,8 @@
       hero.tabIndex = -1
       hero.focus({preventScroll:true})
     }
-    if (reduce.matches) {
+    const guardFilm = campaignReturn && focusReturn
+    if (reduce.matches && !guardFilm) {
       reset()
       returning = false
       return
@@ -827,6 +828,7 @@
     // reaching the film would otherwise immediately advance to the bulb.
     const lock = new AbortController()
     let tail = 0, lastWheel = 0, lastDelta = 0
+    const quiet = guardFilm ? 220 : 120
     function release() {
       clearTimeout(tail)
       lock.abort()
@@ -834,15 +836,19 @@
     }
     function drain() {
       clearTimeout(tail)
-      tail = setTimeout(release,120)
+      tail = setTimeout(release,quiet)
     }
     const protect = e => {
       if (e.ctrlKey || e.metaKey || e.touches?.length > 1) return
       if (e.type === 'keydown' && !scrollKey(e)) return
       if (tail) {
-        // A fresh push, reversal or discrete wheel tick belongs to the hero.
-        if (e.type !== 'wheel' || !lastDelta || e.deltaMode || e.deltaY < 0 || e.deltaY > lastDelta*1.5+2 ||
-            (e.deltaY === lastDelta && lastDelta >= 40)) return release()
+        // A single trackpad fling can grow again or deliver identical
+        // ticks across the jump. Wait for silence, not a change of size.
+        if (guardFilm) {
+          if (e.type === 'keydown' && !e.repeat) return release()
+          if (e.type === 'wheel' && (e.deltaY <= 0 || Math.abs(e.deltaX) > e.deltaY)) return
+        } else if (e.type !== 'wheel' || !lastDelta || e.deltaMode || e.deltaY < 0 ||
+            e.deltaY > lastDelta*1.5+2 || (e.deltaY === lastDelta && lastDelta >= 40)) return release()
         drain()
       }
       if (e.type === 'wheel' && e.deltaY) {
@@ -869,7 +875,8 @@
     }
     function complete() {
       // Touch inertia can survive scrollTo without another touchmove.
-      // Keep the fixed cover up through those frames only.
+      // Allow a new touch immediately, even while wheel input drains.
+      if (guardFilm) hero.classList.remove('replaying')
       if (performance.now()-lastWheel >= 120) lastDelta = 0
       if (lastDelta > 0 || focusReturn) {
         for (const type of ['pointerdown','touchstart','pagehide']) {
@@ -878,6 +885,12 @@
         drain()
       } else release()
       returning = false
+    }
+
+    if (reduce.matches) {
+      openFilm()
+      complete()
+      return
     }
 
     if (focusReturn) {
@@ -897,22 +910,47 @@
         matchMedia('(max-width:860px), (hover:none) and (pointer:coarse)').matches
       cueOpening()
       contact.style.setProperty('--replay-height',contact.offsetHeight+'px')
-      if (inPage) html.classList.add('replay-in-page')
+      if (inPage) {
+        html.classList.add('replay-in-page')
+        contact.classList.add('bridging')
+      }
       hero.classList.add('replaying')
       contact.classList.add('replaying')
-      if (!floating || inPage) openFilm(false)
+      if (!floating) openFilm(false)
       const lift = details.animate([
         {transform:'translateY(' + bounds.top + 'px)'},
         {transform:'translateY(-100%)'}
       ],{duration,easing:'cubic-bezier(.3,'+(slope*.3)+',.48,1)',fill:'both'})
-      const focus = reel.animate([
+      const sharpen = node => node.animate([
         {transform,filter},
         {transform:'scale(1)',filter:'blur(0px) brightness(1)'}
       ],{duration:Math.max(560,duration),easing:'cubic-bezier(.27,.56,.3,1)'})
+      const focus = sharpen(reel)
       // Continue the gesture on this frame, even when the compositor
       // needs another frame to bring the movie onscreen.
       const start = document.timeline.currentTime
       if (start != null) lift.startTime = focus.startTime = start
+      let jump = 0, cover, fade
+      function uncover() {
+        contact.classList.remove('bridging')
+        cover?.cancel()
+        fade?.cancel()
+      }
+      if (inPage) {
+        // Safari can briefly unpaint the document when the toolbar
+        // expands on scrollTo(0). Keep the already visible photo on its
+        // own layer across the jump, following the very same focus curve.
+        cover = sharpen(poster)
+        if (start != null) cover.startTime = start
+        jump = requestAnimationFrame(() => {
+          jump = requestAnimationFrame(() => {
+            jump = 0
+            openFilm(false)
+            fade = bridge.animate([{opacity:1},{opacity:0}],{delay:65,duration:90,fill:'forwards'})
+            fade.onfinish = uncover
+          })
+        })
+      }
       // Let the footer edge clear the centre line before the title appears.
       for (const word of hero.querySelectorAll('h1 span')) {
         word.animate([{opacity:0,transform:'translateX(var(--inset-x, 0px))'},
@@ -921,7 +959,9 @@
         })
       }
       focus.onfinish = focus.oncancel = () => {
-        if (floating && !inPage) openFilm(false)
+        if (jump) cancelAnimationFrame(jump)
+        if (floating && (!inPage || jump)) openFilm(false)
+        if (inPage) uncover()
         hero.querySelector('h1').classList.remove('departed')
         contact.classList.remove('replaying')
         contact.style.removeProperty('--replay-height')

@@ -135,6 +135,9 @@ html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-inde
 /* The transparent rail only holds snap positions. The component
    controls have their own keyboard outlines. */
 #exploded .part-rail[aria-hidden="true"]{outline:none}
+@media(max-width:820px),(max-height:500px) and (pointer:coarse){
+  html[data-snap=edges] #exploded.parked .part-rail>div:not(:last-child){height:72svh}
+}
 
 /* Overlap adjacent black surfaces at fractional device-pixel boundaries
    without moving the shop or the contact panel's scroll targets. */
@@ -425,14 +428,14 @@ html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-inde
   }
 }
 
-/* Two iiode rows to one thumbnail. Align Shades with Specifications
-   and Contact with A closer look, including on narrow screens. */
+/* Two iiode rows to one thumbnail. Align About with Specifications
+   and Services with A closer look, including on narrow screens. */
 .frame-tour #sections[data-nav="3b"][data-picker=bottom]{
   --nav-line:clamp(44px,11.4vw,48px)
 }
 .frame-tour #sections[data-nav="3b"][data-picker=bottom] .nav-layout>div:last-child{
   --studio-line:calc(var(--nav-line) / 2);
-  grid-template-rows:1fr repeat(3,var(--studio-line));
+  grid-template-rows:1fr repeat(4,var(--studio-line));
   padding-bottom:calc(var(--gutter) + (var(--thumb) * 9 / 16 - var(--studio-line)) / 2)
 }
 .frame-tour #sections[data-nav="3b"][data-picker=bottom] .nav-layout>div:last-child p{
