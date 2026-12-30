@@ -5,7 +5,7 @@ window.re27StudioLight = (planes, root) => {
   const gains = [.78, .68, .56, .74, .56, .74, .76]
   const sweep = .32    // fraction of exploded height for a full traverse
   const lag = 48       // ms for the lamp to follow a change of focus
-  const maps = Array.from({length:9}, (_, i) => './rig/0' + i + '.webp')
+  const maps = Array.from({length:9}, (_, i) => './rig/0' + i + '.webp?v=2')
   const bands = new Map()
   let readyAt, near = true, frame = 0, previous, aim, light, zoom, spacing, mix
 

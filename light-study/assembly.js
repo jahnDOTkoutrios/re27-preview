@@ -487,7 +487,7 @@
   let litSheet=false
   if(continuous&&!reduce.matches){
     joinLight.fetchPriority='low'
-    joinLight.src='./rig/join.webp'
+    joinLight.src='./rig/join.webp?v=2'
     joinLight.decode().then(()=>{litSheet=true},()=>{})
   }
   function reflect(frame){
