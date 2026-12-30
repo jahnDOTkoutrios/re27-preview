@@ -4,7 +4,8 @@
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
   const mobileSheet=matchMedia('(max-width:680px)')
   const cover=q('.cover'),title=q('.cover h1'),dock=q('.dock')
-  const menu=q('#menu')
+  // The studio study puts every chapter in one picker, with no menu dialog.
+  const menu=q('#menu')||q('#sections')
   const split=menu.dataset?.rail!==undefined
   // Dialog.close() can restore :focus-visible after a mouse click or Escape.
   // Keep the focus itself, including when the browser restores it for us.
@@ -24,7 +25,7 @@
   // On a phone the studio sheet is the menu itself. Leave the desktop
   // wave animation intact and keep the separate chapter picker available.
   const compactMenu=studio&&matchMedia('(max-width:860px),(max-width:1024px) and (max-height:470px) and (orientation:landscape)')
-  if(compactMenu){
+  if(compactMenu&&menu.id!=='sections'){
     const key=dock.querySelector('.menu-key')
     const destination=()=>key.setAttribute('aria-controls',compactMenu.matches?'studio':'menu')
     compactMenu.addEventListener('change',destination)
@@ -37,7 +38,7 @@
   if(!split&&names.length)targets.push([q('#menu a.reserve'),q('#preorder')])
   // Study links use the same navigation and destinations as the main page.
   const options=split&&new URLSearchParams(location.search)
-  const layout=options&&options.get('menu')
+  const layout=menu!==sections&&options&&options.get('menu')
   function keepStudy(key,value){
     for(const link of all('#rev-drawer [aria-label="Current versions"] a')){
       const url=new URL(link.href)
@@ -100,7 +101,7 @@
     else finish()
   }
   if(split){
-    menu.dataset.rail=['anchor','index'].includes(layout)?layout:'wave'
+    if(menu!==sections)menu.dataset.rail=['anchor','index'].includes(layout)?layout:'wave'
     if(menu.dataset.rail==='wave'&&document.body.classList.contains('frame-six')){
       middleClose=menu.querySelector('.dismiss')
       if(middleClose)menu.querySelector('a[href="#collaborations"]').after(middleClose)
@@ -779,7 +780,7 @@
       history.replaceState(history.state,'',hash)
     }
   }
-  for(const panel of [menu,...dialogs]){
+  for(const panel of (menu===sections?dialogs:[menu,...dialogs])){
     panel.addEventListener('cancel',e=>{e.preventDefault();hide()})
     panel.addEventListener('click',e=>{if(e.target===panel||e.target.closest('[data-close]'))hide()})
     // Drag the sheet down by its bar to dismiss, without intercepting body scrolling.

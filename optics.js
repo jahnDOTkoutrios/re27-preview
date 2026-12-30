@@ -1,6 +1,6 @@
 // A small reflection follows the surface being touched. Stop once it settles.
 (() => {
-  const menu=document.querySelector('#menu .menu-inner')
+  const menu=document.querySelector('#menu .menu-inner, #sections[data-rail]')
   const split=menu.closest('[data-rail]')
   const quiet=matchMedia('(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce)')
   const pair=document.querySelector('.nav-pair')

@@ -213,7 +213,7 @@
     dock.classList.toggle('show-parts',show)
     index.inert=!show
     for(const el of actions)el.inert=show
-    if(focused)(show?stops[Math.max(0,active)]:dock.querySelector?.('.menu-key')||actions[0]).focus({preventScroll:true})
+    if(focused)(show?stops[Math.max(0,active)]:dock.querySelector?.('.menu-key,.chapter-label')||actions[0]).focus({preventScroll:true})
   }
 
   let captionFade

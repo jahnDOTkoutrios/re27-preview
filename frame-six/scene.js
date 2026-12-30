@@ -603,7 +603,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
   addEventListener('pagehide',()=>{cancelAnimationFrame(pageFrame);endPage();cancel()})
   if(travel)return
   if(!flower)hero.inert=!trial.film
-  trial.arrive=dest=>{
+  trial.arrive=(dest,replay=false)=>{
     if(flower){
       runwayTrip=null
       coast=approach=0;previousTop=undefined
@@ -635,7 +635,13 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     }
     savedPart=-1
     engaged=false
-    if(dest===hero)glide(false)
+    // A footer replay is already covered by a fade. Restore the hero
+    // directly so its first frame never exposes the assembly underneath.
+    if(dest===hero&&replay){
+      room(false)
+      setFilm(true)
+      change(-2,false)
+    }else if(dest===hero)glide(false)
     else sync()
   }
   addEventListener('hashchange',()=>{
