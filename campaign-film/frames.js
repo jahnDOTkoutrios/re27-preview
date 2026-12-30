@@ -131,6 +131,13 @@ window.createSequence = function createSequence(canvas, {last, src, fallback, st
           batch.forEach((file,j)=>files.set(start+j,file))
           return
         } catch {
+          // An idle transfer is optional. Discard a partial pack and
+          // let the first real seek retry it at the normal priority.
+          if (!signal.aborted && target < 0) {
+            packs = []
+            for (let j=0; j<count; j++) files.delete(start+j)
+            return
+          }
           if (attempt === urls.length-1 && !signal.aborted) {
             for (let j=0; j<count; j++) if (!files.has(start+j)) failed.add(start+j)
           }
@@ -309,7 +316,12 @@ window.createSequence = function createSequence(canvas, {last, src, fallback, st
   }
   function resume(progress = target/(last || 1)) {
     if (stopped) return
-    if (paused) { paused = false; target = -1 }
+    if (paused) {
+      paused = false
+      // Returning to the hero tab isn't an instruction to start decoding.
+      if (warm && target < 0 && progress <= 0) { pump(); return }
+      target = -1
+    }
     draw(progress)
   }
   function restore() { painted = -1; paint(); pump() }
