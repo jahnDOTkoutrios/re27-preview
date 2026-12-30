@@ -60,7 +60,7 @@
     const choose = (i, instant = false) => {
       if (drive?.enabled()) {
         if (instant) drive.render()
-        else drive.select(i)
+        else drive.select(stops[i].x)
       } else pictures.scrollTo({left:stops[i].x,behavior:instant || reduce.matches ? 'instant' : 'smooth'})
     }
     let marked = -1
@@ -82,6 +82,7 @@
       const first = stops[active]?.index || 0
       const step = (cards || narrow.matches) ? 1 : 2
       const end = pictures.scrollWidth - pictures.clientWidth
+      if (drive) show.style.setProperty('--travel', end+'px')
       const start = works[0].offsetLeft
       stops = []
       for (let i=0;i<works.length;i+=step) {
@@ -124,38 +125,25 @@
     })
   }
 
-  // 01D. Turn the same diptychs with the document. The incoming and
-  // outgoing edges rest for 14svh so the end photographs can be read.
-  // The page always owns vertical input, including momentum and reversals.
+  // 01D. Each pixel of page scroll moves the photographs one pixel.
+  // Only the ends are clamped. No snapping or easing between spreads.
   function horizontalScroll() {
     const mode = matchMedia('(prefers-reduced-motion:no-preference) and (min-height:451px)')
     const enabled = () => mode.matches
-    const count = () => works.length / (narrow.matches ? 1 : 2)
-    const reach = () => show.offsetHeight - header.offsetHeight - pictures.offsetHeight
-    const padding = () => reach() * 14 / (narrow.matches ? 518 : 313)
-    const stride = () => (reach()-padding()*2) / (count()-1)
-    let request = 0
+    const position = () => -header.getBoundingClientRect().bottom
+    const reach = () => pictures.scrollWidth - pictures.clientWidth
     function render() {
-      request = 0
-      if (!enabled() || !pictures.clientWidth || stride() <= 0) return
-      const travel = Math.max(0, -header.getBoundingClientRect().bottom - padding()) / stride()
-      const step = Math.floor(travel)
-      const t = clamp((travel-step-.065) / .87)
-      pictures.scrollLeft = (step+t*t*(3-2*t)) * pictures.clientWidth
+      if (!enabled()) return
+      const x = Math.max(0,Math.min(position(),reach()))
+      if (Math.abs(pictures.scrollLeft-x) >= .5) pictures.scrollLeft = x
     }
-    function schedule() {
-      if (!request) request = requestAnimationFrame(render)
+    function select(x) {
+      window.scrollTo({top:window.scrollY - position() + x,behavior:'smooth'})
     }
-    function select(index) {
-      const start = window.scrollY + header.getBoundingClientRect().bottom
-      window.scrollTo({top:start + padding() + index * stride(),behavior:'smooth'})
-    }
-    new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) addEventListener('scroll',schedule,{passive:true})
-      else removeEventListener('scroll',schedule)
-      schedule()
-    },{rootMargin:'100% 0px'}).observe(show)
-    new ResizeObserver(schedule).observe(show)
+    // Scroll events already arrive in the browser's rendering cycle.
+    // Avoid a second frame of latency on the entry and on fast reversals.
+    addEventListener('scroll',render,{passive:true})
+    new ResizeObserver(render).observe(show)
     // Hidden overflow can defer off-screen loading. Fetch the rest of the
     // photographs as the project approaches, before a long swipe needs them.
     const warm = new IntersectionObserver(([entry]) => {
@@ -164,33 +152,42 @@
       warm.disconnect()
     },{rootMargin:'75% 0px'})
     warm.observe(show)
-    mode.addEventListener('change',schedule)
-    addEventListener('pageshow', schedule)
+    mode.addEventListener('change',render)
+    addEventListener('pageshow',render)
 
-    // Sideways gestures remain useful on the pinned gallery. Convert only
-    // clear horizontal input here, never on the rest of the site.
+    // Sideways input moves the same distance while the gallery is pinned.
+    // Vertical gestures, including their momentum, stay with the browser.
+    const pinned = y => y >= -1 && y <= reach()+1
+    const move = (x,y) => window.scrollBy({top:Math.min(reach(),Math.max(0,x))-y,behavior:'instant'})
     pictures.addEventListener('wheel',e => {
       if (!enabled() || e.ctrlKey || e.metaKey || !e.cancelable || Math.abs(e.deltaX)<Math.max(1,Math.abs(e.deltaY)*1.5)) return
-      const y = -header.getBoundingClientRect().bottom
-      if (y < -1 || y > reach()+1) return
+      const y = position()
+      if (!pinned(y)) return
       e.preventDefault()
       const dx = e.deltaX * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? pictures.clientWidth : 1)
-      const next = Math.min(reach(),Math.max(0,y+dx*stride()/pictures.clientWidth))
-      window.scrollBy({top:next-y,behavior:'instant'})
+      move(y+dx,y)
     },{passive:false})
-    let swipe
+    let drag
     pictures.addEventListener('pointerdown',e => {
-      swipe = enabled() && e.isPrimary ? [e.clientX,e.clientY] : null
+      drag = null
+      if (!enabled() || !e.isPrimary || e.button !== 0) return
+      const y = position()
+      if (pinned(y)) drag = {id:e.pointerId,x:e.clientX,y:e.clientY,start:y}
     })
-    pictures.addEventListener('pointercancel',() => {swipe = null})
-    pictures.addEventListener('pointerup',e => {
-      if (!swipe) return
-      const dx = swipe[0]-e.clientX, dy = swipe[1]-e.clientY
-      swipe = null
-      if (Math.abs(dx) < Math.max(34,Math.abs(dy)*1.35)) return
-      const i = Math.round(pictures.scrollLeft/pictures.clientWidth) + Math.sign(dx)
-      select(Math.max(0,Math.min(count()-1,i)))
+    pictures.addEventListener('pointermove',e => {
+      if (!drag || e.pointerId !== drag.id) return
+      const dx = drag.x - e.clientX
+      if (!drag.active) {
+        if (Math.abs(dx) < 8) return
+        if (Math.abs(dx) < Math.abs(drag.y-e.clientY)) {drag = null;return}
+        drag.active = true
+        pictures.setPointerCapture(e.pointerId)
+      }
+      move(drag.start+dx,position())
     })
+    const release = () => {drag = null}
+    pictures.addEventListener('pointerup',release)
+    pictures.addEventListener('pointercancel',release)
     return {enabled,render,select}
   }
 
@@ -319,7 +316,7 @@
   else if (view === 'compare') window.re27Compare(show)
   else {
     gallery()
-    if (view === 'expand' || view === 'flow') foldout()
+    if (document.documentElement.hasAttribute('data-foldout')) foldout()
     if (view === 'cards') portraits()
   }
 

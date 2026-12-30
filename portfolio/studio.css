@@ -58,13 +58,13 @@ html[data-view]{scroll-behavior:auto}
 
 /* 01. An open spread. The names move with the photographs, the title stays. */
 [data-view=gallery] .show{position:relative}
-:is([data-view=gallery],[data-view=expand],[data-view=flow]) .pictures{
+:is([data-view=gallery],[data-foldout]) .pictures{
   overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;
   scrollbar-width:none;height:max(490px,100svh);cursor:pointer
 }
 .studio-chapter .pictures::-webkit-scrollbar{display:none}
-:is([data-view=gallery],[data-view=expand],[data-view=flow]) .work{width:50%}
-:is([data-view=gallery],[data-view=expand],[data-view=flow]) .work:nth-child(odd){scroll-snap-align:start}
+:is([data-view=gallery],[data-foldout]) .work{width:50%}
+:is([data-view=gallery],[data-foldout]) .work:nth-child(odd){scroll-snap-align:start}
 [data-view=gallery] .exhibition{
   position:absolute;inset:auto 0 0;display:grid;grid-template-columns:1fr 1fr;align-items:end;
   padding:clamp(74px,14svh,190px) 0 var(--dock-gap);pointer-events:none;
@@ -90,7 +90,7 @@ html[data-view]{scroll-behavior:auto}
 @media(max-width:760px),(max-aspect-ratio:10/11){
   [data-view=gallery] .show{display:grid;grid-template-rows:max(490px,100svh) auto;grid-template-columns:100%}
   [data-view=gallery] :is(.artworks,.project-head,.spreads){grid-area:1/1/2/2}
-  :is([data-view=gallery],[data-view=expand],[data-view=flow]) .work{width:100%;scroll-snap-align:start}
+  :is([data-view=gallery],[data-foldout]) .work{width:100%;scroll-snap-align:start}
   [data-view=gallery] .work figcaption{padding-top:calc(var(--margin) + 7px)}
   [data-view=gallery] .exhibition{
     position:static;display:contents
@@ -116,57 +116,67 @@ html[data-view]{scroll-behavior:auto}
 
 /* 01A. The paper edge opens onto the photographs. The scrollable
    viewport itself stays full width so the snap points never shift. */
-:is([data-view=expand],[data-view=flow],[data-view=cards]) #collaborations{
+:is([data-foldout],[data-view=cards]) #collaborations{
   --curve:clamp(14px,1.4vw,24px);
   --gutter:clamp(12px,1.45vw,24px);
   padding-top:clamp(26px,5svh,68px)
 }
-:is([data-view=expand],[data-view=flow]) .show{
-  position:relative;--edge:1;clip-path:inset(0 calc(var(--edge) * 10%) 0 round calc(var(--edge) * var(--curve)))
+[data-foldout] .show{
+  position:relative;--edge:1;--inset-width:10%;
+  --cut:calc(var(--edge) * var(--inset-width));--radius:calc(var(--edge) * var(--curve));
+  clip-path:inset(0 var(--cut) round var(--radius))
 }
-:is([data-view=expand],[data-view=flow]) .exhibition{
+[data-foldout] .exhibition{
   background:white;color:black;padding:clamp(60px,9svh,140px) 18%;
   display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:var(--pad)
 }
-:is([data-view=expand],[data-view=flow]) .project-head h2{margin:.35em 0 .24em}
-:is([data-view=expand],[data-view=flow]) .intro{max-width:34ch}
-:is([data-view=expand],[data-view=flow]) .artworks{position:relative;background:#050505}
-:is([data-view=expand],[data-view=flow]) .pictures{height:max(330px,100svh)}
-:is([data-view=expand],[data-view=flow]) .work img{transform:scale(calc(1 + .09 * var(--edge)))}
-:is([data-view=expand],[data-view=flow]) .work figcaption{
+/* Use the same contour for the stroke and the photographic crop.
+   At full bleed the frame disappears without changing the layout. */
+:is([data-view=flow],[data-view=sideways]) .exhibition{background:#000;color:#fff}
+:is([data-view=flow],[data-view=sideways]) .show::before{
+  content:"";position:absolute;inset:0 var(--cut);z-index:3;pointer-events:none;
+  border:1px solid #fff;border-radius:var(--radius);opacity:clamp(0,var(--edge) * 5,1)
+}
+:is([data-view=flow],[data-view=sideways]) .pictures{scroll-snap-type:none}
+[data-foldout] .project-head h2{margin:.35em 0 .24em}
+[data-foldout] .intro{max-width:34ch}
+[data-foldout] .artworks{position:relative;background:#050505}
+[data-foldout] .pictures{height:max(330px,100svh)}
+[data-foldout] .work img{transform:scale(calc(1 + .09 * var(--edge)))}
+[data-foldout] .work figcaption{
   inset:auto 0 0;align-items:baseline;
   padding:18svh var(--margin) var(--dock-gap);background:linear-gradient(transparent,#0008 64%,#0009);
   font-size:var(--copy)
 }
-:is([data-view=expand],[data-view=flow]) .work figcaption span:first-child{font-size:var(--controls)}
-:is([data-view=expand],[data-view=flow]) .spreads{top:var(--margin);right:calc(var(--margin) + var(--edge) * 10%)}
+[data-foldout] .work figcaption span:first-child{font-size:var(--controls)}
+[data-foldout] .spreads{top:var(--margin);right:calc(var(--margin) + var(--cut))}
 @media(max-width:760px),(max-aspect-ratio:10/11){
-  :is([data-view=expand],[data-view=flow]) .show{clip-path:inset(0 calc(var(--edge) * var(--pad)) round calc(var(--edge) * var(--curve)))}
-  :is([data-view=expand],[data-view=flow]) .exhibition{display:block;padding:clamp(34px,6svh,80px) calc(2 * var(--pad))}
-  :is([data-view=expand],[data-view=flow]) .intro{margin-top:24px}
-  :is([data-view=expand],[data-view=flow]) .spreads{inset:var(--margin) auto auto 50%;translate:-50% 0;max-width:94%}
+  [data-foldout] .show{--inset-width:var(--pad)}
+  [data-foldout] .exhibition{display:block;padding:clamp(34px,6svh,80px) calc(2 * var(--pad))}
+  [data-foldout] .intro{margin-top:24px}
+  [data-foldout] .spreads{inset:var(--margin) auto auto 50%;translate:-50% 0;max-width:94%}
 }
 @media(prefers-reduced-motion:reduce){
-  :is([data-view=expand],[data-view=flow]) .show{--edge:0}
+  [data-foldout] .show{--edge:0}
 }
 
 /* Keep the fully open spread still for a short part of the scroll.
    In 01D the extra distance turns the spreads using normal document scroll. */
 @media(prefers-reduced-motion:no-preference) and (min-height:451px){
-  :is([data-view=expand],[data-view=flow]) .show::after{
+  [data-view=expand] .show::after{
     content:"";display:block;height:28svh
   }
   :is([data-view=expand],[data-view=flow]) .artworks{position:sticky;top:0}
-  :is([data-view=expand],[data-view=flow]) .pictures{height:100dvh}
-  [data-view=flow] .show::after{height:calc(28svh + var(--travel))}
+  [data-foldout] .pictures{height:100dvh}
+  [data-view=flow] .show::after{content:"";display:block;height:var(--travel)}
   [data-view=flow] .pictures{
     overflow:hidden;scroll-snap-type:none;touch-action:pan-y pinch-zoom
   }
-  [data-view=flow] .show{--travel:285svh}
+  [data-view=flow] .show{--travel:300vw}
 }
 @media(prefers-reduced-motion:no-preference) and (max-width:760px),
       (prefers-reduced-motion:no-preference) and (max-aspect-ratio:10/11){
-  [data-view=flow] .show{--travel:490svh}
+  [data-view=flow] .show{--travel:700vw}
 }
 
 /* 01B. Keep the portrait aspect ratio and the campaign's gutters. */

@@ -38,7 +38,7 @@
   <link rel="stylesheet" href="../frame-six/scene.css?v=29"><script src="../frame-six/start.js?v=20" data-layout="campaign"></script>
   <script src="../drawing-gallery.js?v=ksp66s" defer></script><script src="../frame-six/assembly.js?v=20" defer></script>
 
-  <link rel="stylesheet" href="../portfolio/studio.css?v=4">
+  <link rel="stylesheet" href="../portfolio/studio.css?v=5">
   <link rel="stylesheet" href="../portfolio/compare.css?v=1">
   <link rel="stylesheet" href="../portfolio/menus.css?v=1">
   <script>
@@ -49,7 +49,9 @@
       document.documentElement.classList.add('film-home')
     }
     const study = new URLSearchParams(location.search).get('view')
-    document.documentElement.dataset.view = ['index','sequence','expand','flow','cards','compare'].includes(study) ? study : 'gallery'
+    const root = document.documentElement
+    root.dataset.view = ['index','sequence','expand','flow','sideways','cards','compare'].includes(study) ? study : 'gallery'
+    root.toggleAttribute('data-foldout',['expand','flow','sideways'].includes(study))
   </script>
 </head>
 <body class="full-frame frame-ten frame-tour frame-six frame-compact-campaign">
@@ -500,6 +502,7 @@
           <a data-study="cards" href="?view=cards#collaborations">01B　Portraits</a>
           <a data-study="compare" href="?view=compare#collaborations">01C　Hold to compare</a>
           <a data-study="flow" href="?view=flow#collaborations">01D　Horizontal scroll</a>
+          <a data-study="sideways" href="?view=sideways#collaborations">01E　Free sideways scroll</a>
           <a data-study="gallery" href="?view=gallery#collaborations" aria-current="page">01　Diptychs</a>
           <a data-study="index" href="?view=index#collaborations">02　Designer index</a>
           <a data-study="sequence" href="?view=sequence#collaborations">03　Panorama</a>
@@ -522,7 +525,7 @@
       </div>
     </dialog>
     <script src="../portfolio/compare.js?v=1" defer></script>
-    <script src="../portfolio/studio.js?v=4" defer></script>
+    <script src="../portfolio/studio.js?v=6" defer></script>
     <script src="../review.js?v=1felvk9" defer></script>
   <script src="../frame-six/frame-details.js?v=20" defer></script><script src="../frame-order.js?v=1yi6jdj" defer></script>
   <script src="../frame-six/frame-ui.js?v=32" defer></script><script src="../frame-six/frame-film.js?v=20" defer></script>
