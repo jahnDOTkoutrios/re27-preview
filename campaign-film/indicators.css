@@ -1,0 +1,36 @@
+/* Match the film strip in A closer look. Keep the full 44px button height
+   outside the visible pill, and let the six stops fit narrow phones. */
+#inspection .drawing-notes { min-width: 0 }
+#inspection .drawing-pager {
+  height: 34px;
+  max-width: 100%;
+  box-shadow: 0 5px 18px #0002;
+}
+#inspection .drawing-pager button {
+  outline-offset: -6px;
+  touch-action: manipulation;
+}
+#inspection .drawing-pager [data-step] { width: 44px }
+#inspection .drawing-pager [data-step] i { width: 8px; height: 8px }
+#inspection .drawing-pager [data-slide] {
+  flex-shrink: 1;
+  min-width: 24px;
+  width: 32px;
+}
+#inspection .drawing-pager [aria-pressed=true] { width: 62px; min-width: 54px }
+#inspection .drawing-pager [aria-pressed=true] i { width: 46px }
+
+/* --elapsed is registered with inherits:false on the mark. Pass its
+   computed percentage to the rounded fill without starting a second clock. */
+#inspection.playing .drawing-pager [aria-pressed=true] i {
+  --fill: var(--elapsed);
+  background: #fff5;
+}
+#inspection.playing .drawing-pager [aria-pressed=true] i::after {
+  content: "";
+  display: block;
+  width: var(--fill);
+  height: 100%;
+  border-radius: inherit;
+  background: white;
+}

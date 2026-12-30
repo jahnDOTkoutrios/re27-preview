@@ -20,5 +20,7 @@
   const rendered=document.currentScript.hasAttribute('data-sequence')&&!freeScroll&&
     !params.has('motion')&&!params.has('assembly')&&params.get('snap')!=='guided'
   link.href=rendered?(matchMedia('(max-aspect-ratio:2/3)').matches?'./portrait/':'./wide/')+'000.webp':'../assembly/detail-4096.webp?v=15hwgey'
+  const revision=document.currentScript.dataset.sequence
+  if(rendered&&revision)link.href+='?v='+encodeURIComponent(revision)
   document.head.append(link)
 })()

@@ -12,7 +12,7 @@
   const last = 300
   const base = 240
   const dir = portrait.matches ? './portrait/' : './wide/'
-  const still = n => dir + String(n).padStart(3,'0') + '.webp?v=4'
+  const still = n => dir + String(n).padStart(3,'0') + '.webp?v=5'
   stage.className = 'optic-pass'
   stage.setAttribute('aria-hidden','true')
   cover.alt = ''
@@ -30,7 +30,7 @@
       if (frame === last) cover.src = still(last)
       player = window.createSequence(canvas, {
         last, initial:frame/last, still,
-        src:key => dir + String(key).padStart(2,'0') + '.bin?v=4',
+        src:key => dir + String(key).padStart(2,'0') + '.bin?v=5',
         present:i => {
           stage.dataset.frame = i
           cover.hidden = true
