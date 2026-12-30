@@ -24,7 +24,8 @@
   const focusPack = key => key >= 3 && key <= 63
   // Reuse the lens preload and unchanged packs on repeat visits.
   const heatsinkPack = key => key >= 24 && key <= 47
-  const packVersion = key => heatsinkPack(key) ? '8zl'
+  const stopPack = key => key >= 29 && key <= 47
+  const packVersion = key => stopPack(key) ? '8zm' : heatsinkPack(key) ? '8zl'
     : (key >= 48 && key <= 58) || key >= 68 ? '8zb'
     : (key >= 8 && key <= 20) || key >= 65 ? '8za'
     : key >= 21 && key <= 23 ? '8z'
@@ -35,7 +36,7 @@
     if (!sharp && focus !== 'sharp' && focusPack(key)) {
       // B appears during inspection and again as the camera pulls back.
       const board = key <= 23 || key === 61 || key === 62
-      const version = heatsinkPack(key) ? '4' : board ? '3' : '1'
+      const version = stopPack(key) ? '5' : heatsinkPack(key) ? '4' : board ? '3' : '1'
       return './focus/' + focus + '/' + layout + file + version
     }
     return dir + file + packVersion(key)
@@ -174,8 +175,10 @@
       src:pack, fallback:key => pack(key,true),
       present:i => {
         align(i)
-        cover.hidden = true
-        canvas.style.visibility = 'visible'
+        if (!cover.hidden) {
+          cover.hidden = true
+          canvas.style.visibility = 'visible'
+        }
       }
     })
   }

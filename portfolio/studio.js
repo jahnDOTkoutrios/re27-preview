@@ -149,6 +149,18 @@
     }
     pictures.tabIndex = 0
     let stops = [], active = 0, measure = null
+    const looping = () => nativeGallery() && !free && works.length >= 5
+    let origin = 0
+    // Put a few prints on either side of the current one. Only the visual
+    // order changes. Captions, keyboard stops and reading order stay 01–08.
+    function arrange(index) {
+      origin = loop(index - Math.floor((works.length - 1) / 2),works.length)
+      works.forEach((work,i) => { work.style.order = i < origin ? '1' : '' })
+      // The first print alone is inset to the text margin.
+      const inset = parseFloat(getComputedStyle(works[0]).scrollMarginInlineStart)
+      const left = works[origin].offsetLeft - (origin === 0 ? inset : 0)
+      stops = works.map((work,i) => ({index:i,x:work.offsetLeft - left - (i === 0 ? inset : 0)}))
+    }
     const choose = (i, instant = false) => {
       if (drive?.enabled()) {
         if (instant) drive.render()
@@ -177,12 +189,19 @@
       const end = pictures.scrollWidth - pictures.clientWidth
       if (nativeGallery()) show.style.removeProperty('--travel')
       else if (drive) show.style.setProperty('--travel', (end + railStart() + corner())+'px')
-      const start = works[0].offsetLeft
-      stops = []
-      for (let i=0;i<works.length;i+=step) {
-        const x = Math.min(end,works[i].offsetLeft-start)
-        if (stops.length && x-stops.at(-1).x<2) break
-        stops.push({index:i,x})
+      if (looping()) arrange(first ?? 0)
+      else {
+        if (origin) {
+          works.forEach(work => { work.style.order = '' })
+          origin = 0
+        }
+        const start = works[0].offsetLeft
+        stops = []
+        for (let i=0;i<works.length;i+=step) {
+          const x = Math.min(end,works[i].offsetLeft-start)
+          if (stops.length && x-stops.at(-1).x<2) break
+          stops.push({index:i,x})
+        }
       }
       marked = -1
       pages.replaceChildren()
@@ -195,7 +214,7 @@
       })
       // Respect a restored horizontal offset on entry. On resize align
       // the chosen print with its new measured position.
-      if (!nativeGallery() || first != null) choose(Math.min(stops.length-1,Math.floor((first ?? 0)/step)),true)
+      if (looping() || !nativeGallery() || first != null) choose(Math.min(stops.length-1,Math.floor((first ?? 0)/step)),true)
       mark()
     }
     layout()
@@ -205,6 +224,29 @@
     if (campaignGallery) {
       narrow.addEventListener('change',layout)
       addEventListener('pageshow',mark)
+      // Never rewrite scrollLeft during a swipe or its momentum. Once the
+      // browser snaps, rotate only when we run low on prints on either side.
+      function settlePrints() {
+        if (!looping()) return
+        const slot = loop(active - origin,works.length)
+        if (slot >= 2 && slot < works.length - 2) return
+        arrange(active)
+        choose(active,true)
+      }
+      if ('onscrollend' in pictures) pictures.addEventListener('scrollend',settlePrints)
+      else {
+        // Earlier Safari has no scrollend. A pause with a finger still
+        // on the glass isn't the end of a gesture.
+        let timer, touching = false
+        function idle() {
+          clearTimeout(timer)
+          if (!touching && looping()) timer = setTimeout(settlePrints,160)
+        }
+        for (const event of ['touchstart','touchend','touchcancel']) {
+          pictures.addEventListener(event,e => { touching = !!e.touches.length; idle() },{passive:true})
+        }
+        pictures.addEventListener('scroll',idle,{passive:true})
+      }
     }
     pictures.addEventListener('scroll',mark,{passive:true})
     // A focused spread can stay focused long after scrolling back to the bulb.

@@ -19,7 +19,7 @@ window.createSequence = function createSequence(canvas, {last, src, fallback, st
   const missingStills = new Set()
   const endpoint = i => still && (i === 0 || i === last) && !missingStills.has(i)
   let ctx, target = -1, painted = -1, replacing = false, packs = [], nearby = []
-  let stride = 0, decodeLimit = capacity
+  let stride = 0, repeats = 0, decodeLimit = capacity
   let stopped = false, paused = false, fast = false, repaint = 0, resolve
   const ready = new Promise(done => { resolve = done })
 
@@ -253,11 +253,13 @@ window.createSequence = function createSequence(canvas, {last, src, fallback, st
       files.delete(i)
       failed.delete(i)
     }
-    // During a fast, predictable phone move only decode the requested
-    // image and the next two samples. Keep the cache for reversals and
-    // widen the window immediately when a swipe changes pace or direction.
+    // Button flights supply their next two samples. Avoid decoding
+    // intervening poses. Use the same limit for steady fast scrolling.
     const step = direction*speed
-    decodeLimit = phone && fast && (forecast || step === stride) ? 3 : capacity
+    // Wheel deltas often repeat briefly during acceleration.
+    repeats = !forecast && fast && step === stride ? repeats + 1 : 0
+    const predictable = repeats >= (phone ? 1 : 4)
+    decodeLimit = forecast || predictable ? 3 : capacity
     stride = step
     const order = new Set(forecast ? [n,...forecast] : [n,n+step,n+2*step])
     for (let d=1; d<=capacity; d++) {
@@ -265,7 +267,10 @@ window.createSequence = function createSequence(canvas, {last, src, fallback, st
       order.add(n-direction*d)
       order.add(n+direction*(2*d))
     }
-    nearby = [...order].filter(i => i>=0 && i<=last).slice(0,capacity)
+    // At the lit bulb keep just the endpoint and two reverse frames
+    // ready while the visitor scrolls on to the shop.
+    nearby = n === last ? [last,last-1,last-2].filter(i => i>=0)
+      : [...order].filter(i => i>=0 && i<=last).slice(0,capacity)
     for (const i of images.keys()) if (!nearby.includes(i)) discard(i)
     pump()
   }

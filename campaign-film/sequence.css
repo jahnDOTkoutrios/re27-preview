@@ -432,13 +432,16 @@ html[data-snap=edges] #exploded.parked.in-scene.show-message{touch-action:auto}
     --snap-inset:calc(var(--gutter) - 2px);
     scroll-snap-type:x mandatory;
     scroll-padding-inline-start:var(--snap-inset);
+    padding-inline-start:var(--snap-inset);
     padding-inline-end:calc(100% - var(--print-width) - var(--snap-inset))
   }
+  /* Keep the extra inset on print 01 when it wraps around beside 08. */
   [data-view=flow][data-heading=studio]:not([data-snap=off]) #collaborations .work:first-child{
+    margin-inline-start:calc(var(--pad) - var(--snap-inset));
     scroll-margin-inline-start:calc(var(--pad) - var(--snap-inset))
   }
   [data-view=flow][data-heading=studio] #collaborations .work{
-    width:var(--print-width);scroll-snap-align:start;
+    width:var(--print-width);scroll-snap-align:start;scroll-snap-stop:always;
     opacity:1;translate:none;transform:none
   }
   [data-view=flow][data-heading=studio] #collaborations [data-reveal]{animation:none}
