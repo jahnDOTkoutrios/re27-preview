@@ -435,6 +435,11 @@ html[data-snap=edges] #exploded.parked.in-scene.show-message{touch-action:auto}
     padding-inline-start:var(--snap-inset);
     padding-inline-end:calc(100% - var(--print-width) - var(--snap-inset))
   }
+  /* A circulating row already has neighbours. Don't expose the empty
+     end padding if a second swipe interrupts the previous snap. */
+  [data-view=flow][data-heading=studio]:not([data-snap=off]) #collaborations .pictures.looping{
+    padding-inline-end:var(--snap-inset);overscroll-behavior-x:none
+  }
   /* Keep the extra inset on print 01 when it wraps around beside 08. */
   [data-view=flow][data-heading=studio]:not([data-snap=off]) #collaborations .work:first-child{
     margin-inline-start:calc(var(--pad) - var(--snap-inset));
@@ -484,6 +489,13 @@ html.re27-overlay.replay-held{
    and Services with A closer look, including on narrow screens. */
 .frame-tour #sections[data-nav="3b"][data-picker=bottom]{
   --nav-line:clamp(44px,11.4vw,48px)
+}
+@media(max-width:740px){
+  /* Preserve the gap between stills as the four rows fit above the dock. */
+  .frame-tour #sections[data-nav="3b"][data-picker=bottom]{
+    --nav-line:clamp(38px,(100dvh - var(--bottom) - var(--key) - 84px) / 4,clamp(44px,12.3vw,51px));
+    --thumb:min(clamp(52px,18vw,76px),(var(--nav-line) - 8px) * 16 / 9)
+  }
 }
 .frame-tour #sections[data-nav="3b"][data-picker=bottom] .nav-layout>div:last-child{
   --studio-line:calc(var(--nav-line) / 2);

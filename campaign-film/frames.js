@@ -1,6 +1,6 @@
 // One pose per WebP. The campaign owns the scroll clock and the canvas layout.
 // src takes a pack number. still takes a frame number (optional).
-window.createSequence = function createSequence(canvas, {last, src, fallback, still, warm=false, initial=0, present, packSize=6}) {
+window.createSequence = function createSequence(canvas, {last, src, fallback, still, warm=false, initial=0, present, packSize=6, scrollEnd=0}) {
   const phone = matchMedia('(max-width:820px), (pointer:coarse)').matches
   // Keep every pose at its native resolution. A decoded wide frame alone
   // takes about 7.4 MiB, so retain fewer neighbours on modest devices.
@@ -19,7 +19,7 @@ window.createSequence = function createSequence(canvas, {last, src, fallback, st
   const missingStills = new Set()
   const endpoint = i => still && (i === 0 || i === last) && !missingStills.has(i)
   let ctx, target = -1, painted = -1, replacing = false, packs = [], nearby = []
-  let stride = 0, repeats = 0, decodeLimit = capacity
+  let travel = 0, priorSpeed = 0, streak = 0, previousPose = 0, stride = 0, repeats = 0, decodeLimit = capacity
   let stopped = false, paused = false, fast = false, repaint = 0, resolve
   const ready = new Promise(done => { resolve = done })
 
@@ -216,12 +216,19 @@ window.createSequence = function createSequence(canvas, {last, src, fallback, st
   }
 
   function draw(progress, forecast) {
-    const n = Math.round(Math.min(1,Math.max(0,progress))*last)
-    if (stopped || !Number.isFinite(n) || n === target) return
+    const pose = Math.min(1,Math.max(0,progress))*last
+    if (stopped || !Number.isFinite(pose)) return
+    const velocity = pose - previousPose
+    streak = Math.abs(velocity - priorSpeed)<0.5 && !forecast ? streak + 1 : 0
+    priorSpeed = velocity
+    previousPose = pose
+    const n = Math.round(pose)
+    if (n === target) return
     const direction = n === 0 ? 1 : n === last ? -1 : n > target ? 1 : -1
     const delta = Math.abs(n-target)
     const jump = target < 0 || delta > packSize
     const speed = jump ? 1 : delta
+    travel = jump || forecast || n >= scrollEnd ? 0 : delta + (direction === Math.sign(stride) ? travel : 0)
     target = n
     if (paused) return
     // Paint any available intermediate before discarding the old window.
@@ -232,10 +239,16 @@ window.createSequence = function createSequence(canvas, {last, src, fallback, st
     // A direct landing on the lit bulb needs only its poster. Never drop
     // the matching pack from the queue, in case the poster fails to load.
     const parked = n === 0 || n === last
+    // Once a finger swipe is underway, use the existing compressed
+    // window for a longer lead. Keep the ordinary idle, button and
+    // data-saving budgets, with no extra decoded images.
+    const swiping = phone && !slow && !parked && travel >= 4*packSize
     const reach = jump && n === last && endpoint(n) ? 0 :
       slow ? (parked ? 0 : 1) : parked ? 2 : !fast ? 3 : phone ? 4 : 5
+    // Don't extend prefetch past the last scroll stop into the join.
+    const lead = swiping ? Math.max(reach, Math.min(7, direction>0 ? group(scrollEnd)-key : key)) : reach
     packs = [key]
-    for (let j=1; j<=reach; j++) {
+    for (let j=1; j<=lead; j++) {
       const ahead = key+j*direction
       if (ahead >= 0 && ahead <= end) packs.push(ahead)
     }
@@ -261,7 +274,22 @@ window.createSequence = function createSequence(canvas, {last, src, fallback, st
     const predictable = repeats >= (phone ? 1 : 4)
     decodeLimit = forecast || predictable ? 3 : capacity
     stride = step
-    const order = new Set(forecast ? [n,...forecast] : [n,n+step,n+2*step])
+    // An even 1.5-frame scroll alternates between integer steps of 1
+    // and 2. Predict in continuous rail space, then round each sample.
+    let order
+    // A third parallel decoder already covers the slower desktop strides.
+    const threshold = parallel === 3 ? 2.5 : 1
+    if (!forecast && !jump && !parked && velocity*direction > threshold && streak >= 8 &&
+        Math.abs(velocity-step) > 1e-6) {
+      const next = pose+velocity
+      const first = Math.round(next)
+      const side = next >= first ? 1 : -1
+      order = new Set([n,first,Math.round(next+velocity),first+side,first-side])
+      // Keep the adjacent candidate for an uncertain rounding boundary.
+      decodeLimit = predictable && Math.abs(next-first)<0.25 ? 3 : 4
+    } else {
+      order = new Set(forecast ? [n,...forecast] : [n,n+step,n+2*step])
+    }
     for (let d=1; d<=capacity; d++) {
       order.add(n+direction*(2*d-1))
       order.add(n-direction*d)

@@ -150,7 +150,17 @@
     pictures.tabIndex = 0
     let stops = [], active = 0, measure = null
     const looping = () => nativeGallery() && !free && works.length >= 5
-    let origin = 0
+    let origin = 0, near = false
+    // The next print may currently be on the other end of the row.
+    // Prepare it by logical number, before Safari sees the new order.
+    function prepare(index) {
+      if (!near || !looping()) return
+      for (const offset of [0,1,-1,2,-2]) {
+        const image = works[loop(index+offset,works.length)].querySelector('img')
+        if (image.loading !== 'eager') image.loading = 'eager'
+        if (offset) image.decode?.().catch(()=>{})
+      }
+    }
     // Put a few prints on either side of the current one. Only the visual
     // order changes. Captions, keyboard stops and reading order stay 01–08.
     function arrange(index) {
@@ -173,6 +183,7 @@
       active = stops.reduce((best,stop,i) => Math.abs(x-stop.x)<Math.abs(x-stops[best].x) ? i : best,0)
       if (active === marked) return
       marked = active
+      prepare(active)
       printLabels?.forEach((label,i) => label.classList.toggle('visible', i === stops[active].index))
       show.classList.toggle('turned', active > 0)
       Array.from(pages.children).forEach((dot,i) => {
@@ -189,6 +200,7 @@
       const end = pictures.scrollWidth - pictures.clientWidth
       if (nativeGallery()) show.style.removeProperty('--travel')
       else if (drive) show.style.setProperty('--travel', (end + railStart() + corner())+'px')
+      if (campaignGallery) pictures.classList.toggle('looping',looping())
       if (looping()) arrange(first ?? 0)
       else {
         if (origin) {
@@ -221,32 +233,52 @@
     const resize = new ResizeObserver(layout)
     resize.observe(works[0])
     resize.observe(pictures)
+    if (drive) {
+      // Start as the section approaches. On a direct link the visitor
+      // can swipe before the first intersection callback.
+      const warm = new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting) loadPrints()
+      },{rootMargin:'75% 0px'})
+      function loadPrints() {
+        warm.disconnect()
+        near = true
+        prepare(active)
+        if (!nativeGallery() || !navigator.connection?.saveData) {
+          works.forEach(work => { work.querySelector('img').loading = 'eager' })
+        }
+      }
+      if (nativeGallery() && location.hash === '#collaborations') loadPrints()
+      else warm.observe(show)
+    }
     if (campaignGallery) {
       narrow.addEventListener('change',layout)
       addEventListener('pageshow',mark)
       // Never rewrite scrollLeft during a swipe or its momentum. Once the
       // browser snaps, rotate only when we run low on prints on either side.
+      let timer, touching = false
       function settlePrints() {
-        if (!looping()) return
+        clearTimeout(timer)
+        if (touching || !looping()) return
+        mark()
         const slot = loop(active - origin,works.length)
-        if (slot >= 2 && slot < works.length - 2) return
+        // Keep at least three prints ahead on an eight-print rail.
+        // A rapid second swipe can start before the first scrollend.
+        const buffer = Math.min(3,Math.floor((works.length - 1)/2))
+        if (slot >= buffer && slot < works.length - buffer) return
         arrange(active)
         choose(active,true)
       }
-      if ('onscrollend' in pictures) pictures.addEventListener('scrollend',settlePrints)
-      else {
-        // Earlier Safari has no scrollend. A pause with a finger still
-        // on the glass isn't the end of a gesture.
-        let timer, touching = false
-        function idle() {
-          clearTimeout(timer)
-          if (!touching && looping()) timer = setTimeout(settlePrints,160)
-        }
-        for (const event of ['touchstart','touchend','touchcancel']) {
-          pictures.addEventListener(event,e => { touching = !!e.touches.length; idle() },{passive:true})
-        }
-        pictures.addEventListener('scroll',idle,{passive:true})
+      // A touch can interrupt a snap without delivering scrollend.
+      // Wait for quiet on both paths and never recenter under a finger.
+      function idle() {
+        clearTimeout(timer)
+        if (!touching && looping()) timer = setTimeout(settlePrints,100)
       }
+      for (const event of ['touchstart','touchend','touchcancel']) {
+        pictures.addEventListener(event,e => { touching = !!e.touches.length; idle() },{passive:true})
+      }
+      pictures.addEventListener('scrollend',settlePrints)
+      pictures.addEventListener('scroll',idle,{passive:true})
     }
     pictures.addEventListener('scroll',mark,{passive:true})
     // A focused spread can stay focused long after scrolling back to the bulb.
@@ -398,14 +430,6 @@
     // Avoid a second frame of latency on the entry and on fast reversals.
     addEventListener('scroll',render,{passive:true})
     new ResizeObserver(render).observe(show)
-    // Hidden overflow can defer off-screen loading. Fetch the rest of the
-    // photographs as the project approaches, before a long swipe needs them.
-    const warm = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return
-      if (!nativeGallery()) works.forEach(work => { work.querySelector('img').loading = 'eager' })
-      warm.disconnect()
-    },{rootMargin:'75% 0px'})
-    warm.observe(show)
     mode.addEventListener('change',render)
     addEventListener('pageshow',render)
 

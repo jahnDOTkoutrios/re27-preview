@@ -484,7 +484,11 @@
   }
   reduce.addEventListener?.('change',()=>{enabled=!manualOff&&!save&&!reduce.matches;layout()})
   addEventListener('assemblyview',queue)
-  addEventListener('scroll',queue,{passive:true,capture:true})
+  // Only the transparent A–F rail moves. Reels stay fixed until the
+  // document, a sheet, or the assembly view itself changes.
+  addEventListener('scroll',event=>{
+    if(!event.target.classList?.contains('part-rail'))queue()
+  },{passive:true,capture:true})
   addEventListener('resize',queue)
   addEventListener('pageshow',()=>{hidden=false;layout()})
   addEventListener('pagehide',()=>{hidden=true;for(const r of reels){finish(r);play(r,null)}})

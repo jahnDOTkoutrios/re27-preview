@@ -577,16 +577,18 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     if(tween||pageFrame)return 'wait'
     if(trial.film)return dir>0?'film':''
     if(!travel&&!engaged)return ''
+    if(edges){
+      // Native rail movement needs no page measurements between the ends.
+      let next=''
+      if(frame)next='wait'
+      else if(point===6)next=dir<0?'undo':''
+      else if(dir<0&&rail.scrollTop<=.5)next='back'
+      else if(dir>0&&rail.scrollTop>=5*stopHeight-.5)next='join'
+      return next&&root.getBoundingClientRect().top>=-1.5?next:''
+    }
     const top=root.getBoundingClientRect().top
     if(travel&&top>1.5)return dir>0?'film':''
     if(top< -1.5&&!(travel&&current()===0&&dir<0))return ''
-    if(edges){
-      if(frame)return 'wait'
-      if(point===6)return dir<0?'undo':''
-      if(dir<0&&rail.scrollTop<=.5)return 'back'
-      if(dir>0&&rail.scrollTop>=5*stopHeight-.5)return 'join'
-      return ''
-    }
     if((travel?current():point)===0&&dir<0)return busy()?'wait':flower?'previous':'back'
     if(travel)return ''
     if(point===6&&dir>0)return phase===1?(cards?'advance':''):'wait'
@@ -847,8 +849,10 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
         point=Math.max(0,Math.min(5,x))
         show(point)
       }else if(Math.abs(point-x)>.52)choose(Math.round(x),'native')
-      clearTimeout(timer)
-      timer=setTimeout(()=>trace?.('railEnd',point,Math.round(rail.scrollTop)),140)
+      if(trace){
+        clearTimeout(timer)
+        timer=setTimeout(()=>trace('railEnd',point,Math.round(rail.scrollTop)),140)
+      }
     },{passive:true})
   }
   // A-F taps have a different clock from free scrolling. Keep the native

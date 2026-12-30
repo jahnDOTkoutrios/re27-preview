@@ -36,7 +36,8 @@
     if (!sharp && focus !== 'sharp' && focusPack(key)) {
       // B appears during inspection and again as the camera pulls back.
       const board = key <= 23 || key === 61 || key === 62
-      const version = stopPack(key) ? '5' : heatsinkPack(key) ? '4' : board ? '3' : '1'
+      const version = focus === 'subtle' && layout === 'portrait/' ? '6'
+        : stopPack(key) ? '5' : heatsinkPack(key) ? '4' : board ? '3' : '1'
       return './focus/' + focus + '/' + layout + file + version
     }
     return dir + file + packVersion(key)
@@ -171,7 +172,7 @@
   }
   function createPlayer(warm=false) {
     return window.createSequence(canvas, {
-      last, packSize, initial:frame/last, still, warm,
+      last, packSize, scrollEnd:base, initial:frame/last, still, warm,
       src:pack, fallback:key => pack(key,true),
       present:i => {
         align(i)

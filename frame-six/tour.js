@@ -141,6 +141,9 @@
     track.append(...names)
     label.append(track)
     index.append(label)
+    // The campaign uses the caption beside or below the canvas at all
+    // widths. Its hidden key label needs no observers or layout reads.
+    if(sequence&&bottomCaption)return
     const mobile=snapParts&&matchMedia('(max-width:860px), (pointer:coarse)')
     let shown=-1,hovered=-1,leave
     function fit(){
@@ -1329,7 +1332,13 @@
       const i=Math.min(cameras.length-2,Math.floor(position))
       return between(cameras[i],cameras[i+1],position-i)
     }
+    let linesHidden=false
     function fadeLines(position){
+      // Once the opening lines are gone, avoid rewriting their styles
+      // until the user scrolls back towards the lens.
+      const hidden=position>=.072+.024*(lines?.length||0)
+      if(sequence&&hidden&&linesHidden)return
+      linesHidden=hidden
       const property=trial.edgeScroll?'--line-opacity':'opacity'
       lines?.forEach((line,i)=>line.style.setProperty(property,1-smooth((position-i*.024)/.072)))
     }
