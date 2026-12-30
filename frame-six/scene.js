@@ -247,7 +247,8 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     pageTo(cardsGoal(),'editions')
   }
   // Both layouts share the same entrance and anchored zoom.
-  const slideInMs=trial.sequence?570:760,zoomInMs=trial.sequence?280:490,zoomOutMs=trial.sequence?160:420
+  const iris=trial.sequence?.useIris
+  const slideInMs=iris?570:760,zoomInMs=iris?280:490,zoomOutMs=iris?160:420
   // Follow the actual compositor clock. Showing the controls must not
   // interrupt the camera animation or start a second move to A.
   let cueFrame=0,pendingTap=null
@@ -468,7 +469,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     const path=(from,to)=>overview?[
       {...offset(from),easing},{...offset(to),offset:slideEnd},offset(to)
     ]:[{...offset(from),easing},offset(to)]
-    if(trial.sequence){
+    if(iris){
       filmAnimation=trial.sequence.iris(hero,motion,slideEnd)
     }else{
       filmAnimation=hero.animate(path(0,-filmRun),motion)
@@ -480,7 +481,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     if(overview){
       trace?.('overview',forward?1:0)
       cameraAnimations=revealLens(motion,slideEnd)
-      if(trial.sequence)cameraAnimations.push(hero.querySelector('h1').animate(
+      if(iris)cameraAnimations.push(hero.querySelector('h1').animate(
         [{opacity:1},{opacity:0,offset:.22},{opacity:0}],motion))
       if(forward)cueLens(cameraAnimations[0],slideMs)
     }

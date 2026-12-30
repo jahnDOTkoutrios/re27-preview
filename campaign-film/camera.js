@@ -54,7 +54,27 @@
   }, {rootMargin:'50% 0px'}).observe(root)
   document.addEventListener('visibilitychange',update)
 
+  // The entry uses the actual first frame for A. The other six bands
+  // are the screws and B–F from frame 262, cropped to 256 × 864 at y=224.
+  // Reuse the campaign's rise delays as the stage slides up below the film.
+  const useIris = new URLSearchParams(location.search).get('transition') === 'iris'
+  const stack = document.createElement('div')
+  if (!useIris) {
+    stack.className = 'entry-stack'
+    stack.setAttribute('aria-hidden','true')
+    const cuts = [0,99,200,293,528,724,864]
+    for (let i=1; i<cuts.length; i++) {
+      const band = document.createElement('span')
+      band.className = 'depth-band'
+      band.style.setProperty('--order',i)
+      band.style.height = cuts[i]-cuts[i-1]+'px'
+      band.style.backgroundPositionY = -cuts[i-1]+'px'
+      stack.append(band)
+    }
+    stage.after(stack)
+  }
   trial.sequence = {
+    useIris,
     part(i) {
       stage.style.opacity = ''
       seek(i === -1 ? last : Math.max(0,i)*48)
@@ -85,14 +105,33 @@
         {...mask(0),offset:edge+.09},mask(0)
       ],motion)
     },
-    enter(motion) {
+    enter(motion,start) {
       entering = true
       seek(0)
       entering = false
-      return stage.animate([
+      if (useIris) return [stage.animate([
         {transform:'scale(1.16)',easing:'cubic-bezier(.35,0,.18,1)'},
         {transform:'scale(1)'}
+      ],motion)]
+
+      // Frame zero's rim is at 219/1152 in both exports. Anchor the zoom
+      // there and leave room below the wide view for the floating controls.
+      const height = stage.offsetHeight
+      const rim = stage.offsetTop + height*219/1152
+      const room = bench.offsetHeight - rim - Math.min(72,bench.offsetHeight*.10)
+      const wide = room/1025 // full assembly in frame 262, from y=43 to 1068
+      const close = height*(735/1152)/177 // lens heights in frames 0 and 262
+      const zoom = (node,from,to) => node.animate([
+        {transform:from},
+        {transform:from,offset:start,easing:'cubic-bezier(.33,0,.25,1)'},
+        {transform:to}
       ],motion)
+      const lower = (y,k) => 'translateY('+y+'px) scale('+k+')'
+      stage.style.transformOrigin = '50% '+(100*219/1152)+'%'
+      return [
+        zoom(stage,'scale('+wide/close+')','scale(1)'),
+        zoom(stack,lower(rim+181*wide,wide),lower(bench.offsetHeight+4,close))
+      ]
     }
   }
 })()

@@ -1456,7 +1456,7 @@
     // computed layout. Animate the camera and its seven layers on the
     // film's timeline, including the pullback when returning to the hero.
     function revealLens(motion,start){
-      if(sequence)return [sequence.enter(motion)]
+      if(sequence)return sequence.enter(motion,start)
       const nodes=[model,...planes.map(p=>p.layer)]
       function snapshot(view){
         pose=view

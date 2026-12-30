@@ -17,3 +17,20 @@ html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-inde
     inset:calc(46% - var(--optic-height) / 2) 0 auto;height:var(--optic-height)
   }
 }
+
+/* The stack is visible only for the reversible film transition. Its
+   container stays in render coordinates, with the six pieces free to rise. */
+#exploded .entry-stack{
+  position:absolute;top:0;left:50%;margin-left:-128px;width:256px;
+  transform-origin:50% 0;visibility:hidden;pointer-events:none
+}
+#exploded:is(.intro-in,.intro-out) .entry-stack{visibility:visible}
+#exploded .entry-stack .depth-band{
+  display:block;position:static;width:100%;background-image:url(entry.webp)
+}
+/* On phones, let the screws pass the caption before the text appears. */
+@media(max-width:860px){
+  html.re27-overview #exploded.parked.intro-in.has-caption:has(.entry-stack) .tour-card.part-readout{
+    transition:opacity .19s ease-out .16s
+  }
+}
