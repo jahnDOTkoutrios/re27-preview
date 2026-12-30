@@ -250,6 +250,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
   }
   // Both layouts share the same entrance and anchored zoom.
   const iris=trial.sequence?.useIris
+  const elastic=edges&&trial.sequence&&!flower&&!iris&&new URLSearchParams(location.search).get('entrySnap')==='elastic'
   const slideInMs=iris?570:760,zoomInMs=iris?280:490,zoomOutMs=iris?160:420
   // Follow the actual compositor clock. Showing the controls must not
   // interrupt the camera animation or start a second move to A.
@@ -434,6 +435,9 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     report()
   }
   function glide(forward){
+    // Transfer the exact preview displacement into the normal WAAPI path.
+    const lead=pull?.px||0
+    resetPull()
     room(true)
     if(overview){
       root.classList.add('wide-view')
@@ -478,7 +482,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
       // Clear the extra toolbar bleed during the zoom, after the image has
       // left the screen. The rail itself and both resting poses stay put.
       const compact = overview && trial.sequence && matchMedia('(max-width:700px) and (orientation:portrait)').matches
-      const filmPath = path(0,-filmRun)
+      const filmPath = path(forward?-lead:0,-filmRun)
       if (compact) {
         filmPath[1] = {...offset(-filmHeight),offset:slideEnd,easing:'ease-out'}
       }
@@ -487,7 +491,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
       // directions meet the same stationary rim before the zoom.
       const desktop = overview && trial.sequence && matchMedia('(min-width:861px) and (orientation:landscape)').matches
       const startRun = compact ? stageRun*.86 : desktop ? stageRun*.82 : stageRun
-      stageAnimation=pin.animate(path(startRun,0),motion)
+      stageAnimation=pin.animate(path(startRun,forward?0:lead),motion)
     }
     setFilm(!forward)
     const flight=filmAnimation
@@ -594,11 +598,62 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     else if(a==='step')choose(point+dir,source)
     else if(a==='wait')trace?.('blocked',travel?current():point,source)
   }
+  // Preview the boundary on the outgoing compositor layer. Page position,
+  // film playback, the camera and the A-F rail stay at their resting state.
+  let pull=null,releaseTimer=0,returnFrame=0
+  function resetPull(){
+    if(!pull)return
+    clearTimeout(releaseTimer)
+    cancelAnimationFrame(returnFrame)
+    releaseTimer=returnFrame=0
+    pull.node.style.translate=''
+    pull=null
+  }
+  function releasePull(){
+    if(!pull)return
+    const {node,dir,px}=pull
+    const start=performance.now()
+    clearTimeout(releaseTimer)
+    cancelAnimationFrame(returnFrame)
+    function settle(now){
+      const t=clamp((now-start)/285)
+      if(t===1||dialog()){resetPull();return}
+      pull.px=px*(1-t)**3*(1+3*t)
+      node.style.translate='0 '+(-dir*pull.px)+'px'
+      returnFrame=requestAnimationFrame(settle)
+    }
+    returnFrame=requestAnimationFrame(settle)
+  }
+  function preview(dir,distance,touch){
+    const now=performance.now()
+    if(!pull){
+      const limit=Math.min(138,Math.max(80,innerHeight*(touch ? .115 : .14)))
+      pull={dir,node:dir>0?hero:bench.parentElement,limit,start:now,amount:0,px:0}
+    }
+    clearTimeout(releaseTimer)
+    if(returnFrame){
+      cancelAnimationFrame(returnFrame)
+      returnFrame=0
+      // Recover the pull distance from the resisted position on re-grab.
+      pull.amount=2*pull.px/(.8+Math.sqrt(.64-.96*pull.px/pull.limit))
+      pull.start=now
+    }
+    pull.amount=touch?distance:pull.amount+distance
+    const ratio=clamp(pull.amount/pull.limit)
+    pull.px=pull.limit*ratio*(.8-.24*ratio)
+    pull.node.style.translate='0 '+(-dir*pull.px)+'px'
+    if(!touch)releaseTimer=setTimeout(releasePull,125)
+    return ratio===1||(!touch&&now-pull.start<85&&pull.amount>=Math.max(68,.7*pull.limit))
+  }
+  if(elastic)for(const ev of ['resize','blur','pagehide','re27sectiontrip','reviewchange']){
+    addEventListener(ev,()=>{if(pull){resetPull();finger=null}})
+  }
   let panTime=-Infinity,panDelta=0
   function wheel(e){
     if(e.ctrlKey||e.shiftKey||e.metaKey||!e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY)||dialog())return
     const dir=Math.sign(e.deltaY),now=performance.now()
     const a=action(dir)
+    if(pull&&(dir!==pull.dir||!a))resetPull()
     // Let native momentum come to rest at A or F. A new push may
     // leave either end immediately, even before the wheel goes quiet.
     const coasting=edges&&(a==='back'||a==='join')&&!e.deltaMode&&now-panTime<125&&
@@ -610,40 +665,64 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     if(!e.cancelable)return
     e.preventDefault();e.stopPropagation()
     if(coasting)return
+    if(elastic&&!residual&&(a==='film'||a==='back')){
+      const unit=e.deltaMode===2?innerHeight:e.deltaMode===1?16:1
+      if(!preview(dir,Math.abs(e.deltaY)*unit,false))return
+    }
     tail=now;direction=dir
     if(!residual)execute(a,dir,'wheel')
   }
   function start(e){
+    resetPull()
     if(!travel)direction=0
     if(e.touches.length!==1||dialog()||e.target.closest?.('button,a,input,select,textarea,#study-tools')){finger=null;return}
     const p=e.touches[0]
-    finger={id:p.identifier,x:p.clientX,y:p.clientY,taken:false,locked:!!tween||!!pageFrame||(!travel&&!railMode&&point!==6&&busy())}
+    finger={id:p.identifier,x:p.clientX,y:p.clientY,time:performance.now(),taken:false,locked:!!tween||!!pageFrame||(!travel&&!railMode&&point!==6&&busy())}
   }
   function drag(e){
     if(!finger||e.touches.length!==1||e.touches[0].identifier!==finger.id||!e.cancelable)return
     if(finger.taken){e.preventDefault();e.stopPropagation();return}
     const p=e.touches[0],dy=finger.y-p.clientY,dx=finger.x-p.clientX
+    if(pull&&dy*pull.dir<=0){resetPull();finger=null;return}
     if(Math.abs(dy)<3||Math.abs(dy)<=Math.abs(dx))return
     const dir=Math.sign(dy)
     const a=finger.locked?'wait':action(dir)
-    if(!a){finger=null;return}
+    if(!a){resetPull();finger=null;return}
     e.preventDefault();e.stopPropagation()
+    if(elastic&&(a==='film'||a==='back')){
+      if(!preview(dir,Math.abs(dy),true))return
+      finger.taken=true
+      execute(a,dir,'touch')
+      return
+    }
     const edgeSwipe=flower&&(a==='previous'||a==='undo')
     if(Math.abs(dy)<(a==='film'||edgeSwipe?5:18))return
     finger.taken=true
     execute(a,dir,'touch')
+  }
+  function finishTouch(e){
+    if(pull&&finger&&!finger.taken){
+      const {dir,amount,limit}=pull
+      const dt=performance.now()-finger.time
+      const a=dir>0?'film':'back'
+      if(e.type==='touchend'&&!dialog()&&dt<145&&amount>=Math.max(limit*.45,dt*.55)&&action(dir)===a)
+        execute(a,dir,'touch')
+      else releasePull()
+    }
+    finger=null
   }
   if(trial.bindGestures)trial.bindGestures({hero,root,model,action,execute,dialog,trace})
   else for(const node of flower?[root]:[hero,root]){
     node.addEventListener('wheel',wheel,capture)
     node.addEventListener('touchstart',start,{capture:true,passive:true})
     node.addEventListener('touchmove',drag,capture)
-    for(const ev of ['touchend','touchcancel'])node.addEventListener(ev,()=>{finger=null},{capture:true,passive:true})
+    for(const ev of ['touchend','touchcancel'])node.addEventListener(ev,finishTouch,{capture:true,passive:true})
   }
   addEventListener('keydown',e=>{
     if(dialog()||e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey||e.target.closest?.('input,textarea,button,select,a'))return
     const dir=['PageUp','ArrowUp'].includes(e.key)||e.key===' '&&e.shiftKey?-1:['PageDown','ArrowDown',' '].includes(e.key)?1:0
     if(!dir)return
+    resetPull()
     const a=action(dir)
     if(a){e.preventDefault();execute(a,dir,'key')}
     else if(edges&&engaged&&point<6){
@@ -655,6 +734,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
   if(travel)return
   if(!flower)hero.inert=!trial.film
   trial.arrive=(dest,replay=false)=>{
+    resetPull()
     if(flower){
       runwayTrip=null
       coast=approach=0;previousTop=undefined
@@ -733,6 +813,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     },{passive:true})
   }
   function visit(i){
+    resetPull()
     if(overview&&tween){
       // Only explicit controls can request the next move during the zoom.
       if(root.classList.contains('claim-ready'))pendingTap=i

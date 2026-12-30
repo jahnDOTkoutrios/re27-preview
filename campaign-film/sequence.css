@@ -1,3 +1,15 @@
+/* At fractional film positions the video and its poster can round to
+   opposite pixels. Let the reel alone define the moving edge. */
+.frame-compact-campaign #top[data-hero="film"] > .reel > .shot{
+  inset:-1px 0 auto;height:calc(100% + 2px)
+}
+/* The fold clips all exterior shadows until its very last frame. Keep
+   the glass rim inside the mask and rely on the fading backdrop for depth. */
+@media(min-width:681px){
+  [data-open-cards] .frame-compact-campaign .panel:is(#order,.campaign-sheet){
+    box-shadow:var(--edge-light)
+  }
+}
 /* Reserve the original tour's layout and controls. Only the artwork changes. */
 #exploded.motion-picture .model{visibility:hidden;pointer-events:none}
 /* The aperture stays at the actual viewport edge. A smooth gradient
@@ -171,12 +183,17 @@ html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-inde
       transform:scale(calc(1 - .11 * var(--fold,0)))
     }
   }
-  /* Track the entire shop rail and each installation separately so the
-     stacked photos can enter independently without changing size. */
+  /* Share one clock across the pair. In a stack each photo owns its
+     timeline. Its caption stays attached throughout the reveal. */
   @supports (view-timeline-name:--editions) and (animation-range:entry 0% entry 80%){
-    #versions,#about.triptych .studio-plates .edition-entry{
+    #versions,#about.triptych .studio-plates{
       view-timeline-name:--editions;view-timeline-inset:0
     }
+    @media(max-width:760px){
+      #about.triptych .studio-plates{view-timeline-name:none}
+      #about.triptych .studio-plates .edition-entry{view-timeline-name:--editions}
+    }
+    #about.triptych .edition-entry.entered>figcaption{animation:none}
     .frame-tour.frame-six #versions.entered a>picture,
     #about.triptych .edition-entry.entered>picture{
       animation:var(--entrance,edition-fade) ease-in-out both;
@@ -268,6 +285,9 @@ html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-inde
 
 /* The default desktop picker keeps the phone's two columns and four rows.
    Explicit desktop studies below can still use their own proportions. */
+.frame-compact-campaign #sections[data-nav="3b"]{
+  bottom:calc(var(--bottom) + var(--key) + 13px)
+}
 .frame-tour #sections[data-nav="3b"]:not([data-labels]){
   --thumb:clamp(48px,16.5vw,70px);
   --inset:max(clamp(12px,5vw,24px),env(safe-area-inset-left),env(safe-area-inset-right));

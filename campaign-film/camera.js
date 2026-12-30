@@ -16,7 +16,8 @@
   const settle = step / 2
   const dir = portrait.matches ? './portrait/' : './wide/'
   // Reuse the lens preload and unchanged packs on repeat visits.
-  const packVersion = key => (key >= 8 && key <= 20) || key >= 65 ? '8za'
+  const packVersion = key => (key >= 39 && key <= 58) || key >= 68 ? '8zb'
+    : (key >= 8 && key <= 20) || key >= 65 ? '8za'
     : key >= 21 && key <= 41 ? '8z'
     : key >= 42 && key <= 63 ? '8w' : '8'
   const still = n => dir + String(n).padStart(3,'0') + '.webp?v=' + packVersion(Math.floor(n / packSize))

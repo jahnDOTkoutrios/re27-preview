@@ -18,8 +18,8 @@
   const entrance = document.documentElement.dataset.entry
   const heading = document.documentElement.dataset.heading || 'original'
   const compactSpread = heading === 'studio'
-  const mobileGallery = compactSpread && view === 'flow' && document.currentScript.hasAttribute('data-mobile-gallery')
-  const nativeGallery = () => mobileGallery && narrow.matches
+  const campaignGallery = compactSpread && view === 'flow' && document.currentScript.hasAttribute('data-mobile-gallery')
+  const nativeGallery = () => campaignGallery && narrow.matches
   const stage = pictures.parentElement
   let printLabels
   if (compactSpread) {
@@ -66,6 +66,10 @@
   const corner = () => soften && !narrow.matches && !reduce.matches && innerHeight > 450
     ? Math.min(220,Math.round(innerHeight * .18)) : 0
   const opening = () => entrance === 'strip' ? works[0].offsetWidth : corner()
+  // Hold the first full spread briefly in scroll space. The same pixels
+  // retrace on reversal, with no timer or change to the enlargement.
+  const settle = () => campaignGallery ? Math.round(corner() * .6) : 0
+  const railStart = () => opening() + settle()
   const meter = document.documentElement.dataset.meter
   // Keep the other choices when comparing one aspect in the D drawer.
   const ending = document.documentElement.dataset.return || 'focus'
@@ -167,7 +171,7 @@
       const step = (cards || narrow.matches) ? 1 : 2
       const end = pictures.scrollWidth - pictures.clientWidth
       if (nativeGallery()) show.style.removeProperty('--travel')
-      else if (drive) show.style.setProperty('--travel', (end + opening() + corner())+'px')
+      else if (drive) show.style.setProperty('--travel', (end + railStart() + corner())+'px')
       const start = works[0].offsetLeft
       stops = []
       for (let i=0;i<works.length;i+=step) {
@@ -193,7 +197,7 @@
     const resize = new ResizeObserver(layout)
     resize.observe(works[0])
     resize.observe(pictures)
-    if (mobileGallery) {
+    if (campaignGallery) {
       narrow.addEventListener('change',layout)
       addEventListener('pageshow',mark)
     }
@@ -248,7 +252,7 @@
       bookmark = null
       removeEventListener('scroll',release,true)
     }
-    if (mobileGallery) narrow.addEventListener('change',() => {
+    if (campaignGallery) narrow.addEventListener('change',() => {
       if (!nativeGallery()) return
       bookmark = null
       show.classList.remove('held','passing')
@@ -299,7 +303,7 @@
   function horizontalScroll() {
     const mode = matchMedia('(prefers-reduced-motion:no-preference) and (min-height:451px)')
     const enabled = () => mode.matches && !nativeGallery()
-    const position = () => -pinTop() - opening()
+    const position = () => -pinTop() - railStart()
     const reach = () => pictures.scrollWidth - pictures.clientWidth
     // Use the chapter picker's existing route. It bookmarks the active
     // photograph, collapses the extra travel and moves focus to About.
@@ -316,7 +320,7 @@
       const end = reach()
       const y = position()
       if (skip) {
-        const disabled = end <= 0 || y < -1 || y > end + 1
+        const disabled = end <= 0 || y < -settle()-1 || y > end + 1
         if (skip.disabled !== disabled) skip.disabled = disabled
       }
       if (show.classList.contains('held')) return
@@ -351,15 +355,20 @@
 
     // Sideways input moves the same distance while the gallery is pinned.
     // Vertical gestures, including their momentum, stay with the browser.
-    const pinned = y => y >= -opening()-1 && y <= reach()+corner()+1
-    const move = (x,y) => window.scrollBy({top:Math.min(reach()+corner(),Math.max(-opening(),x))-y,behavior:'instant'})
+    const pinned = y => y >= -railStart()-1 && y <= reach()+corner()+1
+    function move(start,dx,y = start) {
+      // A deliberate sideways drag can turn the first spread immediately.
+      const from = dx > 0 && start >= -settle() ? Math.max(0,start) : start
+      const target = Math.min(reach()+corner(),Math.max(-railStart(),from+dx))
+      window.scrollBy({top:target-y,behavior:'instant'})
+    }
     pictures.addEventListener('wheel',e => {
       if (!enabled() || e.ctrlKey || e.metaKey || !e.cancelable || Math.abs(e.deltaX)<Math.max(1,Math.abs(e.deltaY)*1.5)) return
       const y = position()
       if (!pinned(y)) return
       e.preventDefault()
       const dx = e.deltaX * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? pictures.clientWidth : 1)
-      move(y+dx,y)
+      move(y,dx)
     },{passive:false})
     let drag
     pictures.addEventListener('pointerdown',e => {
@@ -377,7 +386,7 @@
         drag.active = true
         pictures.setPointerCapture(e.pointerId)
       }
-      move(drag.start+dx,position())
+      move(drag.start,dx,position())
     })
     const release = () => {drag = null}
     pictures.addEventListener('pointerup',release)
@@ -564,14 +573,17 @@
   document.documentElement.dataset.openCards = cardMotion
   if (cardMotion === 'scroll') openCards()
   else {
-    // Let frame-ui observe each card so stacked rows replay independently.
+    // On a native view timeline leave the animation attached. Adding it
+    // on intersection can paint a full-size photo for one frame in Safari.
+    const trackPlates = CSS.supports('(view-timeline-name:--editions) and (animation-range:entry 0% entry 80%)')
     for (const card of document.querySelectorAll('#finale .chapter-card,.studio-plates figure')) {
       const image = card.querySelector('img')
       const frame = document.createElement('picture')
       image.replaceWith(frame)
       frame.append(image)
       card.classList.add('edition-entry')
-      card.dataset.enter = ''
+      if (trackPlates && card.matches('.studio-plates figure')) card.classList.add('entered')
+      else card.dataset.enter = ''
     }
   }
 
