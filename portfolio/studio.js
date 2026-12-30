@@ -18,6 +18,7 @@
   const entrance = document.documentElement.dataset.entry
   const heading = document.documentElement.dataset.heading || 'original'
   const compactSpread = heading === 'studio'
+  const openingPair = compactSpread && view === 'flow' && document.currentScript.hasAttribute('data-opening-pair')
   const stage = pictures.parentElement
   let printLabels
   if (compactSpread) {
@@ -166,6 +167,13 @@
       const end = pictures.scrollWidth - pictures.clientWidth
       if (drive) show.style.setProperty('--travel', (end + opening() + corner())+'px')
       const start = works[0].offsetLeft
+      if (openingPair && narrow.matches) {
+        // Fit two photographs between the page margins with one real gutter.
+        const width = works[0].offsetWidth
+        const gap = works[1].offsetLeft - start - width
+        const pair = (pictures.clientWidth - 2 * start - gap) / (2 * width)
+        pictures.style.setProperty('--pair-scale',Math.min(1,pair).toFixed(5))
+      }
       stops = []
       for (let i=0;i<works.length;i+=step) {
         const x = Math.min(end,works[i].offsetLeft-start)
@@ -199,7 +207,13 @@
     pictures.addEventListener('pointercancel',() => { down = null })
     pictures.addEventListener('click',e => {
       if (!down || Math.hypot(down[0]-e.clientX,down[1]-e.clientY)>9) return
-      // Both sets of three prints span two different spreads.
+      // During the phone opening each visible print is a direct target.
+      if (openingPair && narrow.matches && drive?.enabled() && pinTop() > 1) {
+        const index = works.indexOf(e.target.closest('.work'))
+        if (index >= 0) choose(Math.min(index,stops.length-1))
+        return
+      }
+      // The smaller desktop prints span two different spreads.
       const prints = compactSpread && !narrow.matches
       if (drive?.enabled() && (((entrance === 'strip' || prints) && pinTop() + opening() > 2) ||
           (prints && show.getBoundingClientRect().bottom < innerHeight + corner() - 2))) {
@@ -404,7 +418,11 @@
         }
       }
       const inset = entrance === 'strip' ? opening() : 0
-      const t = reduce.matches || introInside() || (entrance && innerHeight <= 450) ? 0 : compactSpread
+      // Let the pair enter at half size. Grow it to the first portrait
+      // before the horizontal scroll starts. No extra sticky travel.
+      const t = reduce.matches || (entrance && innerHeight <= 450) ? 0
+        : introInside() ? openingPair ? clamp(bottom / Math.max(1,rect.height * 1.85)) : 0
+        : compactSpread
         ? clamp((bottom + turn) / (rect.bottom - top + turn))
         : entrance
         ? clamp((bottom + inset) / (rect.height + inset))

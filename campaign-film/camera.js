@@ -14,7 +14,7 @@
   const last = base + 120
   const settle = step / 2
   const dir = portrait.matches ? './portrait/' : './wide/'
-  const still = n => dir + String(n).padStart(3,'0') + '.webp?v=7'
+  const still = n => dir + String(n).padStart(3,'0') + '.webp?v=8'
   stage.className = 'optic-pass'
   stage.setAttribute('aria-hidden','true')
   cover.alt = ''
@@ -43,11 +43,46 @@
       const t = Math.max(0,(i-764)/(last-764))
       aperture.style.setProperty('--assembly',t*t*(3-2*t))
     }
+    // Follow the light actually on screen, including a delayed decode or
+    // a reversal. Only the last twenty poses illuminate the background.
+    if (i > last-20 || !(previous <= last-20)) {
+      const t = Math.max(0,1-(last-i)/20)
+      stage.style.setProperty('--lamp',t*t*(3-2*t))
+    }
+  }
+  // Keep native scroll time between the rendered poses. Reproject only
+  // the fractional part of a single step, using the camera that painted
+  // this frame. No second texture, blur or delayed easing on reversal.
+  const steps = trial.cameraSteps?.length === 3*base && trial.cameraSteps
+  let shown = -1, drawn = -1
+  function align(i) {
+    const canMove = steps && i <= base && frame <= base
+    const offset = canMove && Math.abs(frame-i)>1e-6 ? Math.max(-.5,Math.min(.5,frame-i)) : 0
+    const position = i + offset
+    if (shown === position && drawn === i) return
+    shown = position
+    if (offset) {
+      const j = 3 * (offset < 0 ? i-1 : i)
+      const x = steps[j] / 1e6, y = steps[j+1] / 1e6
+      // Invert the same step when the closer image is the next pose.
+      const u = offset < 0 ? offset/(1+x) : offset
+      const v = offset < 0 ? offset/(1+y) : offset
+      const rise = v * steps[j+2] / 1e6 * 100 / 1.75
+      canvas.style.transform = 'translate3d(-50%,'+rise+'%,0) scale('+(1+x*u)+','+(1+y*v)+')'
+    } else if (canvas.style.transform) {
+      canvas.style.transform = ''
+    }
+    placeLens(position)
+    if (i !== drawn) {
+      drawn = i
+      stage.dataset.frame = i
+    }
   }
   function seek(n) {
-    frame = Math.max(0,Math.min(last,Math.round(n)))
+    frame = Math.max(0,Math.min(last,n))
     if (player) {
       player.draw(frame/last)
+      if (inRange && drawn >= 0) align(drawn)
     } else if (inRange && (entering || !trial.film)) {
       if (frame === last) {
         cover.src = still(last)
@@ -55,10 +90,9 @@
       }
       player = window.createSequence(canvas, {
         last, packSize:12, initial:frame/last, still,
-        src:key => dir + String(key).padStart(2,'0') + '.bin?v=7',
+        src:key => dir + String(key).padStart(2,'0') + '.bin?v=8',
         present:i => {
-          placeLens(i)
-          stage.dataset.frame = i
+          align(i)
           cover.hidden = true
           canvas.style.visibility = 'visible'
         }
@@ -69,7 +103,10 @@
     if (inRange === on) return
     inRange = on
     if (!on) player?.pause()
-    else if (player) player.resume(frame/last)
+    else if (player) {
+      player.resume(frame/last)
+      if (drawn >= 0) align(drawn)
+    }
     else seek(frame)
   }
   let near = true
@@ -88,7 +125,7 @@
   if (!useIris) {
     stack.className = 'entry-stack'
     stack.setAttribute('aria-hidden','true')
-    const cuts = [0,99,200,293,528,724,864]
+    const cuts = [0,102,200,293,528,724,864]
     for (let i=1; i<cuts.length; i++) {
       const band = document.createElement('span')
       band.className = 'depth-band'
@@ -140,20 +177,21 @@
         {transform:'scale(1)'}
       ],motion)]
 
-      // Frame zero's rim is at 219/1152 in both exports. Anchor the zoom
+      // Frame zero's rim is at 232/1152 in both exports. Anchor the zoom
       // there and leave room below the wide view for the floating controls.
       const height = stage.offsetHeight
-      const rim = stage.offsetTop + height*219/1152 + lensOffset()
+      const rimFraction = 232/1152
+      const rim = stage.offsetTop + height*rimFraction + lensOffset()
       const room = bench.offsetHeight - rim - Math.min(72,bench.offsetHeight*.10)
       const wide = room/1025 // full assembly in frame 764, from y=43 to 1068
-      const close = height*(735/1152)/177 // lens heights in frames 0 and 764
+      const close = height*(712/1152)/177 // lens heights in frames 0 and 764
       const zoom = (node,from,to) => node.animate([
         {transform:from},
         {transform:from,offset:start,easing:'cubic-bezier(.33,0,.25,1)'},
         {transform:to}
       ],motion)
       const lower = (y,k) => 'translateY('+y+'px) scale('+k+')'
-      stage.style.transformOrigin = '50% '+(100*219/1152)+'%'
+      stage.style.transformOrigin = '50% '+(100*rimFraction)+'%'
       return [
         zoom(stage,'scale('+wide/close+')','scale(1)'),
         zoom(stack,lower(rim+181*wide,wide),lower(bench.offsetHeight+4,close))

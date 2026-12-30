@@ -23,7 +23,20 @@
   width:auto;height:175%;max-width:none;max-height:none;object-fit:contain;border-radius:0
 }
 #exploded.motion-picture .optic-pass img[hidden]{display:none}
-#exploded.motion-picture .optic-pass canvas{visibility:hidden}
+#exploded.motion-picture .optic-pass canvas{
+  /* The lens axis sits at (5/8 + 1/2) / (7/4) of the overscan. */
+  visibility:hidden;transform-origin:50% 64.285714%
+}
+/* Continue the light from the sleeve past both edges of the image.
+   Its centre follows the lens even as the phone view reframes. */
+#exploded.motion-picture .optic-pass::after{
+  content:"";position:absolute;top:23%;left:50%;height:115%;aspect-ratio:1.36;
+  transform:translate(-50%,-50%);pointer-events:none;
+  background:radial-gradient(ellipse closest-side,
+    rgb(255 249 236 / .035),rgb(255 247 235 / .104) 23%,
+    rgb(255 245 229 / .073) 49%,rgb(255 245 222 / .018) 74%,transparent 97%);
+  mix-blend-mode:screen;opacity:var(--lamp,0)
+}
 html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-index:2}
 @media(max-width:860px),(max-aspect-ratio:1/1){
   /* The upper 5/8 of the rendered frame can run under Safari's toolbar.
@@ -52,7 +65,7 @@ html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-inde
 }
 #exploded:is(.intro-in,.intro-out) .entry-stack{visibility:visible}
 #exploded .entry-stack .depth-band{
-  display:block;position:static;width:100%;background-image:url(entry.webp?v=7)
+  display:block;position:static;width:100%;background-image:url(entry.webp?v=8)
 }
 /* On phones, let the screws pass the caption before the text appears. */
 @media(max-width:860px){
@@ -89,44 +102,38 @@ html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-inde
   html.re27-overlay .frame-tour.frame-six #versions{padding-top:6px;scroll-margin-top:clamp(24px,5svh,48px)}
 }
 @media(prefers-reduced-motion:no-preference){
-  /* Keep the row's measured height, hit areas and horizontal snap points fixed.
-     Bring the outer pictures in by the width each picture gives up. */
-  .frame-tour.frame-six #versions.entered a>picture{
-    transform-origin:center top;
-    animation:edition-open 1s cubic-bezier(.25,.54,.28,1) var(--edition-delay,0s) backwards
-  }
   .frame-tour.frame-six #versions.entered a picture img{animation:none}
-  @keyframes edition-open{
-    from{opacity:0;transform:translateX(var(--inset-x,0%)) scale(var(--entry-size,.89))}
-    30%{opacity:1}
-    to{transform:translateX(0%) scale(1)}
-  }
   @media(min-width:701px){
+    /* Keep the row's measured height, hit areas and horizontal snap points fixed.
+       Bring the outer pictures in by the width each picture gives up. */
+    .frame-tour.frame-six #versions.entered a>picture{
+      transform-origin:center top;
+      animation:edition-open 1s cubic-bezier(.25,.54,.28,1) var(--edition-delay,0s) backwards
+    }
+    @keyframes edition-open{
+      from{opacity:0;transform:translateX(var(--inset-x,0%)) scale(.89)}
+      30%{opacity:1}
+      to{transform:translateX(0%) scale(1)}
+    }
     [data-open-cards=scroll] #versions a{--shrink:calc(.11 * var(--fold,0))}
     #versions a:first-child{--inset-x:11%}
     #versions a:last-child{--inset-x:-11%}
   }
+  /* The swipeable rail keeps its final width and gap as it fades in. */
   @media(max-width:700px){
-    .frame-tour.frame-six #versions.entered a>picture,
-    [data-open-cards=scroll] #versions picture{
-      --entry-size:.92;
-      transform-origin:left top
-    }
-    /* The optional scroll study already scales the desktop row. Give its
-       mobile pictures the same motion, replacing their vertical crop. */
-    [data-open-cards=scroll] #versions picture{
-      clip-path:none;
-      transform:scale(calc(1 - .08 * var(--fold,0)))
-    }
+    [data-open-cards=scroll] #versions picture{clip-path:none}
   }
   /* Track the entire rail so an early intersection beneath Safari's toolbar
      cannot finish the animation before the pictures reach the screen. */
   @supports (view-timeline-name:--editions) and (animation-range:entry 0% entry 80%){
     #versions{view-timeline-name:--editions;view-timeline-inset:0}
     .frame-tour.frame-six #versions.entered a>picture{
-      animation:edition-open ease-in-out both;
+      animation:edition-fade ease-in-out both;
       animation-timeline:--editions;
       animation-range:entry 0% entry 80%
+    }
+    @media(min-width:701px){
+      .frame-tour.frame-six #versions.entered a>picture{animation-name:edition-open}
     }
   }
 }
@@ -134,9 +141,10 @@ html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-inde
 @media(min-width:761px){
   #about.triptych .studio-plates{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-/* Share the smaller paragraph setting with the three chapter sheets. */
+/* One copy size for the gallery introduction, card names and installation captions. */
+.frame-tour.frame-compact-campaign{--copy:clamp(17px,1.25vw,21px)}
 #about.triptych .studio-plates figcaption{
-  font-size:var(--controls);line-height:1.35;max-width:46ch
+  font-size:var(--copy);line-height:1.3;max-width:46ch;text-wrap:pretty
 }
 #contact .offices{align-items:start}
 @media(min-width:761px){
@@ -195,6 +203,42 @@ html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-inde
   [data-heading=studio] #collaborations .artworks{
     align-content:start;
     padding-top:max(clamp(34px,7svh,72px),env(safe-area-inset-top))
+  }
+}
+/* Give the image row the rest of the large viewport, including the
+   space behind the toolbar. Sticky travel and credit stops stay fixed.
+   The opening pair transforms inside the rail, leaving its layout intact. */
+@media(max-width:760px),(max-aspect-ratio:10/11){
+  @media(prefers-reduced-motion:no-preference) and (min-height:451px){
+    [data-view=flow][data-heading=studio] #collaborations{
+      --print-width:min(90vw,64lvh)
+    }
+    [data-view=flow][data-heading=studio] #collaborations .artworks{
+      height:calc(100lvh + env(safe-area-inset-bottom,0px));
+      /* Distribute spare height above the prints. Keep wider shades
+         visible in their native ratio as the address bar retracts. */
+      grid-template-rows:minmax(0,1.25fr) auto minmax(0,1fr) var(--caption-height) minmax(0,calc(1.31 * var(--print-width)))
+    }
+    [data-view=flow][data-heading=studio] #collaborations :is(.exhibition,.skip-gallery){grid-row:2}
+    [data-view=flow][data-heading=studio] #collaborations .print-credit{grid-row:4}
+    [data-view=flow][data-heading=studio] #collaborations :is(.pictures,.spreads){
+      grid-row:5;
+      /* Close up the empty credit line while both prints are still small. */
+      translate:0 calc(-1 * var(--edge) * var(--caption-height))
+    }
+    [data-view=flow][data-heading=studio] #collaborations .work:nth-child(-n+2){
+      --shrink:calc(var(--edge) * (1 - var(--pair-scale,.48)));
+      translate:0;opacity:1;transform-origin:top left;
+      transform:translateX(calc(var(--index,0) * -100% * var(--shrink))) scale(calc(1 - var(--shrink)))
+    }
+    [data-view=flow][data-heading=studio] #collaborations .work:nth-child(2){--index:1}
+    [data-view=flow][data-heading=studio] #collaborations .work:nth-child(-n+2) .print-window{
+      border-radius:calc(var(--curve) / (1 - var(--shrink)))
+    }
+    [data-view=flow][data-heading=studio] #collaborations .print-credit{
+      translate:0 calc(-1 * var(--edge) * var(--caption-height));
+      opacity:clamp(0,1 - 1.65 * var(--edge),1)
+    }
   }
 }
 /* Exclude idle fixed layers from mobile Safari's toolbar sampling. */
