@@ -1,4 +1,4 @@
-// Each 48-frame move tracks the next component. The last 60 pull out,
+// Each 144-frame move tracks the next component. The last 120 pull out,
 // seat the parts and light the lens. The native campaign rail owns time.
 (() => {
   const trial = window.re27Study
@@ -9,16 +9,22 @@
   const canvas = document.createElement('canvas')
   const cover = new Image()
   const portrait = matchMedia('(max-aspect-ratio:2/3)')
-  const last = 300
-  const base = 240
+  const step = 144
+  const base = step * 5
+  const last = base + 120
+  const settle = step / 2
   const dir = portrait.matches ? './portrait/' : './wide/'
-  const still = n => dir + String(n).padStart(3,'0') + '.webp?v=6'
+  const still = n => dir + String(n).padStart(3,'0') + '.webp?v=7'
   stage.className = 'optic-pass'
   stage.setAttribute('aria-hidden','true')
   cover.alt = ''
   cover.src = still(0)
   stage.append(cover,canvas)
-  bench.prepend(stage)
+  // Mask the viewport, independent of the zoom and the lens offset.
+  const aperture = document.createElement('div')
+  aperture.className = 'optic-window'
+  aperture.append(stage)
+  bench.prepend(aperture)
   root.classList.add('motion-picture')
 
   let frame = 0, player, inRange = true, entering = false
@@ -26,9 +32,17 @@
   // normal camera axis as the claim leaves, tied to the frame on screen.
   const lensOffset = () => stage.offsetHeight * parseFloat(getComputedStyle(stage).getPropertyValue('--lens-offset'))
   function placeLens(i) {
-    if (i >= 24 && stage.dataset.frame >= 24) return
-    const t = Math.min(1,i/24)
-    stage.style.setProperty('--lens-hold',1-t*t*(3-2*t))
+    const previous = Number(stage.dataset.frame)
+    if (i < settle || !(previous >= settle)) {
+      const t = Math.min(1,i/settle)
+      stage.style.setProperty('--lens-hold',1-t*t*(3-2*t))
+    }
+    // Reframe only after the widest shot, following the rendered pose
+    // so the camera also retraces the move on the way back to F.
+    if (i > 764 || !(previous <= 764)) {
+      const t = Math.max(0,(i-764)/(last-764))
+      aperture.style.setProperty('--assembly',t*t*(3-2*t))
+    }
   }
   function seek(n) {
     frame = Math.max(0,Math.min(last,Math.round(n)))
@@ -40,8 +54,8 @@
         placeLens(last)
       }
       player = window.createSequence(canvas, {
-        last, initial:frame/last, still,
-        src:key => dir + String(key).padStart(2,'0') + '.bin?v=6',
+        last, packSize:12, initial:frame/last, still,
+        src:key => dir + String(key).padStart(2,'0') + '.bin?v=7',
         present:i => {
           placeLens(i)
           stage.dataset.frame = i
@@ -67,7 +81,7 @@
   document.addEventListener('visibilitychange',update)
 
   // The entry uses the actual first frame for A. The other six bands
-  // are the screws and B–F from frame 262, cropped to 256 × 864 at y=224.
+  // are the screws and B–F from frame 764, cropped to 256 × 864 at y=944.
   // Reuse the campaign's rise delays as the stage slides up below the film.
   const useIris = new URLSearchParams(location.search).get('transition') === 'iris'
   const stack = document.createElement('div')
@@ -83,20 +97,20 @@
       band.style.backgroundPositionY = -cuts[i-1]+'px'
       stack.append(band)
     }
-    stage.after(stack)
+    aperture.after(stack)
   }
   trial.sequence = {
     useIris,
     part(i) {
       stage.style.opacity = ''
-      seek(i === -1 ? last : Math.max(0,i)*48)
+      seek(i === -1 ? last : Math.max(0,i)*step)
     },
     join(reverse) {
       const start = reverse ? base : frame
       // X goes straight to the wide assembly. Never scan past all six
       // close-ups, or paint two semi-transparent products over each other.
-      if (start < base - 8) {
-        const wide = 262
+      if (start < base - step/6) {
+        const wide = base + 44
         return t => {
           stage.style.opacity = t >= .37 ? '' : Math.min(1,Math.abs(t-.18)/.18)
           seek(t < .18 ? start : wide+(last-wide)*(t-.18)/.82)
@@ -131,8 +145,8 @@
       const height = stage.offsetHeight
       const rim = stage.offsetTop + height*219/1152 + lensOffset()
       const room = bench.offsetHeight - rim - Math.min(72,bench.offsetHeight*.10)
-      const wide = room/1025 // full assembly in frame 262, from y=43 to 1068
-      const close = height*(735/1152)/177 // lens heights in frames 0 and 262
+      const wide = room/1025 // full assembly in frame 764, from y=43 to 1068
+      const close = height*(735/1152)/177 // lens heights in frames 0 and 764
       const zoom = (node,from,to) => node.animate([
         {transform:from},
         {transform:from,offset:start,easing:'cubic-bezier(.33,0,.25,1)'},

@@ -268,20 +268,23 @@
   // In IV the entrances can play again. Reset beyond the viewport so
   // the animation's own translation cannot immediately trigger an exit.
   const replay=q('#finale')
+  // Let photos pass through both Safari toolbars before rearming their
+  // entrances. Keep a buffer between the arrival and reset thresholds.
+  const edgePhotos=document.currentScript?.hasAttribute('data-edge-photos')&&CSS.supports('-webkit-touch-callout','none')
   const reset=replay&&new IntersectionObserver(entries=>{
     for(const {target,isIntersecting} of entries){
       if(isIntersecting)continue
       target.classList.remove('entered')
       target.querySelector('.tracing')?.classList.remove('draw')
     }
-  },{rootMargin:'40px 0px'})
+  },{rootMargin:edgePhotos?'164px 0px':'40px 0px'})
   const arrive=new IntersectionObserver(entries=>{
     for(const e of entries){
       if(!e.isIntersecting)continue
       e.target.classList.add('entered')
       if(!replay)arrive.unobserve(e.target)
     }
-  },{rootMargin:replay?'0px':'0px 0px -7% 0px'})
+  },{rootMargin:edgePhotos?'78px 0px 84px':replay?'0px':'0px 0px -7% 0px'})
   // Let the film controls and campaign heading clear the floating dock.
   // Re-arm only when fully off screen so small scroll reversals stay still.
   const grip=new IntersectionObserver(entries=>{

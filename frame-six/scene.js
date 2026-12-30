@@ -472,8 +472,16 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     if(iris){
       filmAnimation=trial.sequence.iris(hero,motion,slideEnd)
     }else{
-      filmAnimation=hero.animate(path(0,-filmRun),motion)
-      stageAnimation=pin.animate(path(stageRun,0),motion)
+      // On phones the film can overlap the empty area above the entering lens.
+      // Clear the extra toolbar bleed during the zoom, after the image has
+      // left the screen. The rail itself and both resting poses stay put.
+      const compact = overview && trial.sequence && matchMedia('(max-width:700px) and (orientation:portrait)').matches
+      const filmPath = path(0,-filmRun)
+      if (compact) {
+        filmPath[1] = {...offset(-filmHeight),offset:slideEnd,easing:'ease-out'}
+      }
+      filmAnimation=hero.animate(filmPath,motion)
+      stageAnimation=pin.animate(path(compact?stageRun*.86:stageRun,0),motion)
     }
     setFilm(!forward)
     const flight=filmAnimation

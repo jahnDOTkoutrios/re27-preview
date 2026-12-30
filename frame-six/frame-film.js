@@ -4,6 +4,7 @@
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
   let save=!!navigator.connection?.saveData
   const freeFilms=document.body.classList.contains('frame-six')
+  const chapterPosters=document.currentScript?.hasAttribute('data-chapter-posters')
   const mobile=matchMedia('(max-width:860px), (pointer:coarse)')
   const finale=document.querySelector('#finale')
   const footer=finale&&document.querySelector('main footer')
@@ -16,8 +17,16 @@
     const buttons=[...node.querySelectorAll('.splice button')]
     const videos=shots.map(shot=>shot.querySelector('video'))
     const track=node.parentElement?.classList.contains('film-track')?node.parentElement:null
-    const reel={node,shots,buttons,videos,track,i:0,hold:false,playing:null,tick:0,request:null,blocked:false}
+    const chapter=chapterPosters&&node.closest('.chapter-sheet')
+    const reel={node,shots,buttons,videos,track,chapter,i:0,hold:false,playing:null,tick:0,request:null,blocked:false}
+    if(chapter)prepareChapter(reel)
     videos.forEach((v,i)=>{
+      const showFrame=()=>{
+        if(chapter&&(reel.playing!==v||v.paused||v.seeking||v.error||v.readyState<2))return
+        v.classList.remove('unavailable')
+        v.classList.add('loaded')
+        dissolve(reel)
+      }
       v.onplaying=()=>{
         if(reel.playing!==v)return v.pause()
         cancelRecovery(reel)
@@ -27,9 +36,11 @@
         // Some mobile decoders signal playing while the poster stays still.
         // Require the clock to move before considering startup successful.
         if(freeFilms&&Math.abs(v.currentTime-reel.startAt)<.08)recover(reel,v,true,3200)
-        v.classList.remove('unavailable')
-        v.classList.add('loaded')
-        dissolve(reel)
+        // Safari can signal playback before the inline layer has a frame.
+        // Keep the poster underneath until the decoder hands one over.
+        if(chapter&&v.requestVideoFrameCallback)v.requestVideoFrameCallback(showFrame)
+        else if(chapter)requestAnimationFrame(()=>requestAnimationFrame(showFrame))
+        else showFrame()
         if(!mobile.matches)warmNext(reel)
       }
       v.onerror=()=>{
@@ -45,6 +56,7 @@
         v.onpause=()=>{if(v.paused&&!v.ended)recover(reel,v,false,220)}
         v.ontimeupdate=()=>{
           if(reel.playing!==v||v.paused||v.readyState<3)return
+          if(chapter&&!v.classList.contains('loaded')&&Math.abs(v.currentTime-reel.startAt)>.08)showFrame()
           if(mobile.matches&&Math.abs(v.currentTime-reel.startAt)>.25)warmNext(reel)
           if(reel.timer&&Math.abs(v.currentTime-reel.watchedAt)>.08)cancelRecovery(reel)
           if(reel.retried&&Math.abs(v.currentTime-reel.retryAt)>.5)reel.retried=false
@@ -88,6 +100,23 @@
     }
     return reel
   })
+  // The card is lazy-loaded as the directory approaches. Warm its matching
+  // still then, without fetching a movie for a closed sheet. Material uses
+  // a separate portrait crop, so retain the card as the first layer.
+  function prepareChapter(r){
+    const thumb=document.querySelector('.chapter-card[href="#'+r.chapter.id+'"] img')
+    if(!thumb)return
+    const poster=r.shots[0].querySelector('img')
+    const warm=()=>{
+      if(!thumb.naturalWidth)return
+      if(poster.closest('picture'))poster.style.background='center/cover no-repeat url("'+thumb.currentSrc+'")'
+      if(save)return
+      poster.loading='eager'
+      poster.decode?.().catch(()=>{})
+    }
+    if(thumb.complete)warm()
+    else thumb.addEventListener('load',warm,{once:true})
+  }
   // The outgoing shot stays paused above the new one until either the
   // incoming poster or a video frame is available. Keep the splice on top.
   function finish(r,keep=r.shots[r.i]){
@@ -106,12 +135,14 @@
     const fade=r.fade
     if(!fade||fade.motion)return
     const {front,poster}=fade
-    if(!(poster.complete&&poster.naturalWidth)&&!r.videos[r.i].classList.contains('loaded'))return
+    const ready=fade.decoded??(poster.complete&&poster.naturalWidth)
+    if(!ready&&!r.videos[r.i].classList.contains('loaded'))return
+    if(reduce.matches)return finish(r)
     fade.motion=front.animate([{opacity:1},{opacity:0}],{duration:280,easing:'ease-in-out',fill:'both'})
     fade.motion.onfinish=()=>finish(r)
   }
   function reveal(r,front,back){
-    if(!r.track||reduce.matches||hidden||document.hidden){
+    if((!r.chapter&&(!r.track||reduce.matches))||hidden||document.hidden){
       finish(r)
       front.hidden=true
       back.hidden=false
@@ -132,12 +163,20 @@
       finish(r,front)
     }
     const poster=back.querySelector('img')
-    r.fade={front,back,poster}
+    const fade=r.fade={front,back,poster}
     front.inert=true
     back.style.zIndex='-1'
     back.hidden=false
-    poster.onload=()=>dissolve(r)
     poster.loading='eager'
+    if(r.chapter&&poster.decode){
+      fade.decoded=false
+      const decoded=()=>{
+        if(r.fade!==fade)return
+        fade.decoded=poster.complete&&poster.naturalWidth>0
+        dissolve(r)
+      }
+      poster.decode().then(decoded,decoded)
+    }else poster.onload=()=>dissolve(r)
     dissolve(r)
   }
   function select(r,i){
@@ -147,8 +186,9 @@
     r.hold=false
     r.buttons[prev].setAttribute('aria-pressed','false')
     r.buttons[r.i].setAttribute('aria-pressed','true')
-    reveal(r,r.shots[prev],r.shots[i])
     const next=r.videos[r.i]
+    if(r.chapter&&r.shots[i].hidden)next.classList.remove('loaded')
+    reveal(r,r.shots[prev],r.shots[i])
     if(next.readyState>0)next.currentTime=0
     r.node.style.setProperty('--played',0)
   }
@@ -268,7 +308,10 @@
     reel.blocked=false
     if(!next)return
     if(!next.src)attach(next)
-    else if(reload||next.error)next.load()
+    else if(reload||next.error){
+      if(reel.chapter)next.classList.remove('loaded')
+      next.load()
+    }
     if(!save&&reel.shots.length>1){
       const upcoming=reel.shots[(reel.i+1)%reel.shots.length]
       upcoming.querySelector('img').loading='eager'
@@ -342,7 +385,7 @@
     if(lead)visible.add(lead)
     for(const r of reels){
       r.node.classList.toggle('featured',visible.has(r))
-      if(!visible.has(r)||hidden||document.hidden||reduce.matches)finish(r)
+      if(!visible.has(r)||hidden||document.hidden||(reduce.matches&&!r.chapter))finish(r)
       if(!visible.has(r))play(r,null)
     }
     for(const r of visible){

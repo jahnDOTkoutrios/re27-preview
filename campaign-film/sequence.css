@@ -1,19 +1,42 @@
 /* Reserve the original tour's layout and controls. Only the artwork changes. */
 #exploded.motion-picture .model{visibility:hidden;pointer-events:none}
+/* The aperture stays at the actual viewport edge. A smooth gradient
+   spans 15% of the screen with no opaque strip over the artwork. */
+#exploded.motion-picture .optic-window{
+  position:absolute;inset:0;pointer-events:none;
+  --falloff:linear-gradient(to bottom,transparent,
+    rgb(0 0 0 / .043) 1.875%,rgb(0 0 0 / .156) 3.75%,
+    rgb(0 0 0 / .316) 5.625%,rgb(0 0 0 / .5) 7.5%,
+    rgb(0 0 0 / .684) 9.375%,rgb(0 0 0 / .844) 11.25%,
+    rgb(0 0 0 / .957) 13.125%,black 15%,black 90%,
+    rgb(0 0 0 / .844) 92.5%,rgb(0 0 0 / .5) 95%,
+    rgb(0 0 0 / .156) 97.5%,transparent);
+  -webkit-mask-image:var(--falloff);mask-image:var(--falloff)
+}
 #exploded.motion-picture .optic-pass{
   --lens-offset:.044;
   translate:0 calc(100% * var(--lens-offset) * var(--lens-hold,1));
-  position:absolute;inset:3% 0;height:94%;pointer-events:none;overflow:clip;
-  mask-image:linear-gradient(transparent,#000 4%,#000 96%,transparent)
+  position:absolute;inset:3% 0;height:94%;pointer-events:none;overflow:visible
 }
 #exploded.motion-picture .optic-pass :is(img,canvas){
-  display:block;position:absolute;left:50%;top:0;transform:translateX(-50%);
-  width:auto;height:100%;max-width:none;object-fit:contain;border-radius:0
+  display:block;position:absolute;left:50%;top:-62.5%;transform:translateX(-50%);
+  width:auto;height:175%;max-width:none;max-height:none;object-fit:contain;border-radius:0
 }
 #exploded.motion-picture .optic-pass img[hidden]{display:none}
 #exploded.motion-picture .optic-pass canvas{visibility:hidden}
 html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-index:2}
 @media(max-width:860px),(max-aspect-ratio:1/1){
+  /* The upper 5/8 of the rendered frame can run under Safari's toolbar.
+     Keep just the bottom falloff under the mobile caption. */
+  #exploded.motion-picture .optic-window{
+    --falloff:none;
+    transform-origin:50% 46%;
+    transform:translateY(calc(5.6% * var(--assembly,0))) scale(calc(1 + .08 * var(--assembly,0)))
+  }
+  #exploded.motion-picture .optic-pass :is(img,canvas){
+    --bottom-fade:linear-gradient(black 82%,transparent 93%);
+    -webkit-mask-image:var(--bottom-fade);mask-image:var(--bottom-fade)
+  }
   #exploded.motion-picture .optic-pass{
     --lens-offset:.012;
     --optic-height:min(70svh,132vw);
@@ -29,7 +52,7 @@ html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-inde
 }
 #exploded:is(.intro-in,.intro-out) .entry-stack{visibility:visible}
 #exploded .entry-stack .depth-band{
-  display:block;position:static;width:100%;background-image:url(entry.webp?v=6)
+  display:block;position:static;width:100%;background-image:url(entry.webp?v=7)
 }
 /* On phones, let the screws pass the caption before the text appears. */
 @media(max-width:860px){
@@ -51,4 +74,104 @@ html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-inde
     letter-spacing: 0;
   }
   [data-view="flow"] #contact .mail { margin-top: 0 }
+}
+
+/* Give Editions a little more width without extending the scroll landing. */
+@media(min-width:701px){
+  .frame-tour.frame-six #versions{
+    width:clamp(min(92%,810px),84vw,1260px);
+    padding-block:clamp(26px,3.2vw,60px)
+  }
+}
+@media(max-width:700px){
+  .frame-tour.frame-six #versions a{flex-basis:clamp(224px,70vw,344px)}
+  .frame-tour.frame-six #versions{padding-bottom:clamp(50px,7svh,70px)}
+  html.re27-overlay .frame-tour.frame-six #versions{padding-top:6px;scroll-margin-top:clamp(24px,5svh,48px)}
+}
+@media(prefers-reduced-motion:no-preference){
+  /* Grow each frame from its caption, keeping the name and + at full size.
+     The alternate scroll reveal already scales the row and never adds .entered. */
+  .frame-tour.frame-six #versions.entered a>picture{
+    transform-origin:left bottom;
+    animation-name:edition-open;
+    animation-duration:.8s
+  }
+  .frame-tour.frame-six #versions.entered a picture img{animation:none}
+  @keyframes edition-open{
+    from{opacity:0;transform:scale(.95)}
+    to{opacity:1;transform:none}
+  }
+}
+
+/* Share the smaller paragraph setting with the three chapter sheets. */
+#about.triptych .studio-plates figcaption{
+  font-size:var(--controls);line-height:1.35;max-width:46ch
+}
+#contact .offices{align-items:start}
+@media(min-width:761px){
+  [data-view]:not([data-view=index]) #contact .offices{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+#contact .offices a{
+  display:block;width:fit-content;min-height:44px;
+  font:inherit;text-decoration:none;transition:opacity .2s
+}
+#contact .offices a span{display:block;color:#fffa;margin-top:5px}
+@media(hover:hover){
+  #contact .offices a:hover{opacity:.7}
+}
+
+/* Open on four prints. The two-up rail and the three closing prints
+   keep their original sizes, scroll distances and click targets. */
+@media(prefers-reduced-motion:no-preference) and (min-height:451px) and (min-width:761px) and (min-aspect-ratio:10/11){
+  [data-heading=studio] #collaborations .work:nth-child(-n+4){
+    --initial-scale:.432;
+    --offset:calc(-50% * var(--initial-scale) - .5 * var(--gutter))
+  }
+  [data-heading=studio] #collaborations .work:nth-child(4){
+    --side:-2;
+    --rest:calc(1 - var(--approach,1));
+    --lift:calc(var(--rest) * var(--rest));
+    --shift:calc(var(--offset) + var(--side) * (100% * (1 - var(--initial-scale)) - var(--gutter)) - 50% * var(--initial-scale));
+    --size:calc(1 - (1 - var(--initial-scale)) * var(--edge));
+    height:calc(100% + var(--edge) * (min(62.5vw,122%) - 100%));
+    translate:0 calc(var(--lift) * clamp(108px,23svh,250px));
+    opacity:calc(1 - .78 * var(--lift));
+    transform-origin:top left;
+    transform:translateX(calc(var(--edge) * var(--shift))) scale(var(--size));
+    border-radius:calc(var(--edge) * var(--curve) / var(--size))
+  }
+}
+
+/* Keep the current photo opaque while the next edition decodes. */
+#order .edition-pictures.stacked img{mix-blend-mode:normal;transition:none}
+
+@media(max-width:740px){
+  .frame-tour #sections[data-nav="3b"]:not([data-labels]){
+    --thumb:clamp(48px,16.5vw,70px);
+    --inset:max(clamp(12px,5vw,24px),env(safe-area-inset-left),env(safe-area-inset-right));
+    --max-width:calc(100vw - 2 * var(--inset))
+  }
+  #sections[data-nav="3b"]:not([data-labels]) .nav-layout{
+    grid-template-columns:minmax(0,3fr) minmax(max-content,2fr)
+  }
+  .bottom-caption #exploded[data-overview] .tour-card.part-readout{
+    padding-left:calc(var(--pad) + clamp(5px,1.6vw,8px))
+  }
+}
+@media(max-width:760px),(max-aspect-ratio:10/11){
+  .frame-compact-campaign footer#finale[data-directory]{padding-bottom:clamp(30px,4svh,44px)}
+  [data-heading=studio] #collaborations{margin-top:0}
+  [data-heading=studio] #collaborations .artworks{
+    align-content:start;
+    padding-top:max(clamp(34px,7svh,72px),env(safe-area-inset-top))
+  }
+}
+/* Exclude idle fixed layers from mobile Safari's toolbar sampling. */
+@supports(-webkit-touch-callout:none){
+  html:has(.frame-compact-campaign .coda)::after{content:none}
+  html.re27-overlay .frame-six #exploded.parked:not(.in-scene,.intro-in,.intro-out)>.model-head{display:none}
+  [data-heading=studio] #collaborations .artworks,
+  [data-view=flow] #contact .return-film{background:transparent}
+  .frame-six #about.triptych{isolation:auto}
+  #about .edition-entry>picture{overflow:clip}
 }

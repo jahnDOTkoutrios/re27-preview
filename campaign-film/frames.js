@@ -1,18 +1,18 @@
 // One pose per WebP. The campaign owns the scroll clock and the canvas layout.
-// src takes a six-frame pack number. still takes a frame number (optional).
-window.createSequence = function createSequence(canvas, {last, src, still, initial=0, present}) {
+// src takes a pack number. still takes a frame number (optional).
+window.createSequence = function createSequence(canvas, {last, src, still, initial=0, present, packSize=6}) {
   const phone = matchMedia('(max-width:820px), (pointer:coarse)').matches
-  const capacity = phone ? 10 : 14
+  const capacity = phone ? 8 : 12
   const parallel = phone ? 2 : 3
   const network = phone ? 3 : 4
-  const group = i => Math.floor(i/6)
+  const group = i => Math.floor(i/packSize)
   const end = group(last)
   const files = new Map(), images = new Map()
   const loading = new Map(), decoding = new Set(), failed = new Set()
   const missingStills = new Set()
   const endpoint = i => still && (i === 0 || i === last) && !missingStills.has(i)
-  let ctx, target = -1, painted = -1, direction = 1, packs = [], nearby = []
-  let stopped = false, paused = false, repaint = 0, resolve
+  let ctx, target = -1, painted = -1, packs = [], nearby = []
+  let stopped = false, paused = false, fast = false, repaint = 0, resolve
   const ready = new Promise(done => { resolve = done })
 
   // An asynchronous result must never overshoot the new target, erase a
@@ -47,17 +47,17 @@ window.createSequence = function createSequence(canvas, {last, src, still, initi
     present?.(next)
   }
 
-  // Each .bin is up to six complete WebPs prefixed by uint32 LE lengths.
+  // Each .bin contains complete WebPs prefixed by uint32 LE lengths.
   // Validate the whole response before publishing any of its frames.
   async function load(key) {
     const controller = new AbortController()
     const {signal} = controller
-    const start = key*6, count = Math.min(6,last-start+1)
+    const start = key*packSize, count = Math.min(packSize,last-start+1)
     loading.set(key,controller)
     try {
       for (let attempt=0; attempt<2 && !signal.aborted; attempt++) {
         try {
-          const priority = key === group(target) ? 'high' : 'low'
+          const priority = key === group(target) ? 'high' : key === packs[1] ? 'auto' : 'low'
           const res = await fetch(src(key), {signal,priority})
           if (!res.ok) throw Error(res.status)
           const data = await res.arrayBuffer()
@@ -120,11 +120,14 @@ window.createSequence = function createSequence(canvas, {last, src, still, initi
   }
   function pump() {
     if (paused) return
-    // Warm a few packs on either side, with a free lane for a large seek.
-    // Parking on the opening image must not download the entire assembly.
+    // Use the full request budget on a flick. Leave room for a seek
+    // when parked or coasting by just one pose at a time.
     for (const key of packs) {
-      if (loading.size >= network - (key === group(target) ? 0 : 1)) break
-      if (!loading.has(key) && !files.has(key*6) && !failed.has(key*6)) load(key)
+      if (loading.size >= network - (fast || key === group(target) ? 0 : 1)) break
+      const start = key*packSize
+      // The last pack can be just a duplicate of the final poster.
+      if (start === last && endpoint(last)) continue
+      if (!loading.has(key) && !files.has(start) && !failed.has(start)) load(key)
     }
     request(target)
     if (!files.has(target) && painted !== target) request(closest(files))
@@ -141,23 +144,42 @@ window.createSequence = function createSequence(canvas, {last, src, still, initi
   function draw(progress) {
     const n = Math.round(Math.min(1,Math.max(0,progress))*last)
     if (stopped || !Number.isFinite(n) || n === target) return
-    const speed = target < 0 ? 1 : Math.min(6,Math.abs(n-target))
-    direction = n === 0 ? 1 : n === last ? -1 : n > target ? 1 : -1
+    const direction = n === 0 ? 1 : n === last ? -1 : n > target ? 1 : -1
+    const delta = Math.abs(n-target)
+    const speed = target < 0 || delta > packSize ? 1 : delta
     target = n
     if (paused) return
     // Paint any available intermediate before discarding the old window.
     cancelAnimationFrame(repaint)
     paint()
     const key = group(n)
-    const reach = navigator.connection?.saveData ? 2 : n === 0 || n === last ? 3 : phone ? 6 : 8
+    fast = speed > 1
+    const reach = navigator.connection?.saveData ? 1 : n === 0 || n === last ? 2 :
+      !fast ? 3 : phone ? 4 : 5
     packs = [key]
     for (let j=1; j<=reach; j++) {
-      const ahead = key+j*direction, behind = key-j*direction
+      const ahead = key+j*direction
       if (ahead >= 0 && ahead <= end) packs.push(ahead)
-      if (j <= 2 && behind >= 0 && behind <= end) packs.push(behind)
     }
-    // Prioritize the next likely pose on a flick, then consecutive frames.
-    const order = new Set([n,n+direction*speed])
+    const behind = key-direction
+    if (behind >= 0 && behind <= end) packs.push(behind)
+    // Keep in-flight intermediates during a sustained flick, or slower
+    // connections could keep cancelling every request before it arrives.
+    for (const [k,controller] of loading) {
+      if (Math.abs(k-key) <= 2 || packs.includes(k) || (fast && (key-k)*direction > 0)) continue
+      loading.delete(k)
+      controller.abort()
+    }
+    // Retain a little extra compressed history for quick reversals.
+    for (const i of files.keys()) {
+      if (Math.abs(group(i)-key) <= 7) continue
+      files.delete(i)
+      failed.delete(i)
+    }
+    // Predict two ticks, taking the latest step so a decelerating scroll
+    // immediately warms consecutive poses again.
+    const step = direction*speed
+    const order = new Set([n,n+step,n+2*step])
     for (let d=1; d<=capacity; d++) {
       order.add(n+direction*(2*d-1))
       order.add(n-direction*d)

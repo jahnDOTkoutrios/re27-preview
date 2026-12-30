@@ -52,15 +52,23 @@
   outline-offset: -6px;
   touch-action: manipulation;
 }
-#inspection .drawing-pager [data-step] { width: 44px }
-#inspection .drawing-pager [data-step] i { width: 8px; height: 8px }
+/* The six slide buttons are direct targets. Swipes and keyboard arrows
+   are handled on the stage and dialog independently of the step buttons. */
+#inspection .drawing-pager [data-step] { display: none }
 #inspection .drawing-pager [data-slide] {
   flex-shrink: 1;
   min-width: 24px;
   width: 32px;
 }
-#inspection .drawing-pager [aria-pressed=true] { width: 62px; min-width: 54px }
-#inspection .drawing-pager [aria-pressed=true] i { width: 46px }
+#inspection .drawing-pager [aria-pressed=true] { width: 62px }
+#inspection .drawing-pager [aria-pressed=true] i {
+  width: 46px;
+  max-width: calc(100% - 8px);
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #inspection .drawing-pager :is(button, i) { transition-duration: .56s, .22s }
+}
 @media (max-width: 760px) {
   #inspection .inspection-head {
     grid-template-columns: 44px minmax(0, 1fr) 44px;
@@ -71,14 +79,6 @@
     justify-self: center;
     text-align: center;
   }
-  #inspection .drawing-pager [data-step] { flex-shrink: 1; min-width: 24px }
-  #inspection .drawing-pager [aria-pressed=true] { min-width: 32px }
-  #inspection .drawing-pager [aria-pressed=true] i { max-width: calc(100% - 8px) }
-}
-@media (max-width: 350px) {
-  /* On a 320px display, reserve 206px for seven 24px targets, the
-     expanded 32px stop and the two 3px insets. */
-  #inspection .inspection-head { margin-inline: -11px }
 }
 
 /* --elapsed is registered with inherits:false on the mark. Pass its
