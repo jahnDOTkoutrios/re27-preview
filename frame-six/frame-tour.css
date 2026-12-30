@@ -606,17 +606,22 @@ html:has(#exploded.part-steps){scrollbar-color:transparent transparent}
   .frame-tour #versions.entered a{animation:edition-in .85s var(--ease) backwards}
   @keyframes edition-in{from{opacity:0;transform:translateY(12px);clip-path:inset(0 0 7%)}to{clip-path:inset(-6px)}}
   /* The rounded frame stays fixed. Only the photograph settles inside it. */
-  .frame-tour.frame-six #versions.entered a{animation:none}
-  .frame-tour.frame-six #versions.entered a>picture{
+  .frame-tour.frame-six #versions.entered a,
+  .frame-six .edition-entry.waiting.entered{animation:none}
+  .frame-tour.frame-six #versions.entered a>picture,
+  .edition-entry.entered>picture{
     animation:edition-fade .56s ease-out var(--edition-delay,0s) backwards
   }
-  .frame-tour.frame-six #versions.entered a picture img{
+  .frame-tour.frame-six #versions.entered a picture img,
+  .edition-entry.entered>picture img{
     animation:edition-photo .84s var(--ease) var(--edition-delay,0s) backwards
   }
-  .frame-tour.frame-six #versions.entered a>span{
+  .frame-tour.frame-six #versions.entered a>span,
+  .edition-entry.entered>picture+*{
     animation:edition-fade .42s ease-out calc(var(--edition-delay,0s) + .1s) backwards
   }
-  .frame-tour.frame-six #versions.entered a:focus-visible :is(picture,img,span){
+  .frame-tour.frame-six #versions.entered a:focus-visible :is(picture,img,span),
+  .edition-entry.entered:focus-visible :is(picture,img,div){
     animation-duration:0s;animation-delay:0s
   }
   @keyframes edition-fade{from{opacity:0}to{opacity:1}}
@@ -624,8 +629,8 @@ html:has(#exploded.part-steps){scrollbar-color:transparent transparent}
   @media(min-width:701px){
     .frame-tour #versions a:nth-child(2){animation-delay:.085s}
     .frame-tour #versions a:nth-child(3){animation-delay:.17s}
-    .frame-tour.frame-six #versions a:nth-child(2){--edition-delay:.09s}
-    .frame-tour.frame-six #versions a:nth-child(3){--edition-delay:.18s}
+    .frame-tour.frame-six #versions a:nth-child(2),.edition-entry:nth-child(2){--edition-delay:.09s}
+    .frame-tour.frame-six #versions a:nth-child(3),.edition-entry:nth-child(3){--edition-delay:.18s}
   }
 }
 @media(max-width:700px){

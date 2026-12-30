@@ -72,7 +72,7 @@
   const scrollMode = free ? 'free' : snap || 'guided'
   const card = document.documentElement.dataset.card || 'outline'
   const about = params.get('about') || (view === 'flow' ? 'scenes' : 'original')
-  const cardMotion = params.get('reveal') === 'classic' ? 'classic' : 'scroll'
+  const cardMotion = params.get('reveal') === 'scroll' ? 'scroll' : 'classic'
   const outlineView = ['flow','sideways'].includes(view)
   const choices = document.querySelectorAll('#rev-drawer :is([data-reveal-study],[data-type-study],[data-entry-study],[data-meter-study],[data-scroll-study],[data-return-study],[data-card-study],[data-about-study],[data-menu-study],[data-study])')
   for (const link of choices) {
@@ -89,7 +89,7 @@
       url.searchParams.set('meter',item.meterStudy || meter)
     }
     url.searchParams.set('nav',item.menuStudy || nav)
-    if ((item.revealStudy || cardMotion) === 'classic') url.searchParams.set('reveal','classic')
+    if ((item.revealStudy || cardMotion) === 'scroll') url.searchParams.set('reveal','scroll')
     if ((item.returnStudy || ending) === 'wipe') url.searchParams.set('return','wipe')
     const nextScroll = item.scrollStudy || scrollMode
     url.searchParams.set('snap',nextScroll === 'free' ? 'off' : nextScroll)
@@ -521,7 +521,20 @@
 
   if (about === 'triptych') studioTriptych()
   else if (about === 'scenes') practiceScenes()
+  // Both entrance studies keep the card-to-sheet transition.
+  document.documentElement.dataset.openCards = cardMotion
   if (cardMotion === 'scroll') openCards()
+  else {
+    // Let frame-ui observe each card so stacked rows replay independently.
+    for (const card of document.querySelectorAll('#finale .chapter-card,.studio-plates figure')) {
+      const image = card.querySelector('img')
+      const frame = document.createElement('picture')
+      image.replaceWith(frame)
+      frame.append(image)
+      card.classList.add('edition-entry')
+      card.dataset.enter = ''
+    }
+  }
 
   // Measure the untransformed rows. Nothing here changes the assembly
   // landing, the mobile swipe distance or the length of a section jump.
@@ -531,10 +544,8 @@
     const plates = [...document.querySelectorAll('.studio-plates figure')]
     const rows = [shop,chapters,...plates]
     const visible = new Set()
-    document.documentElement.setAttribute('data-open-cards','')
     shop.removeAttribute('data-enter')
     for (const card of chapters.children) card.removeAttribute('data-enter')
-    for (const plate of plates) plate.removeAttribute('data-reveal')
     function draw() {
       if (!visible.size) return
       const changes = []
@@ -577,7 +588,6 @@
     source.querySelectorAll('.practice-notes button').forEach(note => {
       const {plate:still,plateAlt} = note.dataset
       const plate = document.createElement('figure')
-      plate.dataset.reveal = ''
       const copy = document.createElement('figcaption')
       note.querySelector('span').remove() // Only the numbered version uses the index.
       copy.textContent = still ? note.textContent.trim() :
