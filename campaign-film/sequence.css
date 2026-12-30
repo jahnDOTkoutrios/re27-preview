@@ -1,0 +1,19 @@
+/* Reserve the original tour's layout and controls. Only the artwork changes. */
+#exploded.motion-picture .model{visibility:hidden;pointer-events:none}
+#exploded.motion-picture .optic-pass{
+  position:absolute;inset:3% 0;height:94%;pointer-events:none;overflow:clip;
+  mask-image:linear-gradient(transparent,#000 4%,#000 96%,transparent)
+}
+#exploded.motion-picture .optic-pass :is(img,canvas){
+  display:block;position:absolute;left:50%;top:0;transform:translateX(-50%);
+  width:auto;height:100%;max-width:none;object-fit:contain;border-radius:0
+}
+#exploded.motion-picture .optic-pass img[hidden]{display:none}
+#exploded.motion-picture .optic-pass canvas{visibility:hidden}
+html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-index:2}
+@media(max-width:860px),(max-aspect-ratio:1/1){
+  #exploded.motion-picture .optic-pass{
+    --optic-height:min(70svh,132vw);
+    inset:calc(46% - var(--optic-height) / 2) 0 auto;height:var(--optic-height)
+  }
+}

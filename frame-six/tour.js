@@ -20,6 +20,7 @@
   const testParams=new URLSearchParams(location.search)
   const study=startOpen&&testParams.get('assembly')
   const trial=window.re27Study
+  const sequence=trial?.sequence
   // A short viewport, reduced motion or data saving may skip scene setup.
   // Do not let the legacy tour install its own momentum handlers then.
   const freeFallback=(testParams.get('snap')==='off'||document.documentElement.dataset.snap==='edges')&&!trial?.scene
@@ -438,6 +439,12 @@
     if(entering)queue()
   })
   function paint(){
+    if(sequence){
+      const close=pose!==overview&&pose.z>1
+      root.classList.toggle('magnified',close)
+      root.classList.toggle('inspecting',close)
+      return
+    }
     // Size the graphic itself to preserve the SVG's one-pixel non-scaling lines.
     const z=Math.min(maxZoom,pose.z)
     if(optional){
@@ -1329,6 +1336,7 @@
     function follow(position){
       if(moving){cancelAnimationFrame(moving);moving=0}
       pose=partsPose(position)
+      sequence?.part(position)
       select(Math.round(position))
       fadeLines(position)
       paint()
@@ -1411,6 +1419,13 @@
     const exit=trial.claimExit||{mode:'lines',duration:185}
     root.style.setProperty('--exit-duration',exit.duration+'ms')
     const change=(i,animate=true)=>{
+      if(sequence){
+        pose=target=i===-2?fullStack:cameras[i]||overview
+        select(i<0?-1:i)
+        sequence.part(i)
+        paint()
+        return
+      }
       if(i>=0)model.dispatchEvent(new Event('assemblyinspect'))
       if(root.dataset.exit)clearHeadline()
       const leaving=wide&&active===0&&i>0&&!moving&&!trial.spring
@@ -1428,7 +1443,9 @@
       moving=0
       target=overview
       select(-1)
+      const join=sequence?.join(from===cameras.at(-1))
       return phase=>{
+        join?.(phase)
         const frame=window.re27Reassembly.sample(phase,from,maxZoom,overview)
         pose=frame.pose
         paint()
@@ -1439,6 +1456,7 @@
     // computed layout. Animate the camera and its seven layers on the
     // film's timeline, including the pullback when returning to the hero.
     function revealLens(motion,start){
+      if(sequence)return [sequence.enter(motion)]
       const nodes=[model,...planes.map(p=>p.layer)]
       function snapshot(view){
         pose=view

@@ -18,6 +18,8 @@
     if(['Tab','Home','End','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))inputMode(false)
   },true)
   const dialogs=all('.panel')
+  const cardPage=document.documentElement.hasAttribute('data-open-cards')
+  const cardPanel=el=>cardPage&&el?.matches('#order,.campaign-sheet')
   const studio=dialogs.find(el=>el.id==='studio')
   const studioLinks=all('#studio nav a')
   const panels=new Map(dialogs.filter(el=>el!==studio).map(el=>['#'+el.id,el]))
@@ -491,22 +493,23 @@
   // The desktop sheet starts with just its photograph showing in the
   // exact window of the card. A single uniform scale keeps the lens round.
   function cardFold(el,opening){
-    if(!document.documentElement.hasAttribute('data-open-cards')||
+    if(!cardPage||
        !source?.matches('#versions a,.chapter-card')||source.hash!=='#'+el.id)return
     const photo=el.querySelector('.edition-pictures,.reel')
-    if(!photo||el.scrollTop>1||el.style.translate)return
-    // If the customer switched editions or film, use the ordinary exit.
+    if(!photo||el.scrollTop>1||el.querySelector('.panel-inner')?.scrollTop>1||el.style.translate)return
+    // Only a changed edition belongs to a different card. All three
+    // clips in a chapter return to the same directory photograph.
     if(!opening){
       const item=el.querySelector('#edition-list [aria-selected=true]')
       if(item&&item!==item.parentElement.children[Number(source.dataset.edition)])return
-      if(photo.querySelector('.splice button:first-child[aria-pressed=false]'))return
       // An interrupted entrance still has the original, unscaled window.
       const start=el.getAnimations().find(a=>a.id==='reveal')?.effect.getKeyframes()[0]
       if(start)return start.clipPath?{opacity:1,transform:start.transform,clipPath:start.clipPath}:undefined
     }
     const thumb=source.querySelector('picture,img')
     const from=thumb.getBoundingClientRect(),to=photo.getBoundingClientRect(),panel=el.getBoundingClientRect()
-    if(from.bottom<0||from.top>innerHeight||!from.width||!to.width||!to.height)return
+    if(from.bottom<0||from.top>innerHeight||from.right<0||from.left>innerWidth||
+       !from.width||!from.height||!to.width||!to.height)return
     const zoom=Math.max(from.width/to.width,from.height/to.height)
     const x=to.left-panel.left+(to.width-from.width/zoom)/2
     const y=to.top-panel.top+(to.height-from.height/zoom)/2
@@ -514,8 +517,51 @@
     const radius=parseFloat(getComputedStyle(thumb).borderTopLeftRadius)/zoom
     el.style.setProperty('--origin','0 0')
     el.style.setProperty('--key-radius',getComputedStyle(el).borderTopLeftRadius)
-    return {opacity:1,transform:`translate(${from.left-x*zoom}px,${from.top-y*zoom}px) scale(${zoom})`,
+    // Transforms move the centred dialog from its own border box. The
+    // thumbnail and film rectangles above are in viewport coordinates.
+    const dx=from.left-panel.left-x*zoom,dy=from.top-panel.top-y*zoom
+    return {opacity:1,transform:`translate(${dx}px,${dy}px) scale(${zoom})`,
       clipPath:`inset(${trim.join('px ')}px round ${radius}px)`}
+  }
+  // The wide film and card do not share an aspect ratio. Match the
+  // thumbnail's crop at the edges of the motion without seeking, moving
+  // or replacing the live video. The same applies to the portrait editions.
+  function cardFrame(el,opening){
+    const photo=el.querySelector('.edition-pictures,.reel')
+    const image=source.querySelector('img')
+    if(!image?.naturalWidth)return
+    const timing={id:'reveal',duration:opening?520:290,delay:opening?0:40,
+      easing:opening?surfaceEase:returnEase,fill:'both'}
+    const existing=photo.querySelector('.card-return')
+    if(existing){
+      // An early dismissal has a different duration from the opening.
+      // Retrace from the visible crop on the sheet's new clock.
+      const reveal=existing.getAnimations()[0]
+      if(reveal&&!opening){
+        const {width,height,opacity}=getComputedStyle(existing)
+        const first=reveal.effect.getKeyframes()[0]
+        reveal.oncancel=reveal.onfinish=null
+        reveal.cancel()
+        existing.animate([{width,height,opacity},{width:first.width,height:first.height,opacity:1}],timing)
+        return
+      }
+      existing.remove()
+    }
+    const from=source.querySelector('picture,img').getBoundingClientRect()
+    const to=photo.getBoundingClientRect()
+    const scale=Math.max(from.width/to.width,from.height/to.height)
+    const still=document.createElement('span')
+    still.className='card-return'
+    still.setAttribute('aria-hidden','true')
+    still.style.cssText='position:absolute;left:50%;top:50%;translate:-50% -50%;pointer-events:none;z-index:4;background:center/cover no-repeat'
+    still.style.backgroundImage='url("'+image.currentSrc+'")'
+    photo.append(still)
+    const thumbnail={width:from.width/scale+'px',height:from.height/scale+'px',opacity:1}
+    const full={width:to.width+'px',height:to.height+'px',opacity:0}
+    const motion=still.animate(opening?[thumbnail,{opacity:0,offset:.64},full]:
+      [full,{opacity:0,offset:.48},thumbnail],timing)
+    if(opening)motion.onfinish=()=>still.remove()
+    motion.oncancel=()=>still.remove()
   }
   function present(el,opening){
     // Give the two pills time to fold before the studio covers them.
@@ -525,6 +571,7 @@
       el,fold:{opacity:1,transform:'translateY(100%)'},delay:lead,duration:opening?480:330
     }],opening)
     const fold=cardFold(el,opening)
+    if(fold)cardFrame(el,opening)
     const steps=[{el,fold:fold||{opacity:0,transform:'translateY(24px) scale(.93)'},
       delay:opening?0:40,duration:opening?520:290}]
     const checkout=el.id==='order'&&el.querySelector('.order-options .reserve')
@@ -532,7 +579,7 @@
       ? 'h2,.order-options > :not([hidden])'
       : 'h2,.notes-body li,.choice,.versions p,.versions .reserve,.panel-bar nav a,.page-body:not([hidden])>*')
     const film=el.querySelector('.reel .shot,.edition-pictures')
-    if(film&&!fold)steps.push({el:film,fold:{opacity:.34,transform:film.matches('.shot')?'scale(1.045)':'none'},delay:0,duration:opening?625:316})
+    if(film&&!fold&&!cardPanel(el))steps.push({el:film,fold:{opacity:.34,transform:film.matches('.shot')?'scale(1.045)':'none'},delay:0,duration:opening?625:316})
     steps.push({el:el.querySelector('.dismiss'),fold:{opacity:0,transform:'scale(.75) rotate(-35deg)'},
       delay:opening?154:0,duration:opening?365:158})
     entries.forEach((item,i)=>steps.push({
@@ -546,6 +593,7 @@
   function closeCurrent(){
     if(split){
       if(current===studio)clearPrevious()
+      current.querySelector('.card-return')?.remove()
       for(const motion of current.getAnimations({subtree:true}))if(motion.id==='reveal')motion.cancel()
     }
     // The wave also animates the real dock controls. Discard its fill
@@ -635,12 +683,24 @@
   // Keep a card's scroll independent of the page through dialog focus
   // restoration and the return history traversal. A new gesture wins.
   let sheetPosition
-  function holdPage(){
+  function holdPage(card=false){
     const top=scrollY
+    const editions=card&&q('#versions')
+    const left=editions?.scrollLeft
+    const study=card&&window.re27Study
+    const restoration=history.scrollRestoration
+    // Save the underlying entry as manual *before* pushState. A back
+    // traversal otherwise restores the old section hash and a second offset
+    // after the dialog has already returned focus to its card.
+    if(card){
+      if(study)study.cardReturn=true
+      history.scrollRestoration='manual'
+    }
     const owner=new AbortController()
     const options={signal:owner.signal,passive:true}
     let timer
     function restore(){
+      if(editions&&Math.abs(editions.scrollLeft-left)>1)editions.scrollLeft=left
       if(Math.abs(scrollY-top)<1)return
       scrollTo({top,behavior:'instant'})
       // Touch inertia has no wheel events. Wait for a quiet interval
@@ -650,6 +710,10 @@
     function release(){
       clearTimeout(timer)
       owner.abort()
+      if(card){
+        if(study)study.cardReturn=false
+        history.scrollRestoration=restoration
+      }
       sheetPosition=null
     }
     function linger(){
@@ -657,6 +721,10 @@
       timer=setTimeout(release,400)
     }
     addEventListener('scroll',restore,options)
+    if(card){
+      addEventListener('popstate',restore,options)
+      addEventListener('hashchange',restore,options)
+    }
     addEventListener('pagehide',release,options)
     sheetPosition={release,restore,linger,settle(){
       restore()
@@ -687,7 +755,24 @@
     if(!current)sheetPosition?.release()
     const directoryCard=replay?.dataset?.directory&&el.classList.contains('campaign-sheet')&&trigger
     const lockSheet=frameSix&&el!==menu&&(mobileSheet.matches||el.id==='order')
-    if(!sheetPosition&&(directoryCard||lockSheet))holdPage()
+    if(!sheetPosition&&(directoryCard||lockSheet||cardPanel(el)))holdPage(cardPanel(el))
+    // Safari can leave a distant link focused after a pointer click.
+    // Native dialog.close() must have a local, visible focus owner too.
+    if(cardPanel(el)&&!current){
+      if(trigger?.isConnected)trigger.focus({preventScroll:true})
+      const poster=el.querySelector('.shot:not([hidden]) img,.edition-pictures img[aria-hidden=false]')
+      if(poster){
+        poster.loading='eager'
+        // A small edition thumbnail can be ready while its 2400px
+        // counterpart is still in flight. Reuse it behind the image.
+        const thumb=trigger?.querySelector('img')
+        if(!poster.complete&&thumb?.currentSrc&&el.id==='order'){
+          poster.style.background='center/cover no-repeat url("'+thumb.currentSrc+'")'
+          const clear=()=>poster.style.removeProperty('background')
+          poster.addEventListener('load',clear,{once:true})
+        }
+      }
+    }
     if(current)closeCurrent()
     current=el
     const rect=trigger?.getBoundingClientRect()
@@ -714,6 +799,7 @@
     if(el===menu&&split&&menu.dataset.rail!=='index')anchorMenu()
     if(el.id==='order')fitEdition()
     el.scrollTop=0
+    if(cardPanel(el))el.querySelector('.panel-inner').scrollTop=0
     if(!reduce.matches&&split){
       if(el===menu)unfold(true)
       else if(staged(el))present(el,true)

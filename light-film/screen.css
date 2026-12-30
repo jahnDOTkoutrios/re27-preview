@@ -20,18 +20,23 @@ body {
   -webkit-font-smoothing:antialiased;
 }
 main {padding-bottom:100vh;padding-bottom:100lvh}
-.run {height:390vh;height:390svh}
+.run {height:455vh;height:455svh}
 .stage {position:fixed;inset:0;overflow:hidden;isolation:isolate;user-select:none;-webkit-user-select:none}
 .frame {
   position:absolute;
   top:50%;
   left:50%;
-  height:100vh;
-  --rest:min(94svh,202vw);
-  height:calc(100lvh - (100lvh - var(--rest)) * var(--settle,0));
-  margin-top:calc(-2.4svh * var(--settle,0));
+  height:95vh;
+  height:95svh;
   transform:translate3d(-50%,-50%,0);
   width:100%;display:flex;justify-content:center;pointer-events:none;
+}
+.frame::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(black,transparent 7%,transparent 93%,black);
+  opacity:var(--feather,0);
 }
 canvas,img,picture {display:block;height:100%;width:auto;flex:none}
 [hidden] {display:none}
@@ -102,13 +107,11 @@ nav a {background:#fff;color:#000}
   button:hover {background:#ffffff28}
   a:hover {opacity:.78}
 }
-@media (max-aspect-ratio:2/3) {
+@media (max-aspect-ratio:3/4) {
   :root {--side:5vw}
+  .frame {height:min(95vh,132vw);height:min(95svh,132vw)}
   header {top:calc(env(safe-area-inset-top) + 20px)}
   footer {bottom:calc(env(safe-area-inset-bottom) + 12px)}
-}
-@media (max-height:670px) {
-  .frame {--rest:87svh}
 }
 @media (max-height:560px) and (orientation:landscape) {
   .finished footer {justify-content:flex-end;bottom:10px}
@@ -117,5 +120,4 @@ nav a {background:#fff;color:#000}
   * {transition:none!important}
   .scrub,button,.run {display:none}
   main {padding-bottom:0}
-  .frame {height:min(87svh,196vw);margin-top:-2svh}
 }

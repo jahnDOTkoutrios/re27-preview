@@ -8,8 +8,9 @@
   const poster = document.querySelector('picture')
   const canvas = document.querySelector('canvas')
   const reduced = matchMedia('(prefers-reduced-motion:reduce)')
-  const portrait = matchMedia('(max-aspect-ratio:2/3)')
+  const portrait = matchMedia('(max-aspect-ratio:3/4)')
   const count = +slider.max
+  const progress = () => Math.max(0,Math.min(1,scrollY/extent))
   let film, extent, request, ended, previous
 
   function finish(done) {
@@ -26,7 +27,7 @@
   function update() {
     request = 0
     if (!film) return
-    const p = Math.max(0,Math.min(1,scrollY/extent))
+    const p = progress()
     const index = Math.round(p*count)
     if (previous === index) return
     previous = index
@@ -35,10 +36,9 @@
     scrub.style.setProperty('--pos', .013+.987*p)
   }
   function present(index) {
-    // Keep the macro edge to edge. When the silhouette emerges, pull
-    // back just enough to clear both toolbar sizes and the end controls.
-    const t = Math.max(0,Math.min(1,(index-91)/115))
-    stage.style.setProperty('--settle', t*t*(3-2*t))
+    // Only feather the edge where components travel out of frame.
+    const feather = Math.max(0,Math.min(1,(index-12)/8,(264-index)/8))
+    stage.style.setProperty('--feather',feather)
     finish(index === count)
   }
   function resize() {
@@ -51,15 +51,19 @@
     film = null
     canvas.hidden = true
     poster.hidden = false
+    stage.style.removeProperty('--feather')
     if (reduced.matches) { finish(true); return }
-    stage.style.removeProperty("--settle")
     finish(false)
-    const directory = portrait.matches ? 'portrait/' : 'wide/'
+    const directory = portrait.matches ? '../campaign-film/portrait/' : '../campaign-film/wide/'
+    extent = Math.max(1,track.offsetHeight)
     const player = film = createSequence(canvas,{
-      last:count, present,
+      last:count, initial:progress(), present,
+      still:index => directory + String(index).padStart(3,'0') + '.webp',
       src:index => directory + String(index).padStart(2,'0') + '.bin'
     })
-    resize()
+    previous = -1
+    update()
+    if (document.hidden) player.pause()
     player.ready.then(ok => {
       if (film !== player) return
       if (ok) {
@@ -73,6 +77,10 @@
   addEventListener('scroll', () => { if (!request) request=requestAnimationFrame(update) }, {passive:true})
   addEventListener('resize',resize)
   addEventListener('pageshow',resize)
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) film?.pause()
+    else film?.resume(progress())
+  })
   reduced.addEventListener('change',mount)
   portrait.addEventListener('change',mount)
   mount()

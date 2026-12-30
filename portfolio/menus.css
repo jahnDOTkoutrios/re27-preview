@@ -310,13 +310,11 @@
   #sections:is([data-nav="3b"],[data-nav="3c"]) a:hover img{opacity:1}
 }
 
-/* 03B. The first strip label and the first studio link share a line.
-   Nest the outer corner around the still with the same inset on both sides. */
+/* 03B. Keep the rail's fixed 9px gap and bottom transform origin for
+   both the native popover and Safari's inline picker. */
 .frame-tour #sections[data-nav="3b"]{
-  inset:0;margin:auto;height:fit-content;transform-origin:center;
-  max-height:calc(100dvh - 2 * (var(--bottom) + var(--key) + 12px));
-  --frames:4;--measure:660px;--gutter:18px;--still-radius:10px;--line:36px;
-  border-radius:calc(var(--gutter) + var(--still-radius))
+  --frames:4;--measure:660px;--gutter:18px;--still-radius:10px;--nav-line:36px;
+  border-radius:calc(.875 * (var(--gutter) + var(--still-radius)))
 }
 #sections[data-nav="3b"] > a[hidden]{display:none}
 #sections[data-nav="3b"] .nav-layout{display:grid;grid-template-columns:minmax(0,1fr) 10.5em}
@@ -329,7 +327,7 @@
 }
 #sections[data-nav="3b"] .nav-layout>div:last-child p{margin-bottom:6px}
 .frame-tour #sections[data-nav="3b"] .nav-layout>div:last-child a{
-  min-height:var(--line);align-items:center
+  min-height:var(--nav-line);align-items:center
 }
 @media(min-width:741px) and (pointer:fine){
   /* Align the first baseline with Inside and the last with the foot of the
@@ -340,7 +338,7 @@
     padding-bottom:calc(var(--gutter) - var(--hit) / 2 + .37 * var(--label-size))
   }
   #sections[data-nav="3b"] .nav-layout>div:last-child p{
-    margin-bottom:calc(6px + (var(--line) - var(--hit)) / 2)
+    margin-bottom:calc(6px + (var(--nav-line) - var(--hit)) / 2)
   }
   .frame-tour #sections[data-nav="3b"] .nav-layout>div:last-child a{min-height:var(--hit)}
   #sections[data-nav="3b"] .nav-layout>div:first-child{align-content:space-between}
@@ -350,7 +348,7 @@
 }
 #sections[data-nav="3b"] .nav-layout a span{
   grid-row:1;display:flex;align-items:center;justify-content:center;
-  min-height:var(--line);text-align:center
+  min-height:var(--nav-line);text-align:center
 }
 #sections[data-nav="3b"] .nav-picture{border-radius:var(--still-radius)}
 #sections[data-nav="3b"] .nav-picture[data-chapter=exploded]{object-fit:cover;object-position:center}
@@ -366,7 +364,7 @@
 #sections[data-nav="3b"] picture .nav-picture[data-chapter=exploded]{transform:rotate(-90deg)}
 /* Alternate 03B caption placement. The tint keeps lettering visible over
    both the white diagram and the brightest part of the film still. */
-.frame-tour #sections[data-nav="3b"][data-labels="on"]{--line:24px}
+.frame-tour #sections[data-nav="3b"][data-labels="on"]{--nav-line:24px}
 #sections[data-labels="on"] .nav-layout>div:first-child{row-gap:14px}
 #sections[data-labels="on"] .nav-layout>div:first-child a>*{grid-area:1/1}
 #sections[data-labels="on"] .nav-layout>div:first-child a span{
@@ -380,7 +378,7 @@
 @media(max-width:740px){
   .frame-tour #sections[data-nav="3b"]:not([data-labels]){
     --measure:382px;--gutter:clamp(12px,4vw,19px);--still-radius:7px;
-    --label-size:clamp(12px,3.45vw,14px);--line:clamp(46px,12.6vw,54px);
+    --label-size:clamp(12px,3.45vw,14px);--nav-line:clamp(46px,12.6vw,54px);
     --thumb:clamp(48px,17vw,76px);
     --max-width:calc(100vw - 2 * clamp(12px,5vw,24px))
   }
@@ -388,9 +386,9 @@
     grid-template-columns:minmax(0,1fr) max-content
   }
   #sections[data-nav="3b"]:not([data-labels]) .nav-layout>div{
-    display:grid;grid-template-columns:1fr;grid-template-rows:auto repeat(4,var(--line));
+    display:grid;grid-template-columns:1fr;grid-template-rows:auto repeat(4,var(--nav-line));
     gap:0;align-content:start;align-items:stretch;
-    padding:var(--gutter) var(--gutter) calc(var(--gutter) - (var(--line) - var(--thumb)*9/16)/2)
+    padding:var(--gutter) var(--gutter) calc(var(--gutter) - (var(--nav-line) - var(--thumb)*9/16)/2)
   }
   #sections[data-nav="3b"]:not([data-labels]) .nav-layout>div p{margin:0 0 10px}
   .frame-tour #sections[data-nav="3b"]:not([data-labels]) .nav-layout>div:first-child a{
@@ -413,8 +411,7 @@
 }
 @media(max-height:425px){
   .frame-tour #sections[data-nav="3b"]{
-    inset:8px 0 calc(var(--key) + var(--bottom) + 8px);
-    max-height:calc(100dvh - var(--key) - var(--bottom) - 16px)
+    max-height:calc(100dvh - var(--key) - var(--bottom) - 18px)
   }
 }
 

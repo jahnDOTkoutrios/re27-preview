@@ -93,11 +93,11 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     trace?.('view',root.getBoundingClientRect().top,bench.offsetHeight,camera(),busy()||!!frame||!!tween,true)
   }
   // The return sequence has its own reversible clock, as in the campaign.
-  const joinMs=edges?920:window.re27Reassembly.duration
+  const joinMs=trial.sequence?1120:edges?920:window.re27Reassembly.duration
   function finish(now){
     frame=0
     const toLight=point===6
-    const duration=join?(toLight?joinMs:-720):(toLight?1280:-570)
+    const duration=join?(toLight?joinMs:trial.sequence?-890:-720):(toLight?1280:-570)
     phase=clamp(phase+Math.max(0,now-last)/duration)
     last=now
     // Consume the remaining sticky distance while the bulb reassembles.
@@ -247,7 +247,7 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     pageTo(cardsGoal(),'editions')
   }
   // Both layouts share the same entrance and anchored zoom.
-  const slideInMs=760,zoomInMs=490,zoomOutMs=420
+  const slideInMs=trial.sequence?570:760,zoomInMs=trial.sequence?280:490,zoomOutMs=trial.sequence?160:420
   // Follow the actual compositor clock. Showing the controls must not
   // interrupt the camera animation or start a second move to A.
   let cueFrame=0,pendingTap=null
@@ -468,14 +468,20 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     const path=(from,to)=>overview?[
       {...offset(from),easing},{...offset(to),offset:slideEnd},offset(to)
     ]:[{...offset(from),easing},offset(to)]
-    filmAnimation=hero.animate(path(0,-filmRun),motion)
-    stageAnimation=pin.animate(path(stageRun,0),motion)
+    if(trial.sequence){
+      filmAnimation=trial.sequence.iris(hero,motion,slideEnd)
+    }else{
+      filmAnimation=hero.animate(path(0,-filmRun),motion)
+      stageAnimation=pin.animate(path(stageRun,0),motion)
+    }
     setFilm(!forward)
     const flight=filmAnimation
     tween=1
     if(overview){
       trace?.('overview',forward?1:0)
       cameraAnimations=revealLens(motion,slideEnd)
+      if(trial.sequence)cameraAnimations.push(hero.querySelector('h1').animate(
+        [{opacity:1},{opacity:0,offset:.22},{opacity:0}],motion))
       if(forward)cueLens(cameraAnimations[0],slideMs)
     }
     const done=()=>{
@@ -674,7 +680,9 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     }else if(dest===hero)glide(false)
     else sync()
   }
-  addEventListener('hashchange',()=>{
+  addEventListener('hashchange',event=>{
+    // A sheet returning to a stale fragment must leave the page where it opened.
+    if(trial.cardReturn&&/^#(order|light-notes|material-notes|assembly-notes)$/.test(new URL(event.oldURL).hash))return
     if(flower)side=0
     if(location.hash==='#top')trial.arrive(hero)
     else if(location.hash==='#exploded')trial.arrive(root)

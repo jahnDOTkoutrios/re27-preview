@@ -8,35 +8,34 @@
   <meta name="description" content="A continuous look inside the Re27 bulb by iiode.">
   <link rel="icon" href="../site/iiode.svg">
   <link rel="preload" href="../fonts/Selecta-Medium.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="wide/000.webp" as="image" media="(min-aspect-ratio: 2/3) and (prefers-reduced-motion: no-preference)">
-  <link rel="preload" href="portrait/000.webp" as="image" media="(max-aspect-ratio: 2/3) and (prefers-reduced-motion: no-preference)">
-  <link rel="stylesheet" href="screen.css">
-  <script defer src="frames.js"></script>
-  <script defer src="screen.js"></script>
+  <link rel="stylesheet" href="screen.css?v=300">
+  <script defer src="../campaign-film/frames.js?v=1"></script>
+  <script defer src="screen.js?v=300"></script>
 </head>
 <body>
   <main aria-label="Re27 assembly">
     <div class="stage">
       <div class="frame">
         <picture aria-hidden="true">
-          <source media="(prefers-reduced-motion:reduce)" srcset="wide/228.webp">
-          <source media="(max-aspect-ratio:2/3)" srcset="portrait/000.webp">
-          <img src="wide/000.webp" alt="" fetchpriority="high">
+          <source media="(prefers-reduced-motion:reduce) and (max-aspect-ratio:3/4)" srcset="../campaign-film/portrait/300.webp">
+          <source media="(prefers-reduced-motion:reduce)" srcset="../campaign-film/wide/300.webp">
+          <source media="(max-aspect-ratio:3/4)" srcset="../campaign-film/portrait/000.webp">
+          <img src="../campaign-film/wide/000.webp" alt="" fetchpriority="high">
         </picture>
         <canvas hidden role="img" aria-label="The fluted lens, LED board, electronics, aluminium body and E27 base separate, come together and illuminate."></canvas>
       </div>
       <header>
-        <a href="../campaign-studio/?view=flow&amp;nav=3b&amp;entry=spread&amp;type=studio&amp;about=triptych&amp;meter=text#top" aria-label="iiode, return to the opening film">iiode</a>
+        <a href="../campaign-film/#top" aria-label="iiode, return to the opening film">iiode</a>
         <h1>Re27</h1>
       </header>
       <footer>
         <div class="scrub">
           <div class="line"><i></i></div>
-          <input type="range" min="0" max="228" value="0" aria-label="Scrub the assembly" aria-description="Scroll or use the arrow keys to move through the assembly.">
+          <input type="range" min="0" max="300" value="0" aria-label="Scrub the assembly" aria-description="Scroll or use the arrow keys to move through the assembly.">
         </div>
         <nav aria-label="After the assembly" inert>
           <button type="button">Replay</button>
-          <a href="../campaign-studio/?view=flow&amp;nav=3b&amp;entry=spread&amp;type=studio&amp;about=triptych&amp;meter=text#versions">Editions</a>
+          <a href="../campaign-film/#versions">Editions</a>
         </nav>
       </footer>
     </div>

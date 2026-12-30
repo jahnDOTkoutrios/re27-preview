@@ -279,10 +279,26 @@
     const enabled = () => mode.matches
     const position = () => -pinTop() - opening()
     const reach = () => pictures.scrollWidth - pictures.clientWidth
+    // Use the chapter picker's existing route. It bookmarks the active
+    // photograph, collapses the extra travel and moves focus to About.
+    const aboutLink = document.querySelector('#sections a[href="#about"]')
+    const skip = document.querySelector('#exploded .skip-parts')?.cloneNode(true)
+    if (skip && aboutLink) {
+      skip.className = 'skip-gallery'
+      skip.setAttribute('aria-label','Skip collaborations and go to Beyond the bulb')
+      skip.addEventListener('click', () => aboutLink.click())
+      pictures.before(skip)
+    }
     function render() {
-      if (!enabled() || show.classList.contains('held')) return
+      if (!enabled()) return
       const end = reach()
-      let x = show.classList.contains('passing') ? 0 : Math.max(0,Math.min(position(),end))
+      const y = position()
+      if (skip) {
+        const disabled = end <= 0 || y < -1 || y > end + 1
+        if (skip.disabled !== disabled) skip.disabled = disabled
+      }
+      if (show.classList.contains('held')) return
+      let x = show.classList.contains('passing') ? 0 : Math.max(0,Math.min(y,end))
       if (soften) {
         const span = Math.min(end / 2,innerHeight * .085,94)
         const distance = Math.min(x,end - x)

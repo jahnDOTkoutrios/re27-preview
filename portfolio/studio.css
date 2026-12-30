@@ -193,6 +193,39 @@ html[data-view]{scroll-behavior:auto}
 :is([data-view=flow],[data-view=expand]) .show.passing::after{display:none}
 [data-view=sequence] .show.passing,[data-view=compare] .show.passing .artworks{height:auto}
 
+/* The exit belongs to the sticky frame, outside the moving photographs. */
+.skip-gallery{display:none}
+@media(prefers-reduced-motion:no-preference) and (min-height:451px){
+  .skip-gallery{
+    --exit-inset:max(32px,env(safe-area-inset-top),env(safe-area-inset-right));
+    position:absolute;z-index:3;top:var(--exit-inset);right:var(--exit-inset);
+    display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;
+    border-radius:50%;touch-action:pan-y pinch-zoom;cursor:pointer;
+    color:white;background:var(--smoke);box-shadow:var(--lip);
+    -webkit-backdrop-filter:var(--diffusion);backdrop-filter:var(--diffusion);
+    transition:background-color .26s,opacity .24s ease,visibility 0s
+  }
+  .skip-gallery::before{content:"";position:absolute;inset:-6px}
+  #collaborations :is(.skip-gallery:disabled,.passing .skip-gallery),
+  body:has(#sections.expanded) .skip-gallery{
+    opacity:0;visibility:hidden;pointer-events:none;
+    transition:opacity .15s ease,visibility 0s .15s
+  }
+  .skip-gallery:focus-visible{outline-offset:3px}
+  .skip-gallery:enabled:hover{background-color:#ffffff26}
+  @media(min-width:761px) and (min-aspect-ratio:10/11){
+    .skip-gallery ~ .spreads{right:calc(max(32px,env(safe-area-inset-right)) + 56px + var(--cut))}
+  }
+}
+@media(max-width:860px){
+  .skip-gallery{right:var(--pad);top:max(12px,env(safe-area-inset-top))}
+}
+@media(max-width:760px),(max-aspect-ratio:10/11){
+  [data-heading=studio] .skip-gallery{
+    grid-area:1/1;right:var(--pad);top:0;translate:0 calc(.52 * var(--title) - 22px)
+  }
+}
+
 /* 01B. Keep the portrait aspect ratio and the campaign's gutters. */
 [data-view=cards] .show{position:relative}
 [data-view=cards] .exhibition{
@@ -599,20 +632,22 @@ html[data-snap="off"] .frame-tour :is(#versions,#sections[data-nav="5"],.picture
   [data-entry=cover] .exhibition::after{transform:none;inset:0}
 }
 
-/* Beyond the bulb. Carry through the spacing, proportions, radius and type
-   of the campaign's existing three-column photographic directory. */
+/* Beyond the bulb. Taller photographs on the same three-column grid. */
 #about.triptych{
   --gutter:clamp(12px,1.45vw,24px);--curve:clamp(14px,1.4vw,24px);
-  display:block;padding:clamp(136px,14vw,280px) var(--pad) clamp(84px,8vw,162px)
+  --about-lead:clamp(136px,14vw,280px);
+  display:block;padding:var(--about-lead) var(--pad) clamp(84px,8vw,162px);
+  /* Keep the space on a manual scroll. A section link frames the work. */
+  scroll-margin-top:calc(clamp(36px,8svh,104px) - var(--about-lead))
 }
 #about.triptych .practice{margin:0 0 clamp(32px,4vw,72px)}
-#about.triptych h2{margin:0;line-height:1.1}
+#about.triptych h2{margin:0;line-height:1.06;font-size:clamp(33px,4.15vw,76px)}
 .studio-plates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gutter)}
-.studio-plates figure img{height:auto;aspect-ratio:16/10;border-radius:var(--curve)}
+.studio-plates figure img{height:auto;aspect-ratio:5/4;border-radius:var(--curve)}
 .studio-plates figure:first-child img{object-position:50% 40%}
 #about .studio-plates figcaption{
   margin-top:clamp(14px,1.3vw,24px);max-width:36ch;text-wrap:pretty;
-  line-height:1.25;font-size:var(--copy)
+  line-height:1.24;font-size:max(var(--copy),clamp(18px,1.55vw,27px))
 }
 /* Match the fixed, rounded photo window of the Editions cards. */
 .edition-entry>picture{display:block;overflow:hidden;border-radius:var(--curve,clamp(14px,1.4vw,24px))}
@@ -620,6 +655,7 @@ html[data-snap="off"] .frame-tour :is(#versions,#sections[data-nav="5"],.picture
 @media(max-width:680px){.chapter-card.edition-entry>picture{border-radius:15px}}
 @media(max-width:760px){
   #about.triptych .practice{margin-bottom:34px}
+  .studio-plates figure img{aspect-ratio:4/3}
   .studio-plates{grid-template-columns:1fr;gap:40px}
   .studio-plates .edition-entry{--edition-delay:0s}
   #about .studio-plates figcaption{max-width:42ch}

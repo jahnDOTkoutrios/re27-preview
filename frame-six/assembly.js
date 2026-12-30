@@ -28,6 +28,11 @@
   // before the tour measures the stage, including on a cold visit.
   const startOpen=root.dataset?.overview&&new URLSearchParams(location.search).get('assembly')!=='classic'
   const experiment=window.re27Study
+  if(startOpen&&experiment?.sequence){
+    root.dataset.startOpen='true'
+    slider.value=end
+    return
+  }
   let fixedSource=!!(experiment?.locked&&startOpen)
   if(startOpen){
     root.dataset.startOpen='true'
