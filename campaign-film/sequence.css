@@ -436,7 +436,10 @@ html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-inde
 .frame-tour #sections[data-nav="3b"][data-picker=bottom] .nav-layout>div:last-child{
   --studio-line:calc(var(--nav-line) / 2);
   grid-template-rows:1fr repeat(4,var(--studio-line));
-  padding-bottom:calc(var(--gutter) + (var(--thumb) * 9 / 16 - var(--studio-line)) / 2)
+  /* Let the border stop at the content insets without moving the rows. */
+  margin-block:var(--gutter);
+  padding-block:0 calc((var(--thumb) * 9 / 16 - var(--studio-line)) / 2);
+  padding-left:calc(1.8 * var(--gutter))
 }
 .frame-tour #sections[data-nav="3b"][data-picker=bottom] .nav-layout>div:last-child p{
   align-self:start
