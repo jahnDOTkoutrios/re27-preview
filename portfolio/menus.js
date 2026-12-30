@@ -16,6 +16,7 @@
   body.append(...menu.children)
   menu.append(body)
   menu.dataset.nav = study
+  if (study === '3b' && params.get('labels') === 'on') menu.dataset.labels = 'on'
   const divide = body.querySelector('hr')
   links.forEach((a,i) => {
     a.style.setProperty('--order', i)
@@ -30,7 +31,8 @@
     5:'M2 6h1v4H2zM6 6h4v4H6zM13 6h1v4h-1z',
     6:'M1.5 6V2h4M10.5 2h4v4M1.5 10v4h4M10.5 14h4v-4'
   }
-  const mark = marks[study[0]]
+  // The filmstrip keeps the original two strokes, which rotate into the cross.
+  const mark = study === '3b' ? null : marks[study[0]]
   if (mark) {
     const icon = trigger.querySelector('svg')
     const path = document.createElementNS(icon.namespaceURI,'path')
@@ -52,8 +54,8 @@
   }
   if (study.startsWith('3') && study !== '3') {
     Object.assign(pictures, {
-      '#top':'media/Re27_C3S1_05_web-1920.webp',
-      '#versions':'site/pendant-1200.webp',
+      '#top':study === '3b' ? 'portfolio/film-macro.webp' : 'media/Re27_C3S1_05_web-1920.webp',
+      '#versions':study === '3b' ? 'site/duo-1200.webp' : 'site/pendant-1200.webp',
       '#specifications':'site/part-b.svg',
       '#contact':'site/iiode-touch.png'
     })
@@ -93,7 +95,11 @@
       else {
         const label = document.createElement('span')
         label.textContent = link.textContent
-        link.replaceChildren(img,label)
+        if (study === '3b' && link.hash === '#versions') {
+          const frame = document.createElement('picture')
+          frame.append(img)
+          link.replaceChildren(frame,label)
+        } else link.replaceChildren(img,label)
       }
     }
     const loadFrames = () => {

@@ -2,11 +2,22 @@ html[data-view]{scroll-behavior:auto}
 /* One action for both the icon and current chapter. Keep VI's glass lens. */
 .frame-tour nav.dock .nav-pair button.chapter-label{padding:0 var(--inset);gap:.84em}
 .frame-tour nav.dock .nav-pair button.chapter-label::before{content:none}
-.directory-icon path{transform-origin:center;transition:transform .3s var(--rail-ease)}
+.directory-icon{display:block;flex:none;width:16px;height:16px}
+.directory-icon path{
+  transform-box:view-box;transform-origin:8px 8px;
+  transition:transform .3s var(--rail-ease)
+}
 .directory-icon path:first-child{transform:translateY(-2px)}
 .directory-icon path:last-child{transform:translateY(2px)}
 [aria-expanded=true] .directory-icon path:first-child{transform:rotate(45deg)}
 [aria-expanded=true] .directory-icon path:last-child{transform:rotate(-45deg)}
+.frame-tour nav.dock .nav-pair button.chapter-label:focus-visible{background-color:#ffffff20}
+@media(hover:hover){
+  .frame-tour nav.dock .nav-pair button.chapter-label:hover{background-color:#ffffff20}
+  /* The + carries the hover feedback. Keep product photographs unchanged. */
+  .frame-tour.frame-six #versions a:hover{opacity:1}
+  .frame-tour.frame-six #versions a:hover img{filter:none}
+}
 .frame-tour #sections hr{height:1px;border:0;background:#ffffff26;margin:10px 20px}
 .frame-tour #sections{--picker-width:min(clamp(222px,16em,262px),100vw - 24px)}
 .frame-tour #sections.expanded a:nth-child(n+7){--lag:0s}
@@ -706,6 +717,7 @@ html[data-snap="off"] .frame-tour :is(#versions,#sections[data-nav="5"],.picture
   [data-heading=studio] .work:nth-child(3){--start:.28}
 }
 @media(prefers-reduced-motion:no-preference) and (min-height:451px) and (min-width:761px) and (min-aspect-ratio:10/11){
+  [data-heading=studio] .pictures{translate:0 var(--pin-offset,0px)}
   [data-heading=studio] .work:is(:nth-child(-n+3),:nth-last-child(-n+3)){
     /* Centre the middle print. Close up its neighbours by the amount
        each print shrinks, leaving one gutter on each side. */

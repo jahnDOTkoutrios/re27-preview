@@ -335,8 +335,31 @@
 .frame-tour #sections[data-nav="3b"] .nav-layout>div:first-child a{
   display:grid;grid-template-columns:minmax(0,1fr);align-content:start
 }
-#sections[data-nav="3b"] .nav-layout a span{grid-row:1;display:flex;align-items:center;min-height:var(--line)}
+#sections[data-nav="3b"] .nav-layout a span{
+  grid-row:1;display:flex;align-items:center;justify-content:center;
+  min-height:var(--line);text-align:center
+}
 #sections[data-nav="3b"] .nav-picture{border-radius:var(--still-radius)}
+/* Turn the Duo portrait sideways so the full pair sits in a landscape frame. */
+#sections[data-nav="3b"] picture{
+  display:grid;grid-template:100% / 100%;place-items:center;
+  aspect-ratio:16/9;overflow:hidden;border-radius:var(--still-radius);background:black
+}
+#sections[data-nav="3b"] picture .nav-picture{
+  width:calc(100% * 9 / 16);height:calc(100% * 16 / 9);
+  transform:rotate(90deg);object-position:center;border-radius:0
+}
+/* Alternate 03B caption placement. The tint keeps lettering visible over
+   both the white diagram and the brightest part of the film still. */
+.frame-tour #sections[data-nav="3b"][data-labels="on"]{--line:24px}
+#sections[data-labels="on"] .nav-layout>div:first-child{row-gap:14px}
+#sections[data-labels="on"] .nav-layout>div:first-child a>*{grid-area:1/1}
+#sections[data-labels="on"] .nav-layout>div:first-child a span{
+  position:relative;z-index:1;align-self:stretch;
+  border-radius:var(--still-radius);text-shadow:0 1px 4px #000;
+  background:radial-gradient(ellipse 76% 95%,#0009 16%,#0004 90%)
+}
+.frame-tour #sections[data-labels="on"] .nav-layout>div:first-child a{--muted-text:#fffd}
 @media(max-width:740px),(pointer:coarse){
   .frame-tour #sections[data-nav="3b"]{--measure:596px;--gutter:16px;--still-radius:8px}
   #sections[data-nav="3b"] .nav-layout{display:block}

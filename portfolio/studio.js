@@ -37,9 +37,12 @@
   }
   const introInside = () => header.parentElement === stage
   const pinTop = () => introInside() ? show.getBoundingClientRect().top : header.getBoundingClientRect().bottom
-  // One portrait width to open eight slices into the normal 01D layout.
-  // This is part of the runway, so the last photograph ends at the same pin.
-  const opening = () => entrance === 'strip' ? works[0].offsetWidth : 0
+  // Let the prints grow for a little longer than the heading is in view.
+  // The same distance folds them back up before the rail releases.
+  const soften = compactSpread && params.get('turn') !== 'classic'
+  const corner = () => soften && !narrow.matches && !reduce.matches && innerHeight > 450
+    ? Math.min(220,Math.round(innerHeight * .18)) : 0
+  const opening = () => entrance === 'strip' ? works[0].offsetWidth : corner()
   const meter = document.documentElement.dataset.meter
   // Keep the other choices when comparing one aspect in the D drawer.
   const ending = document.documentElement.dataset.return || 'focus'
@@ -128,13 +131,13 @@
       })
     }
     function layout() {
-      const width = [pictures.clientWidth,works[0].offsetWidth,pictures.scrollWidth,narrow.matches].join(':')
+      const width = [pictures.clientWidth,works[0].offsetWidth,pictures.scrollWidth,narrow.matches,corner()].join(':')
       if (width === measure) return
       measure = width
       const first = stops[active]?.index || 0
       const step = (cards || narrow.matches) ? 1 : 2
       const end = pictures.scrollWidth - pictures.clientWidth
-      if (drive) show.style.setProperty('--travel', (end + opening())+'px')
+      if (drive) show.style.setProperty('--travel', (end + opening() + corner())+'px')
       const start = works[0].offsetLeft
       stops = []
       for (let i=0;i<works.length;i+=step) {
@@ -172,7 +175,7 @@
       // Both sets of three prints span two different spreads.
       const prints = compactSpread && !narrow.matches
       if (drive?.enabled() && (((entrance === 'strip' || prints) && pinTop() + opening() > 2) ||
-          (prints && show.getBoundingClientRect().bottom < innerHeight - 2))) {
+          (prints && show.getBoundingClientRect().bottom < innerHeight + corner() - 2))) {
         const index = works.indexOf(e.target.closest('.work'))
         if (index !== -1) choose(stops.findLastIndex(stop => stop.index <= index))
         return
@@ -242,8 +245,8 @@
     })
   }
 
-  // 01D. Each pixel of page scroll moves the photographs one pixel.
-  // Only the ends are clamped. No snapping or easing between spreads.
+  // Round just the change of direction at either end. The middle remains
+  // one-to-one, including reverse scroll, without a time-based catch-up.
   function horizontalScroll() {
     const mode = matchMedia('(prefers-reduced-motion:no-preference) and (min-height:451px)')
     const enabled = () => mode.matches
@@ -251,7 +254,16 @@
     const reach = () => pictures.scrollWidth - pictures.clientWidth
     function render() {
       if (!enabled() || show.classList.contains('held')) return
-      const x = show.classList.contains('passing') ? 0 : Math.max(0,Math.min(position(),reach()))
+      const end = reach()
+      let x = show.classList.contains('passing') ? 0 : Math.max(0,Math.min(position(),end))
+      if (soften) {
+        const span = Math.min(end / 2,innerHeight * .085,94)
+        const distance = Math.min(x,end - x)
+        if (distance < span) {
+          const offset = distance * (1 - distance / span) ** 2
+          x += x < end / 2 ? -offset : offset
+        }
+      }
       if (Math.abs(pictures.scrollLeft-x) >= .5) pictures.scrollLeft = x
     }
     function select(x) {
@@ -274,8 +286,8 @@
 
     // Sideways input moves the same distance while the gallery is pinned.
     // Vertical gestures, including their momentum, stay with the browser.
-    const pinned = y => y >= -opening()-1 && y <= reach()+1
-    const move = (x,y) => window.scrollBy({top:Math.min(reach(),Math.max(-opening(),x))-y,behavior:'instant'})
+    const pinned = y => y >= -opening()-1 && y <= reach()+corner()+1
+    const move = (x,y) => window.scrollBy({top:Math.min(reach()+corner(),Math.max(-opening(),x))-y,behavior:'instant'})
     pictures.addEventListener('wheel',e => {
       if (!enabled() || e.ctrlKey || e.metaKey || !e.cancelable || Math.abs(e.deltaX)<Math.max(1,Math.abs(e.deltaY)*1.5)) return
       const y = position()
@@ -314,7 +326,7 @@
     // A fling or a chapter link can jump over the entire header between
     // frames. Update the crop even when the header never intersected.
     const chapter = show.closest('#collaborations')
-    let lastEdge, lastApproach, lastClosing
+    let lastEdge, lastApproach, lastClosing, lastOffset
     const draw = () => {
       if (show.classList.contains('held')) return
       const rect = header.getBoundingClientRect()
@@ -322,6 +334,7 @@
       const bounds = show.getBoundingClientRect()
       const passing = show.classList.contains('passing')
       const bottom = (introInside() ? bounds.top : rect.bottom) - (passing ? top : 0)
+      const turn = passing ? 0 : corner()
       // Rise into place before the section reaches its anchor. Keep this
       // separate from the later expansion and the horizontal travel.
       if (compactSpread) {
@@ -330,18 +343,26 @@
           lastApproach = approach
           pictures.style.setProperty('--approach',approach.toFixed(4))
         }
-        // As the sticky rail releases, fold the final three back into
-        // prints. This uses normal page travel, never a second scroll lock.
-        const exit = (innerHeight - bounds.bottom) / (innerHeight * .4)
+        // The top edge normally goes from moving with the page to stopped
+        // in a single frame at the sticky boundary. Ease off that velocity
+        // over the last part of the lift. Mirror it at the bottom edge.
+        const remaining = bounds.bottom - innerHeight
+        const easePin = y => Math.max(0,turn - Math.abs(y)) ** 2 / (4 * turn)
+        const offset = turn ? easePin(bottom) - easePin(remaining) : 0
+        if (offset !== lastOffset) {
+          lastOffset = offset
+          pictures.style.setProperty('--pin-offset',offset.toFixed(2)+'px')
+        }
+        const exit = (turn - remaining) / (innerHeight * .4 + turn)
         const closing = reduce.matches || narrow.matches || passing ? 0 : clamp(exit)
         if (closing !== lastClosing) {
           lastClosing = closing
           pictures.style.setProperty('--closing',(closing * closing * (3 - 2 * closing)).toFixed(5))
         }
       }
-      const inset = opening()
+      const inset = entrance === 'strip' ? opening() : 0
       const t = reduce.matches || introInside() || (entrance && innerHeight <= 450) ? 0 : compactSpread
-        ? clamp(bottom / (rect.bottom - top))
+        ? clamp((bottom + turn) / (rect.bottom - top + turn))
         : entrance
         ? clamp((bottom + inset) / (rect.height + inset))
         : clamp((bottom - rect.height*.09) / (rect.height + innerHeight*.13))

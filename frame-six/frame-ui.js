@@ -229,8 +229,8 @@
       if(window.re27Study?.film!==undefined)title.classList.toggle('departed',!window.re27Study.film)
       else if(y>=.16||y<=.10)title.classList.toggle('departed',y>=.16)
     }else title.style.setProperty('--leave',reduce.matches?0:Math.min(1,y*2.65))
-    // Highlight the actual destination in the picker. The compact dock
-    // groups the closer-look cards under Specifications.
+    // Only group the directory with Specifications in compact menus that
+    // omit its own label. The studio menu has a name for every destination.
     const active=window.re27Study?.film?0:Math.max(0,targets.findLastIndex(([,el])=>
       el.getBoundingClientRect().top<=innerHeight*.4||
       (el.dataset?.directory&&scrollY+innerHeight>=document.documentElement.scrollHeight-1)))
@@ -238,7 +238,7 @@
       targets.forEach(([a],i)=>i===active?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current'))
       marked=active
     }
-    const index=targets[active][1].dataset?.directory?active-1:active
+    const index=targets[active][1].dataset?.directory&&names.length<targets.length?active-1:active
     if(index!==last){
       label(index,last)
       last=index

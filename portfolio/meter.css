@@ -22,8 +22,8 @@
 }
 @supports (background-clip:text) or (-webkit-background-clip:text){
   @media(forced-colors:none){
-    [data-view=flow][data-meter=text] .section-name .gallery-name{
-      background:linear-gradient(90deg,#fff 42%,rgb(255 255 255 / .71) 58%);
+    [data-view=flow][data-meter=text] .section-name > span{
+      background:linear-gradient(90deg,#fff 46%,rgb(255 255 255 / .56) 54%);
       background-size:200% 100%;
       background-position:calc(100% - var(--gallery-fill,0) * 100%) center;
       -webkit-background-clip:text;background-clip:text;color:transparent
