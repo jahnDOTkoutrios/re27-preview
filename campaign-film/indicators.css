@@ -1,12 +1,7 @@
-/* Keep the lettering and its progress above the moving reflection. The
-   static tint remains available for keyboard focus and reduced effects. */
-@media (hover:hover) and (prefers-reduced-motion:no-preference) {
-  @media not (prefers-reduced-transparency:reduce) {
-    .frame-tour nav.dock .nav-pair button.chapter-label:hover:not(:focus-visible) {
-      background-color: transparent;
-    }
-    .frame-tour .nav-pair:hover [data-hover-glass]::after { opacity: .52 }
-  }
+/* The shader supplies the entire pointer reflection. Preserve keyboard focus. */
+.frame-tour nav.dock .nav-pair [data-hover-glass]::after { content: none }
+.frame-tour nav.dock .nav-pair button.chapter-label:hover:not(:focus-visible) {
+  background-color: transparent;
 }
 
 /* Match the film strip in A closer look. Keep the full 44px button height

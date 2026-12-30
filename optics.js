@@ -36,6 +36,7 @@
       const lens=pair.querySelector('[data-glass]')
       for(const key of [pair,...document.querySelectorAll('.learn')]){
         const face=key===pair?lens:key
+        if(face?.hasAttribute('data-hover-glass'))continue
         const track=e=>{
           if(quiet.matches||e.pointerType==='touch')return
           face.style.setProperty('--ray',(e.clientX-key.getBoundingClientRect().left)+'px')
