@@ -35,6 +35,11 @@
   }
   const targets=all(split?'#sections a[href^="#"]':'#menu nav:first-child a').map(a=>[a,q(a.hash)])
   const names=all('.dock .section-name span')
+  // The snapped assembly replaces the hero pill with its own A–F keys.
+  // Keep the menu's real destination and marker independent of that pill.
+  const directParts=window.re27Study?.scene&&!window.re27Study.freeScroll
+    ? names.findIndex(el=>el.hasAttribute('data-part-keys')) : -1
+  if(directParts>=0)names[directParts].setAttribute('data-no-meter','')
   const chapter=split&&q('.dock .chapter-label')
   const sections=split&&q('#sections')
   if(!split&&names.length)targets.push([q('#menu a.reserve'),q('#preorder')])
@@ -242,7 +247,8 @@
       targets.forEach(([a],i)=>i===active?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current'))
       marked=active
     }
-    const index=targets[active][1].dataset?.directory&&names.length<targets.length?active-1:active
+    const index=active===directParts?0:
+      targets[active][1].dataset?.directory&&names.length<targets.length?active-1:active
     if(index!==last){
       label(index,last)
       last=index

@@ -12,7 +12,7 @@
   const last = 300
   const base = 240
   const dir = portrait.matches ? './portrait/' : './wide/'
-  const still = n => dir + String(n).padStart(3,'0') + '.webp?v=5'
+  const still = n => dir + String(n).padStart(3,'0') + '.webp?v=6'
   stage.className = 'optic-pass'
   stage.setAttribute('aria-hidden','true')
   cover.alt = ''
@@ -22,16 +22,28 @@
   root.classList.add('motion-picture')
 
   let frame = 0, player, inRange = true, entering = false
+  // Balance A between the two-line claim and the keys. Return to the
+  // normal camera axis as the claim leaves, tied to the frame on screen.
+  const lensOffset = () => stage.offsetHeight * parseFloat(getComputedStyle(stage).getPropertyValue('--lens-offset'))
+  function placeLens(i) {
+    if (i >= 24 && stage.dataset.frame >= 24) return
+    const t = Math.min(1,i/24)
+    stage.style.setProperty('--lens-hold',1-t*t*(3-2*t))
+  }
   function seek(n) {
     frame = Math.max(0,Math.min(last,Math.round(n)))
     if (player) {
       player.draw(frame/last)
     } else if (inRange && (entering || !trial.film)) {
-      if (frame === last) cover.src = still(last)
+      if (frame === last) {
+        cover.src = still(last)
+        placeLens(last)
+      }
       player = window.createSequence(canvas, {
         last, initial:frame/last, still,
-        src:key => dir + String(key).padStart(2,'0') + '.bin?v=5',
+        src:key => dir + String(key).padStart(2,'0') + '.bin?v=6',
         present:i => {
+          placeLens(i)
           stage.dataset.frame = i
           cover.hidden = true
           canvas.style.visibility = 'visible'
@@ -97,7 +109,7 @@
     },
     iris(hero,motion,edge) {
       // Match the centre of the rendered optic even under Safari's bars.
-      const y = stage.offsetTop + stage.offsetHeight/2
+      const y = stage.offsetTop + stage.offsetHeight/2 + lensOffset()
       const radius = Math.ceil(Math.hypot(hero.clientWidth/2,Math.max(y,hero.offsetHeight-y)))+2
       const mask = r => ({clipPath:'circle('+r+'px at 50% '+y+'px)',transform:'translate3d(0,0,0)'})
       return hero.animate([
@@ -117,7 +129,7 @@
       // Frame zero's rim is at 219/1152 in both exports. Anchor the zoom
       // there and leave room below the wide view for the floating controls.
       const height = stage.offsetHeight
-      const rim = stage.offsetTop + height*219/1152
+      const rim = stage.offsetTop + height*219/1152 + lensOffset()
       const room = bench.offsetHeight - rim - Math.min(72,bench.offsetHeight*.10)
       const wide = room/1025 // full assembly in frame 262, from y=43 to 1068
       const close = height*(735/1152)/177 // lens heights in frames 0 and 262

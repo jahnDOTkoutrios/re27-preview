@@ -8,11 +8,13 @@
   const pictures = document.querySelector('#collaborations .pictures')
   if (!menu || !button || !pictures) return
 
+  // Retain every menu slot, including static labels that never run a meter.
   const labels = [...button.querySelectorAll('.section-name > span')]
+    .map(label => label.hasAttribute('data-no-meter') ? null : label)
   const chapters = [...menu.querySelectorAll('a[href^="#"]')].map((link,i) => ({
     link, label:labels[i], section:document.querySelector(link.hash)
   }))
-  const movie = document.querySelector('#top video')
+  const movie = labels[0] && document.querySelector('#top video')
   const assembly = document.querySelector('#exploded')
   const pose = assembly.querySelector('[data-pose]')
   const editions = document.querySelector('#versions')
@@ -81,7 +83,7 @@
   for (const type of ['scroll','resize','pageshow','assemblyview']) addEventListener(type,draw,{passive:true})
   for (const row of [pictures,editions,assembly]) row.addEventListener('scroll',draw,{passive:true,capture:true})
   for (const type of ['timeupdate','loadedmetadata','seeked','emptied','durationchange']) {
-    movie.addEventListener(type,() => { if (current?.section.id === 'top') draw() })
+    movie?.addEventListener(type,() => { if (current?.section.id === 'top') draw() })
   }
   pose.addEventListener('input',() => { if (current?.section === assembly) draw() })
   reduced.addEventListener('change',draw)

@@ -1,6 +1,8 @@
 /* Reserve the original tour's layout and controls. Only the artwork changes. */
 #exploded.motion-picture .model{visibility:hidden;pointer-events:none}
 #exploded.motion-picture .optic-pass{
+  --lens-offset:.044;
+  translate:0 calc(100% * var(--lens-offset) * var(--lens-hold,1));
   position:absolute;inset:3% 0;height:94%;pointer-events:none;overflow:clip;
   mask-image:linear-gradient(transparent,#000 4%,#000 96%,transparent)
 }
@@ -13,6 +15,7 @@
 html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-index:2}
 @media(max-width:860px),(max-aspect-ratio:1/1){
   #exploded.motion-picture .optic-pass{
+    --lens-offset:.012;
     --optic-height:min(70svh,132vw);
     inset:calc(46% - var(--optic-height) / 2) 0 auto;height:var(--optic-height)
   }
@@ -26,11 +29,26 @@ html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-inde
 }
 #exploded:is(.intro-in,.intro-out) .entry-stack{visibility:visible}
 #exploded .entry-stack .depth-band{
-  display:block;position:static;width:100%;background-image:url(entry.webp?v=5)
+  display:block;position:static;width:100%;background-image:url(entry.webp?v=6)
 }
 /* On phones, let the screws pass the caption before the text appears. */
 @media(max-width:860px){
   html.re27-overview #exploded.parked.intro-in.has-caption:has(.entry-stack) .tour-card.part-readout{
     transition:opacity .19s ease-out .16s
   }
+}
+
+/* Keep the sticky return film behind the contact panel even when the
+   boundary between the two layers is on a fractional device pixel. */
+[data-view="flow"] #contact .contact-body {
+  box-shadow: 0 -2px #000;
+}
+@media screen {
+  .frame-ten #specifications .sheet-title h2,
+  [data-view="flow"] #contact :is(.enquiries,.mail) {
+    font-size: var(--title);
+    line-height: 1.115;
+    letter-spacing: 0;
+  }
+  [data-view="flow"] #contact .mail { margin-top: 0 }
 }

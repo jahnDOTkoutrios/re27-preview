@@ -15,7 +15,7 @@
   menu.append(body)
   menu.dataset.nav = study
   if (study === '3b') {
-    // The opening film still drives the dock label and its progress.
+    // The opening film still has a dock label.
     // Keep its marker outside the visible links and the thumbnail loader.
     const film = body.querySelector('a[href="#top"]')
     film.hidden = true
@@ -106,21 +106,46 @@
   if (study.startsWith('3')) {
     divide.remove()
     const frames = hybrid ? links.slice(0,split) : links
+    let clip
     for (const link of frames) {
       const img = imageFor(link,true)
       if (study === '3') link.prepend(img)
       else {
         const label = document.createElement('span')
         label.textContent = link.textContent
-        if (study === '3b' && (link.hash === '#versions' || (parts && link.hash === '#exploded'))) {
+        if (study === '3b' && !parts && link.dataset.preview) {
+          clip = document.createElement('video')
+          clip.className = 'nav-picture'
+          clip.setAttribute('aria-hidden','true')
+          clip.muted = true
+          clip.playsInline = true
+          clip.preload = 'none'
+          link.replaceChildren(clip,label)
+        } else if (study === '3b' && (link.hash === '#versions' || (parts && link.hash === '#exploded'))) {
           const frame = document.createElement('picture')
           frame.append(img)
           link.replaceChildren(frame,label)
         } else link.replaceChildren(img,label)
       }
     }
+    if (clip) {
+      // Outside clicks, scrolling and Escape also close the picker.
+      new MutationObserver(() => {
+        if (menu.inert) clip.pause()
+      }).observe(menu,{attributes:true,attributeFilter:['inert']})
+      reduced.addEventListener('change',() => { if (reduced.matches) clip.pause() })
+    }
     const loadFrames = () => {
       for (const link of frames) {
+        if (clip && link.dataset.preview) {
+          // Play the single shot once per opening. The poster is its first frame.
+          if (!clip.poster) clip.poster = link.dataset.preview + '.webp'
+          if (reduced.matches || navigator.connection?.saveData) continue
+          if (!clip.hasAttribute('src')) clip.src = link.dataset.preview + '.mp4'
+          else clip.currentTime = 0
+          clip.play().catch(() => {})
+          continue
+        }
         const img = link.querySelector('img')
         if (!img.hasAttribute('src')) img.src = '../' + pictures[link.hash]
       }

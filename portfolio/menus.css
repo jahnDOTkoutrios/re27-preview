@@ -304,10 +304,10 @@
 .frame-tour #sections:is([data-nav="3b"],[data-nav="3c"]) .nav-layout a:is(:focus-visible,[aria-current],.preview){
   color:white
 }
-#sections:is([data-nav="3b"],[data-nav="3c"]) a:is(:focus-visible,[aria-current],.preview) img{opacity:1}
+#sections:is([data-nav="3b"],[data-nav="3c"]) a:is(:focus-visible,[aria-current],.preview) .nav-picture{opacity:1}
 @media(hover:hover){
   .frame-tour #sections:is([data-nav="3b"],[data-nav="3c"]) .nav-layout a:hover{color:white}
-  #sections:is([data-nav="3b"],[data-nav="3c"]) a:hover img{opacity:1}
+  #sections:is([data-nav="3b"],[data-nav="3c"]) a:hover .nav-picture{opacity:1}
 }
 
 /* 03B. Keep the rail's fixed 9px gap and bottom transform origin for
@@ -453,6 +453,6 @@
   .frame-tour #sections:is([data-nav="3b"],[data-nav="3c"]).expanded .nav-layout>div:last-child a{
     --reveal:calc(24ms + (var(--order) - var(--frames,5)) * 17ms)
   }
-  #sections:is([data-nav="3b"],[data-nav="3c"]) img{transition:opacity .18s,translate .23s var(--rail-ease)}
+  #sections:is([data-nav="3b"],[data-nav="3c"]) .nav-picture{transition:opacity .18s,translate .23s var(--rail-ease)}
   #sections[data-nav="3c"] a.preview img{translate:0 -3px}
 }
