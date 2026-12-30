@@ -140,6 +140,11 @@ html.re27-overview #exploded.parked.motion-picture .bench>.campaign-claim{z-inde
 
 @media(min-width:761px){
   #about.triptych .studio-plates{grid-template-columns:repeat(2,minmax(0,1fr))}
+  /* On a short desktop leave the last line above the floating menu.
+     The original 8:5 pictures have enough width to open up the crop. */
+  @media(min-aspect-ratio:5/3){
+    #about.triptych .studio-plates figure img{aspect-ratio:3/2}
+  }
 }
 /* One copy size for the gallery introduction, card names and installation captions. */
 .frame-tour.frame-compact-campaign{--copy:clamp(17px,1.25vw,21px)}
