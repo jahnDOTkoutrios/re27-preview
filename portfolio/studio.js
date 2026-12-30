@@ -827,11 +827,16 @@
     // Suppress only the momentum that triggered this return. A tail
     // reaching the film would otherwise immediately advance to the bulb.
     const lock = new AbortController()
+    const page = document.documentElement
+    const touchLayout = matchMedia('(max-width:860px), (any-pointer:coarse)').matches
+    const holdPage = guardFilm && page.classList.contains('re27-overlay') &&
+      touchLayout && page.clientWidth === innerWidth
     let tail = 0, lastWheel = 0, lastDelta = 0
     const quiet = guardFilm ? 220 : 120
     function release() {
       clearTimeout(tail)
       lock.abort()
+      if (holdPage) page.classList.remove('replay-held')
       hero.classList.remove('replaying')
     }
     function drain() {
@@ -861,6 +866,9 @@
     for (const type of ['wheel','touchmove','keydown']) addEventListener(type,protect,{capture:true,passive:false,signal:lock.signal})
     function openFilm(cue = true) {
       if (cue) cueOpening()
+      // Stop native momentum under the bridge, before the page jumps.
+      // Keep the hero in document coordinates for Safari's toolbars.
+      if (holdPage) page.classList.add('replay-held')
       reset()
       // A scroll already running on the compositor can still deliver a
       // final offset after the reset, even with new wheel events blocked.
@@ -906,8 +914,7 @@
       // A full-width fixed layer at the top can make Safari paint a solid
       // bar. Return to the real hero first and lift the footer above it
       // in document coordinates. Keep this choice stable during rotation.
-      const inPage = floating && campaignReturn &&
-        matchMedia('(max-width:860px), (hover:none) and (pointer:coarse)').matches
+      const inPage = floating && campaignReturn && touchLayout
       cueOpening()
       contact.style.setProperty('--replay-height',contact.offsetHeight+'px')
       if (inPage) {

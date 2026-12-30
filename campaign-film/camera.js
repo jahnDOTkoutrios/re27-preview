@@ -23,17 +23,19 @@
   let focus = focusModes.includes(study) ? study : 'subtle'
   const focusPack = key => key >= 3 && key <= 63
   // Reuse the lens preload and unchanged packs on repeat visits.
-  const packVersion = key => (key >= 39 && key <= 58) || key >= 68 ? '8zb'
+  const heatsinkPack = key => key >= 24 && key <= 47
+  const packVersion = key => heatsinkPack(key) ? '8zl'
+    : (key >= 48 && key <= 58) || key >= 68 ? '8zb'
     : (key >= 8 && key <= 20) || key >= 65 ? '8za'
-    : key >= 21 && key <= 41 ? '8z'
-    : key >= 42 && key <= 63 ? '8w' : '8'
+    : key >= 21 && key <= 23 ? '8z'
+    : key >= 59 && key <= 63 ? '8w' : '8'
   const still = n => dir + String(n).padStart(3,'0') + '.webp?v=' + packVersion(Math.floor(n / packSize))
   function pack(key, sharp=false) {
     const file = String(key).padStart(2,'0') + '.bin?v='
     if (!sharp && focus !== 'sharp' && focusPack(key)) {
       // B appears during inspection and again as the camera pulls back.
       const board = key <= 23 || key === 61 || key === 62
-      const version = board ? '3' : key >= 28 && key <= 43 ? '2' : '1'
+      const version = heatsinkPack(key) ? '4' : board ? '3' : '1'
       return './focus/' + focus + '/' + layout + file + version
     }
     return dir + file + packVersion(key)
@@ -89,6 +91,8 @@
   const lensOffset = () => stage.offsetHeight * parseFloat(getComputedStyle(stage).getPropertyValue('--lens-offset'))
   const boardScale = [1,.92,1.074,1]
   const approach = base - step * .75
+  const steady = trial.steadyScale
+  if (steady) stage.dataset.camera = 'steady'
   function placeLens(i) {
     const previous = Number(stage.dataset.frame)
     if (i < settle || !(previous >= settle)) {
@@ -97,7 +101,14 @@
     }
     // Reduce C's push-in and the overshoot as the camera pulls back.
     // Match the original framing and tangent at 216 and at D.
-    if (i > step * 1.5 && i < step * 3) {
+    if (steady) {
+      // Keep the correction on the canvas. The stage pivots at the rim
+      // during the hero entrance, not at the optical centre of the shot.
+      const k = Math.min(763,Math.floor(i))
+      const t = Math.min(1,i-k)
+      const scale = (steady[k]+(steady[k+1]-steady[k])*t)/1e5
+      canvas.style.setProperty('--view-scale',scale)
+    } else if (i > step * 1.5 && i < step * 3) {
       const segment = (i - step * 1.5) / (step / 2)
       const k = Math.floor(segment)
       const t = segment - k
@@ -134,6 +145,9 @@
     const position = i + offset
     if (shown === position && drawn === i) return
     shown = position
+    // The optional steady scale is applied around the principal point
+    // after the fractional registration, including its vertical shift.
+    const framing = 'translateX(-50%) scale(var(--view-scale,1))'
     if (offset) {
       const j = 3 * (offset < 0 ? i-1 : i)
       const x = steps[j] / 1e6, y = steps[j+1] / 1e6
@@ -141,7 +155,10 @@
       const u = offset < 0 ? offset/(1+x) : offset
       const v = offset < 0 ? offset/(1+y) : offset
       const rise = v * steps[j+2] / 1e6 * 100 / 1.75
-      canvas.style.transform = 'translate3d(-50%,'+rise+'%,0) scale('+(1+x*u)+','+(1+y*v)+')'
+      const shift = steady ? framing+' translateY('+rise+'%)' : 'translate3d(-50%,'+rise+'%,0)'
+      canvas.style.transform = shift+' scale('+(1+x*u)+','+(1+y*v)+')'
+    } else if (steady) {
+      canvas.style.transform = framing
     } else if (canvas.style.transform) {
       canvas.style.transform = ''
     }

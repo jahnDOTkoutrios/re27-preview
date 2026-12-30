@@ -126,7 +126,12 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
       const power=smooth((phase*1280-1029)/210)
       scrub(end*(1-u*(.15+.6*u+.25*u*u)),phase>0,power)
     }
-    if(toLight&&phase===1)room(false)
+    if(toLight&&phase===1){
+      // The next downward tick belongs to the page. Otherwise steady
+      // wheel clicks keep renewing the join's 125 ms hold indefinitely.
+      if(edges&&direction>0)direction=0
+      room(false)
+    }
     root.classList.toggle('show-message',phase===1)
     root.classList.toggle('lighting',phase>0&&phase<1)
     if(!toLight&&u===0&&savedPart!==point)show(point)
@@ -675,22 +680,31 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     tail=now;direction=dir
     if(!residual)execute(a,dir,'wheel')
   }
+  let exitCheck=0
   function start(e){
+    clearTimeout(exitCheck)
     resetPull()
     if(!travel)direction=0
     if(e.touches.length!==1||dialog()||e.target.closest?.('button,a,input,select,textarea,#study-tools')){finger=null;return}
     const p=e.touches[0]
-    finger={id:p.identifier,x:p.clientX,y:p.clientY,time:performance.now(),taken:false,locked:!!tween||!!pageFrame||(!travel&&!railMode&&point!==6&&busy())}
+    finger={id:p.identifier,x:p.clientX,y:p.clientY,time:performance.now(),taken:false,
+      fromLamp:edges&&point===6&&engaged&&!trial.film&&!pageFrame&&!tween,
+      locked:!!tween||!!pageFrame||(!travel&&!railMode&&point!==6&&busy())}
   }
   function drag(e){
-    if(!finger||e.touches.length!==1||e.touches[0].identifier!==finger.id||!e.cancelable)return
+    if(!finger||finger.native||e.touches.length!==1||e.touches[0].identifier!==finger.id||!e.cancelable)return
     if(finger.taken){e.preventDefault();e.stopPropagation();return}
     const p=e.touches[0],dy=finger.y-p.clientY,dx=finger.x-p.clientX
     if(pull&&dy*pull.dir<=0){resetPull();finger=null;return}
     if(Math.abs(dy)<3||Math.abs(dy)<=Math.abs(dx))return
     const dir=Math.sign(dy)
     const a=finger.locked?'wait':action(dir)
-    if(!a){resetPull();finger=null;return}
+    if(!a){
+      resetPull()
+      if(finger.fromLamp)finger.native=true
+      else finger=null
+      return
+    }
     e.preventDefault();e.stopPropagation()
     if(elastic&&(a==='film'||a==='back')){
       if(!preview(dir,Math.abs(dy),true))return
@@ -703,7 +717,21 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     finger.taken=true
     execute(a,dir,'touch')
   }
+  // A swipe can straddle the last frame of the join. WebKit cannot
+  // resume a pan whose first touchmove was cancelled. Allow native
+  // scrolling to start before recovering a swipe that went nowhere.
+  function checkLampExit(e){
+    if(!finger?.fromLamp||!cards||e.type!=='touchend'||e.touches.length||phase!==1)return
+    const p=e.changedTouches[0]
+    if(!p||p.identifier!==finger.id||finger.y-p.clientY<Math.max(44,1.25*Math.abs(p.clientX-finger.x)))return
+    const y=scrollY
+    exitCheck=setTimeout(()=>{
+      if(scrollY!==y||!engaged||point!==6||phase!==1||frame||pageFrame||tween||trial.film||dialog())return
+      if(Math.abs(root.getBoundingClientRect().top)<1.5)advancePage()
+    },100)
+  }
   function finishTouch(e){
+    checkLampExit(e)
     if(pull&&finger&&!finger.taken){
       const {dir,amount,limit}=pull
       const dt=performance.now()-finger.time
