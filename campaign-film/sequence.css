@@ -314,7 +314,13 @@ html[data-snap=edges] #exploded.parked.in-scene.show-message{touch-action:auto}
 #specifications .spec-figures button > span > i{
   display:grid;place-items:center;flex:none;width:1.58em;height:1.58em;
   font:inherit;line-height:1;letter-spacing:0;border-radius:50%;
-  box-shadow:inset 0 0 0 .12em currentColor
+  position:relative
+}
+/* Optical alignment of the outline, independently of the glyph. */
+#specifications .spec-figures button > span > i::before{
+  content:"";position:absolute;inset:0;border-radius:50%;
+  box-shadow:inset 0 0 0 .12em currentColor;
+  transform:translateY(.25px);pointer-events:none
 }
 @media(max-width:369px){
   #specifications .spec-figures button > span{flex-direction:column}
@@ -401,7 +407,12 @@ html[data-snap=edges] #exploded.parked.in-scene.show-message{touch-action:auto}
     display:grid;grid-column:1;grid-row:1;place-items:center;
     width:1.58em;height:1.58em;margin:0;
     font-size:var(--fact-size);line-height:1;letter-spacing:0;
-    color:#fffb;background:none;box-shadow:inset 0 0 0 .12em currentColor
+    color:#fffb;background:none;box-shadow:none;position:relative
+  }
+  .bottom-caption #exploded[data-overview] .part-readout .part-letter::before{
+    content:"";position:absolute;inset:0;border-radius:50%;
+    box-shadow:inset 0 0 0 .12em currentColor;
+    transform:translateY(-.5px);pointer-events:none
   }
   .frame-tour.bottom-caption #exploded[data-return] .tour-card.part-readout h4{
     grid-column:2;grid-row:1;margin:0
