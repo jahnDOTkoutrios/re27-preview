@@ -320,7 +320,7 @@ html[data-snap=edges] #exploded.parked.in-scene.show-message{touch-action:auto}
 #specifications .spec-figures button > span > i::before{
   content:"";position:absolute;inset:0;border-radius:50%;
   box-shadow:inset 0 0 0 .12em currentColor;
-  transform:translateY(.25px);pointer-events:none
+  transform:translate(-.25px,.25px);pointer-events:none
 }
 @media(max-width:369px){
   #specifications .spec-figures button > span{flex-direction:column}
@@ -412,7 +412,7 @@ html[data-snap=edges] #exploded.parked.in-scene.show-message{touch-action:auto}
   .bottom-caption #exploded[data-overview] .part-readout .part-letter::before{
     content:"";position:absolute;inset:0;border-radius:50%;
     box-shadow:inset 0 0 0 .12em currentColor;
-    transform:translateY(-.5px);pointer-events:none
+    transform:translate(-.25px,-.5px);pointer-events:none
   }
   .frame-tour.bottom-caption #exploded[data-return] .tour-card.part-readout h4{
     grid-column:2;grid-row:1;margin:0
