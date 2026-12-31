@@ -209,20 +209,24 @@ window.createMotionRail = function(canvas, {portrait,traverse,still,cover,presen
     if (k) decode(k)
   }
 
-  // Every fourth mark is a physical camera sample in mm and degrees.
+  // Each mark is a physical camera sample in mm and degrees.
   // Reproject the optical axis and its local Jacobian into the requested
   // gate before mixing the two adjacent exposures. No temporal smoothing.
   const marks = rail.track.map(([pitch,field,z,d])=>{
     const angle = pitch*Math.PI/1800000
     return [Math.sin(angle),Math.cos(angle),field/10000,z/10000,d/10000]
   })
+  const markStep = rail.markStep || 4
+  const tailStep = rail.tailStep || 12
+  const inspection = n => rail.single && n>=rail.single[0] && n<=rail.single[1]
+  const spacing = n => rail.fine && n>=rail.fine[0] && n<rail.fine[1] ? 2 : 4
   const camera = new Float64Array(5)
   function sample(n) {
-    const i = Math.min(179,Math.floor(n/4)), t = n/4-i
-    const a = marks[Math.max(0,i-1)], b = marks[i], c = marks[i+1], d = marks[Math.min(180,i+2)]
+    const last = marks.length-2, i = Math.min(last,Math.floor(n/markStep)), t = n/markStep-i
+    const a = marks[Math.max(0,i-1)], b = marks[i], c = marks[i+1], d = marks[Math.min(last+1,i+2)]
     for (let j=0;j<5;j++) {
       const m = i ? (c[j]-a[j])*.5 : c[j]-b[j]
-      const p = i<179 ? (d[j]-b[j])*.5 : c[j]-b[j]
+      const p = i<last ? (d[j]-b[j])*.5 : c[j]-b[j]
       camera[j] = b[j] + t*(m+t*(3*(c[j]-b[j])-2*m-p+t*(2*(b[j]-c[j])+m+p)))
     }
   }
@@ -245,9 +249,9 @@ window.createMotionRail = function(canvas, {portrait,traverse,still,cover,presen
       }
     } else {
       key='r'+Math.floor(n/span)
-      index=(n%span)/4
+      index=(n%span)/spacing(n)
       if (!full || !decoded.has(key)) {
-        if (n%12) return
+        if (n%(n>288 ? tailStep : 12)) return
         // Eighteen extra half-size samples in the opening sheet let a
         // direct A-to-F flight finish even if only that sheet arrived.
         if (n>288 && !decoded.has('tail')) {
@@ -256,7 +260,7 @@ window.createMotionRail = function(canvas, {portrait,traverse,still,cover,presen
           if (!im) return
           return {key:'quick',im,gate:rail.rail[0]/2,rect:rail.rail[3+24+(n-288)/24],n}
         }
-        key=n>288 ? 'tail' : 'rail';index=(n>288 ? n-288 : n)/12
+        key=n>288 ? 'tail' : 'rail';index=n>288 ? (n-288)/tailStep : n/12
       }
     }
     const im=decoded.get(key)
@@ -268,12 +272,23 @@ window.createMotionRail = function(canvas, {portrait,traverse,still,cover,presen
     const [x,y,w,h,left,top] = p.rect
     let sx=H/p.gate, sy=sx, rise=0
     if (target<=720 && p.n!==target) {
-      const src=marks[p.n/4]
+      const src=marks[p.n/markStep]
       const dz=camera[3]-src[3]
       const k=1/(1+dz*camera[0]/camera[4])
       sx*=k*src[2]/camera[2]
       sy=sx*k*camera[1]/src[1]
       rise=H*k*dz*camera[1]/camera[2]
+      if (inspection(target)) {
+        // Anchor the forward surface, not the empty optical axis behind
+        // it. Its height in a tilted camera changes slightly faster.
+        const t=bounded(Math.min(target-330,542-target)/54,0,1)
+        const z=marks[432/markStep][3]+1
+        const y=m=>{
+          const v=z-m[3]
+          return (20*m[0]-v*m[1])/(m[2]*(1-(v*m[0]+20*m[1])/m[4]))
+        }
+        rise+=(H*y(camera)-sy*p.gate*y(src)-rise)*t*t*(3-2*t)
+      }
     }
     ctx.globalAlpha=weight
     ctx.drawImage(p.im,x,y,w,h,W/2+(left-p.gate*5/12)*sx,
@@ -294,7 +309,15 @@ window.createMotionRail = function(canvas, {portrait,traverse,still,cover,presen
       }
     } else {
       sample(n)
-      for (const stride of [4,12,24]) {
+      if (inspection(n)) {
+        // A different angle exposes a different wall inside each pore.
+        // Project one real orientation to the continuous scroll position
+        // at every quality level, including a cold or reversed swipe.
+        const step=spacing(n)
+        a=exposure(Math.round(n/step)*step,true)
+          || exposure(Math.round(n/tailStep)*tailStep,false)
+          || exposure(Math.round(n/24)*24,false)
+      } else for (const stride of [4,12,24]) {
         const k=Math.floor(n/stride)*stride
         a=exposure(k,stride===4)
         if (!a) continue

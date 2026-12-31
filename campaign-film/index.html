@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head>
+<html data-assembly-study="traverse" lang="en"><head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#000" media="(min-width:861px) and (min-height:471px) and (hover:hover) and (pointer:fine)">
   <link rel="icon" type="image/png" sizes="32x32" href="../site/iiode-day.png">
@@ -60,8 +60,22 @@
   <link rel="stylesheet" href="../frame-details.css?v=oze6fr"><link rel="stylesheet" href="../frame-six/frame-order.css?v=20">
   <link rel="stylesheet" href="../frame-six/scene.css?v=33"><script src="../frame-six/start.js?v=23" data-sequence="8" data-layout="campaign"></script>
   <script src="../drawing-gallery.js?v=8zc" defer></script><script src="./frames.js?v=8zo" defer></script>
-  <script src="./motion.js?v=8zl" defer></script>
-  <script src="./camera.js?v=8zn" defer></script><script src="../frame-six/assembly.js?v=21" defer></script>
+  <script>
+    // Legacy camera studies keep their original sequence and controls.
+    (() => {
+      const params = new URLSearchParams(location.search)
+      if (['classic','steady'].includes(params.get('camera')) ||
+          ['sharp','subtle','film','shallow'].includes(params.get('focus'))) {
+        delete document.documentElement.dataset.assemblyStudy
+        document.write('<script src="./motion.js?v=8zl" defer><\/script><script src="./camera.js?v=8zn" defer><\/script>')
+      }
+    })()
+  </script>
+  <script src="./motion-lab/p/catalog.js?v=1" defer></script>
+  <script src="./motion-lab/w/catalog.js?v=1" defer></script>
+  <script src="./motion-lab/t3/catalog.js?v=1" defer></script>
+  <script src="./motion-lab/player.js?v=3" defer></script>
+  <script src="./motion-lab/camera.js?v=2" defer></script><script src="../frame-six/assembly.js?v=21" defer></script>
 
   <link rel="stylesheet" href="../portfolio/studio.css?v=26">
   <link rel="stylesheet" href="../portfolio/compare.css?v=1">

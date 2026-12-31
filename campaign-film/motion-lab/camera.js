@@ -1,6 +1,7 @@
 // Each 144-frame move tracks the next component. The last 120 pull out,
 // seat the parts and light the lens. The native campaign rail owns time.
 (() => {
+  if (!document.documentElement.dataset.assemblyStudy) return
   const trial = window.re27Study
   if (!trial?.edgeScroll || !trial.scene || !(window.createMotionRail || window.createSequence)) return
   const root = document.querySelector('#exploded')
