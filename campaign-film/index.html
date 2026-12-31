@@ -92,7 +92,8 @@
       document.documentElement.classList.add('film-home')
     }
     const options = new URLSearchParams(location.search)
-    if (options.get('replay') === 'native') document.documentElement.dataset.replay = 'native'
+    // Native footer return and inset menu rule are the default; keep the previous replay available.
+    if (options.get('replay') !== 'legacy') document.documentElement.dataset.replay = 'native'
     if (options.get('return') === 'wipe') document.documentElement.dataset.return = 'wipe'
     const study = options.get('view')
     const root = document.documentElement
