@@ -502,8 +502,10 @@ html.re27-overlay.replay-held{
   grid-template-rows:1fr repeat(4,var(--studio-line));
   /* Let the border stop at the content insets without moving the rows. */
   margin-block:var(--gutter);
+  /* Move the border alone, keeping both column tracks and text fixed. */
+  margin-left:-1px;
   padding-block:0 calc((var(--thumb) * 9 / 16 - var(--studio-line)) / 2);
-  padding-left:calc(1.8 * var(--gutter))
+  padding-left:calc(1.8 * var(--gutter) + 1px)
 }
 .frame-tour #sections[data-nav="3b"][data-picker=bottom] .nav-layout>div:last-child p{
   align-self:start

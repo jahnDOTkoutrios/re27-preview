@@ -81,8 +81,8 @@
   <link rel="stylesheet" href="../portfolio/compare.css?v=1">
   <link rel="stylesheet" href="../portfolio/menus.css?v=11">
   <link rel="stylesheet" href="../portfolio/meter.css?v=4">
-  <link rel="stylesheet" href="./sequence.css?v=8zn">
-  <link rel="stylesheet" href="./indicators.css?v=7">
+  <link rel="stylesheet" href="./sequence.css?v=8zo">
+  <link rel="stylesheet" href="./indicators.css?v=8">
   <script>
     // A direct link below the product must not open the inspection rail
     // while the browser is still laying out its fragment destination.
@@ -654,6 +654,18 @@
   <script src="../glass-optics.js?v=hover1" defer></script><script src="../frame-glass.js?v=hover1" defer></script>
   <script src="../portfolio/menus.js?v=8p" defer></script>
   <script>
+    // Touch pointers are implicitly captured until release or native scrolling.
+    for (const card of document.querySelectorAll('#versions a, #finale .chapter-card')) {
+      const release = () => card.removeAttribute('data-touching')
+      card.addEventListener('pointerdown', event => {
+        if (event.isPrimary && event.pointerType === 'touch') card.setAttribute('data-touching', '')
+      }, {passive:true})
+      for (const type of ['pointerup', 'pointercancel', 'lostpointercapture', 'pointerleave']) {
+        card.addEventListener(type, release, {passive:true})
+      }
+      window.addEventListener('pagehide', release)
+    }
+
     const menuStudy = new URLSearchParams(location.search).get('icons') ?? 'outline'
     if (menuStudy === '1' || menuStudy === 'outline') {
       const style = document.createElement('link')
