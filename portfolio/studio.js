@@ -357,6 +357,17 @@
     })
     document.addEventListener('re27sectiontrip', ({detail:trip}) => {
       if (nativeGallery() || getComputedStyle(frame).position !== 'sticky') return
+      // On the main desktop study, select the fully opened first pair
+      // rather than the introduction or an old horizontal bookmark.
+      // Keep the rail expanded during this trip so the visual zoom
+      // follows native scrolling and a wheel interruption stays natural.
+      if (trip.dest === chapter && earlyZoom()) {
+        bookmark = null
+        show.classList.remove('held','passing')
+        removeEventListener('scroll',release,true)
+        trip.top = scrollY + pinTop() + railStart()
+        return
+      }
       const y = scrollY
       const rect = box.getBoundingClientRect()
       const intro = box === show && view !== 'sequence' && !introInside() ? header.getBoundingClientRect().height : 0

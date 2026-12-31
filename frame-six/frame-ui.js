@@ -1080,7 +1080,7 @@
     document.dispatchEvent(new CustomEvent('re27sectiontrip',{detail:trip}))
     const start=scrollY
     const margin=parseFloat(getComputedStyle(trip.target).scrollMarginTop)||0
-    const top=start+trip.target.getBoundingClientRect().top-margin
+    const top=trip.top ?? start+trip.target.getBoundingClientRect().top-margin
     const distance=Math.max(0,Math.min(top,document.documentElement.scrollHeight-innerHeight))-start
     if(Math.abs(distance)<1){
       input.abort()
