@@ -670,7 +670,7 @@
     if (menuStudy === '1' || menuStudy === 'outline') {
       const style = document.createElement('link')
       style.rel = 'stylesheet'
-      style.href = './menu-icons.css?v=5'
+      style.href = './menu-icons.css?v=6'
       document.head.append(style)
       document.addEventListener('DOMContentLoaded', () => import(menuStudy === 'outline' ? './menu-outline.js?v=5' : './menu-icons.js?v=3'), {once:true})
     }

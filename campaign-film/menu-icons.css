@@ -1,3 +1,8 @@
+/* Align the studio heading with the visible left edge of the icon column. */
+#sections .nav-layout [aria-label="iiode"]:has(a.with-symbol) > p {
+  position:relative;
+  left:calc(3px - .9 * var(--gutter) - .44 * var(--label-size))
+}
 #sections .nav-layout a.with-symbol {
   position:relative;
   left:3px;
