@@ -301,7 +301,7 @@ html:has(>body.frame-six>#menu[data-rail=wave][open]){overflow:visible}
 }
 /* White glass has a solid backing under the live opal lens. Away from
    the films a fine bevel and translucent white keep the same contrast. */
-.frame-tour nav.dock a.reserve,.frame-tour .versions .reserve{
+.frame-tour nav.dock :is(a,button:where([data-dialog])).reserve,.frame-tour .versions .reserve{
   color:#000;text-shadow:none;isolation:isolate;
   background:var(--opal);
   box-shadow:var(--opal-rim),0 4px 18px #0002;
@@ -313,29 +313,29 @@ html:has(>body.frame-six>#menu[data-rail=wave][open]){overflow:visible}
 }
 /* The VI key has its own live film reflection. Keep an opaque bevel beneath
    it so restoring the dock never depends on a second backdrop blur. */
-.frame-six nav.dock a.reserve{
+.frame-six nav.dock :is(a,button:where([data-dialog])).reserve{
   background-color:#dadada;overflow:clip;
   -webkit-backdrop-filter:none;backdrop-filter:none
 }
-.frame-tour nav.dock a.reserve.has-film-glass{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none}
-.frame-tour nav.dock a.reserve:after{
+.frame-tour nav.dock :is(a,button:where([data-dialog])).reserve.has-film-glass{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none}
+.frame-tour nav.dock :is(a,button:where([data-dialog])).reserve:after{
   background:radial-gradient(ellipse 80px 42px at var(--ray,50%) 20%,#fff9,transparent);
   z-index:-1;transition:opacity .32s
 }
 @media(hover:hover){
-  .frame-tour nav.dock a.reserve:hover:after{opacity:.72}
+  .frame-tour nav.dock :is(a,button:where([data-dialog])).reserve:hover:after{opacity:.72}
 }
 /* VI and VII share a single reflection across the icon and title. Let the
    film light the bevel. The softer spot also works on the black chapters. */
 :is(.frame-six,.frame-seven) :is(.nav-pair [data-glass],.learn){overflow:clip}
-:is(.frame-six,.frame-seven) nav.dock a.reserve:after,
+:is(.frame-six,.frame-seven) nav.dock :is(a,button:where([data-dialog])).reserve:after,
 :is(.frame-six,.frame-seven) .versions a.reserve:after{
   opacity:.72;z-index:-1;box-shadow:none;
   background:radial-gradient(ellipse 80px 42px at 50% 20%,#fff9,transparent);
   transition:opacity .34s var(--rail-ease)
 }
 @media(hover:hover){
-  :is(.frame-six,.frame-seven) nav.dock a.reserve:hover:after,
+  :is(.frame-six,.frame-seven) nav.dock :is(a,button:where([data-dialog])).reserve:hover:after,
   :is(.frame-six,.frame-seven) .versions a.reserve:hover:after{opacity:0}
 }
 @media(hover:hover) and (prefers-reduced-motion:no-preference) and (prefers-reduced-transparency:no-preference){
@@ -351,7 +351,7 @@ html:has(>body.frame-six>#menu[data-rail=wave][open]){overflow:visible}
   :is(.frame-six,.frame-seven) .learn:hover:after{opacity:.88;transition-duration:.2s,.22s}
   .frame-tour .nav-pair:hover .has-film-glass:after{opacity:.52}
 }
-.frame-tour nav.dock a.reserve:active{scale:.965}
+.frame-tour nav.dock :is(a,button:where([data-dialog])).reserve:active{scale:.965}
 .frame-tour #menu[data-rail] :is(a,.dismiss):active{scale:.955}
 
 /* Each control rounds down to a disc before the paired keys part.
@@ -440,7 +440,7 @@ html:has(>body.frame-six>#menu[data-rail=wave][open]){overflow:visible}
       transition:color .085s,background-color .19s,opacity .1s .145s,
         transform .24s var(--rail-ease),clip-path .21s .035s var(--rail-ease)
     }
-    .frame-tour nav.dock.show-parts a.reserve{background:#181819}
+    .frame-tour nav.dock.show-parts :is(a,button:where([data-dialog])).reserve{background:#181819}
     .frame-tour .dock .tour-index{
       opacity:0;transition:opacity .11s .17s,visibility 0s .28s
     }
@@ -555,17 +555,17 @@ html:has(>body.frame-six>#menu[data-rail=wave][open]){overflow:visible}
    edge inverts, so no second label or moving hit area is necessary. */
 .frame-tour.using-pointer :is(a,button,summary,[role=button]):focus-visible{outline:none}
 /* Mark the caption, never the entire photograph, for keyboard navigation. */
-.frame-tour #versions a:focus-visible{outline:none}
-.frame-tour:not(.using-pointer) #versions a:focus-visible span{position:relative}
-.frame-tour:not(.using-pointer) #versions a:focus-visible span:before{
+.frame-tour #versions :is(a,button:where([data-dialog])):focus-visible{outline:none}
+.frame-tour:not(.using-pointer) #versions :is(a,button:where([data-dialog])):focus-visible span{position:relative}
+.frame-tour:not(.using-pointer) #versions :is(a,button:where([data-dialog])):focus-visible span:before{
   content:"";position:absolute;left:-10px;top:50%;translate:0 -50%;
   width:6px;height:6px;border-radius:50%;background:currentColor
 }
-.frame-tour.frame-five:not(.using-pointer) #versions a:focus-visible span:after{
+.frame-tour.frame-five:not(.using-pointer) #versions :is(a,button:where([data-dialog])):focus-visible span:after{
   background:var(--plus),var(--opal);color:black
 }
 @media(forced-colors:active){
-  .frame-tour #versions a:focus-visible span{outline:2px solid Highlight}
+  .frame-tour #versions :is(a,button:where([data-dialog])):focus-visible span{outline:2px solid Highlight}
 }
 /* Keep the label white on smoked glass. Only the circular key lights up. */
 .frame-tour .learn[data-glass] i{background:var(--opal);box-shadow:var(--opal-rim)}
@@ -1007,20 +1007,20 @@ html:has(>body.frame-six>#menu[data-rail=wave][open]){overflow:visible}
    The dark face fades independently of the white hover reflection. */
 @media(min-height:568px) and (prefers-reduced-motion:no-preference){
   .frame-six nav.dock.keys-fit>.nav-pair,
-  .frame-six nav.dock.keys-fit>a.reserve{
+  .frame-six nav.dock.keys-fit>:is(a,button:where([data-dialog])).reserve{
     transition:transform .42s var(--rail-ease) .085s,clip-path .38s var(--rail-ease) .085s,
       opacity .14s .055s,color .17s .23s,box-shadow .32s var(--rail-ease),scale .22s var(--rail-ease)
   }
   .frame-six nav.dock.keys-fit>.nav-pair>[data-glass]{
     transition:clip-path .38s var(--rail-ease) .085s
   }
-  .frame-six nav.dock.keys-fit>a.reserve:before{
+  .frame-six nav.dock.keys-fit>:is(a,button:where([data-dialog])).reserve:before{
     content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
     background:#171719;box-shadow:var(--lip);opacity:0;transition:opacity .25s .095s
   }
-  .frame-six nav.dock.show-parts>a.reserve:before{opacity:1;transition:opacity .24s .055s}
+  .frame-six nav.dock.show-parts>:is(a,button:where([data-dialog])).reserve:before{opacity:1;transition:opacity .24s .055s}
   .frame-six nav.dock.show-parts>.nav-pair,
-  .frame-six nav.dock.show-parts>a.reserve{
+  .frame-six nav.dock.show-parts>:is(a,button:where([data-dialog])).reserve{
     transform:translateX(var(--to,0px));
     transition:transform .38s var(--rail-ease),clip-path .32s var(--rail-ease),
       opacity .12s .265s,color .09s,box-shadow .18s

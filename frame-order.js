@@ -203,7 +203,7 @@
     action.setAttribute('aria-expanded',String(!review.hidden))
     if(!review.hidden)review.scrollIntoView({block:'nearest'})
   })
-  for(const card of document.querySelectorAll('a[data-edition]')){
+  for(const card of document.querySelectorAll('a[data-edition],button[data-edition][data-dialog]')){
     card.addEventListener('click',e=>{
       if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.defaultPrevented)return
       edition.choose(Number(card.dataset.edition))

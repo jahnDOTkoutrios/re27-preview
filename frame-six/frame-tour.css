@@ -561,10 +561,10 @@ html:has(#exploded.part-steps){scrollbar-color:transparent transparent}
   padding:clamp(32px,4vw,84px) var(--gutter) clamp(88px,16svh,228px);
   text-align:left;background:#000
 }
-.frame-tour #versions a{display:block;min-width:0}
+.frame-tour #versions :is(a,button:where([data-dialog])){display:block;min-width:0}
 .frame-tour #versions img{display:block;width:100%;height:auto;aspect-ratio:3/4;object-fit:cover}
 .frame-tour #versions span{display:block;margin-top:16px;font-size:var(--copy)}
-.frame-tour #versions a:focus-visible{outline-offset:3px}
+.frame-tour #versions :is(a,button:where([data-dialog])):focus-visible{outline-offset:3px}
 .frame-tour #finale .reel{width:100%;height:max(100svh,56.25vw);margin:0}
 .frame-tour.last-shot .dock:not(.tabbed:focus-within){opacity:0;pointer-events:none}
 /* Keep the three photographs on one rail. The existing dock and
@@ -581,56 +581,56 @@ html:has(#exploded.part-steps){scrollbar-color:transparent transparent}
   margin-top:10px;gap:8px;line-height:1.15
 }
 /* A visual cue on the link, keeping a single hit area and accessible name. */
-.frame-compact-campaign .chapter-card h3::after,
+.frame-compact-campaign .chapter-card :is(h3,:where(.chapter-card-title))::after,
 .frame-tour.frame-six #versions span::after{
   content:"";flex:none;width:36px;height:36px;border-radius:50%;
   background:var(--plus),var(--smoke);box-shadow:var(--lip)
 }
 @media(max-width:700px){
   .frame-tour.frame-six #versions{--gutter:var(--pad);width:auto;gap:12px}
-  .frame-tour.frame-six #versions a{flex-basis:clamp(212px,66.667vw,328px)}
+  .frame-tour.frame-six #versions :is(a,button:where([data-dialog])){flex-basis:clamp(212px,66.667vw,328px)}
 }
 @media(hover:hover){
-  .frame-tour.frame-six #versions a:hover{opacity:1}
-  .frame-tour.frame-six #versions a:hover img{filter:brightness(1.05)}
-  .frame-compact-campaign .chapter-card:hover h3::after,
-  .frame-tour.frame-six #versions a:hover span::after{background-color:#fff2;box-shadow:var(--lip),0 0 14px #fff2}
+  .frame-tour.frame-six #versions :is(a,button:where([data-dialog])):hover{opacity:1}
+  .frame-tour.frame-six #versions :is(a,button:where([data-dialog])):hover img{filter:brightness(1.05)}
+  .frame-compact-campaign .chapter-card:hover :is(h3,:where(.chapter-card-title))::after,
+  .frame-tour.frame-six #versions :is(a,button:where([data-dialog])):hover span::after{background-color:#fff2;box-shadow:var(--lip),0 0 14px #fff2}
 }
 @media(prefers-reduced-motion:no-preference){
   .frame-tour.frame-six #versions img{transition:filter .24s var(--ease)}
-  .frame-compact-campaign .chapter-card h3::after,
+  .frame-compact-campaign .chapter-card :is(h3,:where(.chapter-card-title))::after,
   .frame-tour.frame-six #versions span::after{transition:background-color .24s,box-shadow .24s}
   /* Only vertical entry of the entire rail starts a reveal. A sideways
      swipe can move any card fully offscreen without resetting its opacity. */
   .frame-tour #versions.entered{animation:none}
-  .frame-tour #versions.entered a{animation:edition-in .85s var(--ease) backwards}
+  .frame-tour #versions.entered :is(a,button:where([data-dialog])){animation:edition-in .85s var(--ease) backwards}
   @keyframes edition-in{from{opacity:0;transform:translateY(12px);clip-path:inset(0 0 7%)}to{clip-path:inset(-6px)}}
   /* The rounded frame stays fixed. Only the photograph settles inside it. */
-  .frame-tour.frame-six #versions.entered a,
+  .frame-tour.frame-six #versions.entered :is(a,button:where([data-dialog])),
   .frame-six .edition-entry.waiting.entered{animation:none}
-  .frame-tour.frame-six #versions.entered a>picture,
+  .frame-tour.frame-six #versions.entered :is(a,button:where([data-dialog]))>picture,
   .edition-entry.entered>picture{
     animation:edition-fade .56s ease-out var(--edition-delay,0s) backwards
   }
-  .frame-tour.frame-six #versions.entered a picture img,
+  .frame-tour.frame-six #versions.entered :is(a,button:where([data-dialog])) picture img,
   .edition-entry.entered>picture img{
     animation:edition-photo .84s var(--ease) var(--edition-delay,0s) backwards
   }
-  .frame-tour.frame-six #versions.entered a>span,
+  .frame-tour.frame-six #versions.entered :is(a,button:where([data-dialog]))>span,
   .edition-entry.entered>picture+*{
     animation:edition-fade .42s ease-out calc(var(--edition-delay,0s) + .1s) backwards
   }
-  .frame-tour.frame-six #versions.entered a:focus-visible :is(picture,img,span),
+  .frame-tour.frame-six #versions.entered :is(a,button:where([data-dialog])):focus-visible :is(picture,img,span),
   .edition-entry.entered:focus-visible :is(picture,img,div){
     animation-duration:0s;animation-delay:0s
   }
   @keyframes edition-fade{from{opacity:0}to{opacity:1}}
   @keyframes edition-photo{from{transform:scale(1.035)}to{transform:none}}
   @media(min-width:701px){
-    .frame-tour #versions a:nth-child(2){animation-delay:.085s}
-    .frame-tour #versions a:nth-child(3){animation-delay:.17s}
-    .frame-tour.frame-six #versions a:nth-child(2),.edition-entry:nth-child(2){--edition-delay:.09s}
-    .frame-tour.frame-six #versions a:nth-child(3),.edition-entry:nth-child(3){--edition-delay:.18s}
+    .frame-tour #versions :is(a,button:where([data-dialog])):nth-child(2){animation-delay:.085s}
+    .frame-tour #versions :is(a,button:where([data-dialog])):nth-child(3){animation-delay:.17s}
+    .frame-tour.frame-six #versions :is(a,button:where([data-dialog])):nth-child(2),.edition-entry:nth-child(2){--edition-delay:.09s}
+    .frame-tour.frame-six #versions :is(a,button:where([data-dialog])):nth-child(3),.edition-entry:nth-child(3){--edition-delay:.18s}
   }
 }
 @media(max-width:700px){
@@ -639,7 +639,7 @@ html:has(#exploded.part-steps){scrollbar-color:transparent transparent}
     scrollbar-width:none;scroll-padding-inline:var(--gutter)
   }
   .frame-tour #versions::-webkit-scrollbar{display:none}
-  .frame-tour #versions a{flex:0 0 90%;scroll-snap-align:start}
+  .frame-tour #versions :is(a,button:where([data-dialog])){flex:0 0 90%;scroll-snap-align:start}
   .frame-tour #versions span{margin-top:12px}
 }
 @media(max-width:860px),(max-width:1024px) and (max-height:470px) and (orientation:landscape),

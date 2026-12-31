@@ -15,8 +15,8 @@ html[data-view]{scroll-behavior:auto}
 @media(hover:hover){
   .frame-tour nav.dock .nav-pair button.chapter-label:hover{background-color:#ffffff20}
   /* The + carries the hover feedback. Keep product photographs unchanged. */
-  .frame-tour.frame-six #versions a:hover{opacity:1}
-  .frame-tour.frame-six #versions a:hover img{filter:none}
+  .frame-tour.frame-six #versions :is(a,button:where([data-dialog])):hover{opacity:1}
+  .frame-tour.frame-six #versions :is(a,button:where([data-dialog])):hover img{filter:none}
 }
 .frame-tour #sections hr{height:1px;border:0;background:#ffffff26;margin:10px 20px}
 .frame-tour #sections{--picker-width:min(clamp(222px,16em,262px),100vw - 24px)}
@@ -768,15 +768,15 @@ html[data-snap="off"] .frame-tour :is(#versions,#sections[data-nav="5"],.picture
    the names and their + never change type size or hit area. */
 @media(prefers-reduced-motion:no-preference){
   @media(min-width:701px){
-    [data-open-cards=scroll] #versions a{
+    [data-open-cards=scroll] #versions :is(a,button:where([data-dialog])){
       --shrink:calc(.26 * var(--fold,0));
       --zoom:calc(1 - var(--shrink));
       transform-origin:50% 0;
       transform:translateX(calc(var(--side,0) * var(--shrink) * 100%)) scale(var(--zoom))
     }
-    [data-open-cards=scroll] #versions a:first-child{--side:1}
-    [data-open-cards=scroll] #versions a:last-child{--side:-1}
-    [data-open-cards=scroll] #versions a>span{
+    [data-open-cards=scroll] #versions :is(a,button:where([data-dialog])):first-child{--side:1}
+    [data-open-cards=scroll] #versions :is(a,button:where([data-dialog])):last-child{--side:-1}
+    [data-open-cards=scroll] #versions :is(a,button:where([data-dialog]))>span{
       transform-origin:0 0;width:calc(var(--zoom) * 100%);transform:scale(calc(1 / var(--zoom)))
     }
   }

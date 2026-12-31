@@ -124,17 +124,17 @@
 }
 
 /* The whole card is a link. Only its circular plus reacts to a press. */
-.frame-compact-campaign #finale .chapter-card h3::after,
-.frame-tour.frame-six #versions a span::after {
+.frame-compact-campaign #finale .chapter-card :is(h3,:where(.chapter-card-title))::after,
+.frame-tour.frame-six #versions :is(a,button:where([data-dialog])) span::after {
   transition:background-color .2s, box-shadow .2s, scale .22s var(--rail-ease)
 }
-.frame-compact-campaign #finale .chapter-card[data-touching] h3::after,
-.frame-tour.frame-six #versions a[data-touching] span::after {
+.frame-compact-campaign #finale .chapter-card[data-touching] :is(h3,:where(.chapter-card-title))::after,
+.frame-tour.frame-six #versions :is(a,button:where([data-dialog]))[data-touching] span::after {
   background-color:#ffffff30;
   box-shadow:var(--lip),0 0 14px #fff2;
   transition-duration:0s
 }
 @media (prefers-reduced-motion:no-preference) {
-  .frame-compact-campaign #finale .chapter-card[data-touching] h3::after,
-  .frame-tour.frame-six #versions a[data-touching] span::after {scale:.92}
+  .frame-compact-campaign #finale .chapter-card[data-touching] :is(h3,:where(.chapter-card-title))::after,
+  .frame-tour.frame-six #versions :is(a,button:where([data-dialog]))[data-touching] span::after {scale:.92}
 }

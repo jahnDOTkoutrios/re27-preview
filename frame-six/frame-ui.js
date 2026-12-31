@@ -524,7 +524,7 @@
   // exact window of the card. A single uniform scale keeps the lens round.
   function cardFold(el,opening){
     if(!cardPage||
-       !source?.matches('#versions a,.chapter-card')||source.hash!=='#'+el.id)return
+       !source?.matches('#versions :is(a,button[data-dialog]),.chapter-card')||(source.dataset.dialog||source.hash)!=='#'+el.id)return
     const photo=el.querySelector('.edition-pictures,.reel')
     if(!photo||el.scrollTop>1||el.querySelector('.panel-inner')?.scrollTop>1||el.style.translate)return
     // Only a changed edition belongs to a different card. All three
@@ -1137,27 +1137,28 @@
       else show(menu,key)
       return
     }
-    const a=e.target.closest('a[href^="#"]')
+    const a=e.target.closest('a[href^="#"],button[data-dialog]')
     if(!a)return
+    const hash=a.dataset.dialog||a.hash
     const sectionLink=split&&(sections.contains(a)||a===footerTop)
     if(sectionLink)dismissSections()
-    if(panels.has(a.hash)){
+    if(panels.has(hash)){
       e.preventDefault()
       if(a.hasAttribute('data-edition'))chooseEdition(Number(a.dataset.edition))
-      if(current===menu&&studio&&panels.get(a.hash)===studio){
+      if(current===menu&&studio&&panels.get(hash)===studio){
         menu.classList.add('into-card')
         const key=source
-        hide(()=>address(a.hash,key))
-      }else address(a.hash,a)
+        hide(()=>address(hash,key))
+      }else address(hash,a)
       return
     }
     if(!current&&!sectionLink)return
     e.preventDefault()
-    const dest=q(a.hash)
+    const dest=q(hash)
     if(!dest)return
     const navigate=()=>{
-      if(history.state?.re27Panel||panels.has(location.hash))history.replaceState(null,'',a.hash)
-      else if(a.hash!==location.hash)history.pushState(null,'',a.hash)
+      if(history.state?.re27Panel||panels.has(location.hash))history.replaceState(null,'',hash)
+      else if(hash!==location.hash)history.pushState(null,'',hash)
       dest.tabIndex=-1
       dest.focus({preventScroll:true})
       if(sectionLink||a.hasAttribute('data-section-link'))scrollSection(dest)

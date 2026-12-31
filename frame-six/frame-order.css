@@ -165,24 +165,24 @@
 
 /* Keep a solid base under both the film reflection and the checkout label.
    One highlight above the canvas handles entry and exit on either surface. */
-.frame-tour.frame-six nav.dock a.reserve,.frame-six #order .versions a.reserve{
+.frame-tour.frame-six nav.dock :is(a,button:where([data-dialog])).reserve,.frame-six #order .versions a.reserve{
   background:var(--opal);background-color:#dadada;
   box-shadow:var(--opal-rim),0 4px 18px #0002;
 }
-.frame-tour.frame-six nav.dock:not(.keys-fit) a.reserve,.frame-six #order .versions a.reserve{
+.frame-tour.frame-six nav.dock:not(.keys-fit) :is(a,button:where([data-dialog])).reserve,.frame-six #order .versions a.reserve{
   transition:box-shadow .32s var(--rail-ease),scale .22s var(--rail-ease)
 }
-.frame-tour.frame-six nav.dock a.reserve:after,.frame-six #order .versions a.reserve:after{
+.frame-tour.frame-six nav.dock :is(a,button:where([data-dialog])).reserve:after,.frame-six #order .versions a.reserve:after{
   z-index:-1;background:#fff;opacity:0;transition:opacity .32s var(--rail-ease)
 }
 @media(hover:hover){
-  .frame-tour.frame-six nav.dock a.reserve:hover,.frame-six #order .versions a.reserve[href]:hover{
+  .frame-tour.frame-six nav.dock :is(a,button:where([data-dialog])).reserve:hover,.frame-six #order .versions a.reserve[href]:hover{
     box-shadow:var(--opal-rim),0 0 16px #fff3
   }
-  .frame-tour.frame-six nav.dock a.reserve:hover:after,.frame-six #order .versions a.reserve[href]:hover:after{opacity:.94}
+  .frame-tour.frame-six nav.dock :is(a,button:where([data-dialog])).reserve:hover:after,.frame-six #order .versions a.reserve[href]:hover:after{opacity:.94}
 }
 @media(prefers-reduced-motion:reduce){
   #order .order-field *,#order [role=combobox]:after,#order .order-copy,#order .order-toggle svg,
-  .frame-tour.frame-six nav.dock a.reserve,.frame-six #order .versions a.reserve,
-  .frame-tour.frame-six nav.dock a.reserve:after,.frame-six #order .versions a.reserve:after{transition:none}
+  .frame-tour.frame-six nav.dock :is(a,button:where([data-dialog])).reserve,.frame-six #order .versions a.reserve,
+  .frame-tour.frame-six nav.dock :is(a,button:where([data-dialog])).reserve:after,.frame-six #order .versions a.reserve:after{transition:none}
 }

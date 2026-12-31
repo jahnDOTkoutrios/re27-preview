@@ -40,17 +40,17 @@
     from{--dock-spread:0;--fold-clip:clip;opacity:0;transform:translateY(10px) scale(.92)}
     to{--dock-spread:1;--fold-clip:clip;opacity:1;transform:none}
   }
-  .frame-six nav.dock>.nav-pair,.frame-six nav.dock>a.reserve{
+  .frame-six nav.dock>.nav-pair,.frame-six nav.dock>:is(a,button:where([data-dialog])).reserve{
     max-width:calc(var(--key) + (100% - var(--key)) * var(--dock-spread,1))
   }
   .frame-six nav.dock>.nav-pair{justify-self:end;overflow:var(--fold-clip,visible)}
-  .frame-six nav.dock>a.reserve{margin-left:0;justify-self:start}
-  .frame-six nav.dock .section-name,.frame-six nav.dock>a.reserve>span{opacity:clamp(0,(var(--dock-spread,1) - .46) * 3,1)}
+  .frame-six nav.dock>:is(a,button:where([data-dialog])).reserve{margin-left:0;justify-self:start}
+  .frame-six nav.dock .section-name,.frame-six nav.dock>:is(a,button:where([data-dialog])).reserve>span{opacity:clamp(0,(var(--dock-spread,1) - .46) * 3,1)}
   .frame-six nav.dock .menu-key .cross-icon{opacity:clamp(0,(var(--dock-spread,1) - .62) * 4,1)}
 }
 
 /* Keep the lettering on the same layer while the reflection fades underneath. */
-.frame-six nav.dock>a.reserve>span{flex:none;white-space:nowrap;transform:translateZ(0)}
+.frame-six nav.dock>:is(a,button:where([data-dialog])).reserve>span{flex:none;white-space:nowrap;transform:translateZ(0)}
 
 /* VI. Text and control move inside the uninterrupted glass lens. */
 .frame-six nav.dock .nav-pair.reading button{

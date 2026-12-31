@@ -205,12 +205,12 @@ html[data-snap=edges] #exploded.parked.in-scene.show-message{touch-action:auto}
   }
 }
 @media(max-width:700px){
-  .frame-tour.frame-six #versions a{flex-basis:clamp(224px,74vw,364px)}
+  .frame-tour.frame-six #versions :is(a,button:where([data-dialog])){flex-basis:clamp(224px,74vw,364px)}
   .frame-tour.frame-six #versions{padding-bottom:clamp(50px,7svh,70px)}
   html.re27-overlay .frame-tour.frame-six #versions{padding-top:6px;scroll-margin-top:clamp(24px,5svh,48px)}
 }
 @media(prefers-reduced-motion:no-preference){
-  .frame-tour.frame-six #versions.entered a picture img,
+  .frame-tour.frame-six #versions.entered :is(a,button:where([data-dialog])) picture img,
   #about.triptych .edition-entry.entered>picture img{animation:none}
   @keyframes edition-open{
     from{opacity:0;transform:translateX(var(--inset-x,0%)) scale(.89)}
@@ -220,14 +220,14 @@ html[data-snap=edges] #exploded.parked.in-scene.show-message{touch-action:auto}
   @media(min-width:701px){
     /* Keep the row's measured height, hit areas and horizontal snap points fixed.
        Bring the outer pictures in by the width each picture gives up. */
-    .frame-tour.frame-six #versions.entered a>picture{
+    .frame-tour.frame-six #versions.entered :is(a,button:where([data-dialog]))>picture{
       transform-origin:center top;
       --entrance:edition-open;
       animation:var(--entrance) 1s cubic-bezier(.25,.54,.28,1) backwards
     }
-    [data-open-cards=scroll] #versions a{--shrink:calc(.11 * var(--fold,0))}
-    #versions a:first-child{--inset-x:11%}
-    #versions a:last-child{--inset-x:-11%}
+    [data-open-cards=scroll] #versions :is(a,button:where([data-dialog])){--shrink:calc(.11 * var(--fold,0))}
+    #versions :is(a,button:where([data-dialog])):first-child{--inset-x:11%}
+    #versions :is(a,button:where([data-dialog])):last-child{--inset-x:-11%}
   }
   /* The swipeable rail keeps its final width and gap as it fades in. */
   @media(max-width:700px){
@@ -261,7 +261,7 @@ html[data-snap=edges] #exploded.parked.in-scene.show-message{touch-action:auto}
       #about.triptych .studio-plates .edition-entry{view-timeline-name:--editions}
     }
     #about.triptych .edition-entry.entered>figcaption{animation:none}
-    .frame-tour.frame-six #versions.entered a>picture,
+    .frame-tour.frame-six #versions.entered :is(a,button:where([data-dialog]))>picture,
     #about.triptych .edition-entry.entered>picture{
       animation:var(--entrance,edition-fade) ease-in-out both;
       animation-timeline:--editions;
@@ -287,13 +287,13 @@ html[data-snap=edges] #exploded.parked.in-scene.show-message{touch-action:auto}
 @media(min-width:761px){
   [data-view]:not([data-view=index]) #contact .offices{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
-#contact .offices a{
+#contact .offices :is(a,button:where([data-dialog])){
   display:block;width:fit-content;min-height:44px;
   font:inherit;text-decoration:none;transition:opacity .2s
 }
-#contact .offices a span{display:block;color:#fffa;margin-top:5px}
+#contact .offices :is(a,button:where([data-dialog])) span{display:block;color:#fffa;margin-top:5px}
 @media(hover:hover){
-  #contact .offices a:hover{opacity:.7}
+  #contact .offices :is(a,button:where([data-dialog])):hover{opacity:.7}
 }
 /* Each item enters independently so the second phone row waits for the viewport. */
 @media(prefers-reduced-motion:no-preference){
@@ -692,3 +692,8 @@ html.re27-overlay.replay-held{
     font-size:var(--copy)
   }
 }
+
+/* Overlay launchers retain the alignment of the former text links. */
+.frame-compact-campaign button[data-dialog]{text-align:start}
+
+#contact .offices button[data-dialog]{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start}

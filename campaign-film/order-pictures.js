@@ -74,7 +74,7 @@
 
   // Direct Pre-Order visits may precede the card rail. Start just the
   // active photo on intent so the header has a head start on the slide-up.
-  const reserve = document.querySelector('a.reserve[href="#order"]')
+  const reserve = document.querySelector('.dock .reserve:is([href="#order"],[data-dialog="#order"])')
   const warm = () => {
     const active = photos.find(img => img.getAttribute('aria-hidden') === 'false')
     if (active) active.loading = 'eager'

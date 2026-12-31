@@ -112,7 +112,7 @@
   // still then, without fetching a movie for a closed sheet. Material uses
   // a separate portrait crop, so retain the card as the first layer.
   function prepareChapter(r){
-    const thumb=document.querySelector('.chapter-card[href="#'+r.chapter.id+'"] img')
+    const thumb=document.querySelector('.chapter-card:is([href="#'+r.chapter.id+'"],[data-dialog="#'+r.chapter.id+'"]) img')
     if(!thumb)return
     const poster=r.shots[0].querySelector('img')
     const warm=()=>{
