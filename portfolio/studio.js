@@ -65,10 +65,13 @@
   const soften = compactSpread && params.get('turn') !== 'classic'
   const corner = () => soften && !narrow.matches && !reduce.matches && innerHeight > 450
     ? Math.min(220,Math.round(innerHeight * .18)) : 0
-  // Opt-in desktop campaign study: start growing as the four prints
+  // Desktop campaign entrance: start growing as the four prints
   // reach the bottom of the viewport, instead of lifting them first.
+  // The main campaign opts in by default. Keep classic available as a
+  // stable comparison URL, and leave other campaign studies untouched.
+  const shadeZoom = params.get('shadezoom') || document.currentScript.dataset.shadezoomDefault
   const earlyZoom = () => campaignGallery && entrance === 'spread' &&
-    params.get('shadezoom') === 'early' && !narrow.matches && !reduce.matches && innerHeight > 450 &&
+    shadeZoom === 'early' && !narrow.matches && !reduce.matches && innerHeight > 450 &&
     matchMedia('(hover:hover) and (pointer:fine)').matches
   const opening = () => {
     if (entrance === 'strip') return works[0].offsetWidth
