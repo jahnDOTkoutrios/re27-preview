@@ -1,0 +1,32 @@
+{
+  "name": "iiode Re27 Performance",
+  "short_name": "Re27 Performance",
+  "lang": "en",
+  "description": "Explore the Re27 bulb, its components and the iiode studio.",
+  "start_url": "./Performance.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "./icons/iiode-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/iiode-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/iiode-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "./Performance.html"
+}
