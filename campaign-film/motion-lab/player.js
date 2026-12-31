@@ -2,8 +2,10 @@
 // can improve the sample being drawn but never own playback time.
 window.createMotionRail = function(canvas, {portrait,traverse,still,cover,present,unavailable}) {
   const layout = portrait ? 'p' : 'w'
-  const track = traverse ? 't' : layout
-  const rail = window.re27Motion[track]
+  const key = traverse ? 't' : layout
+  const rail = window.re27Motion[key]
+  // Keep every sheet paired with its own crop coordinates, even in cached tabs.
+  const track = rail.folder || key
   const span = rail.span || 48
   const finish = window.re27Motion[layout]
   const H = portrait ? 864 : 1152, W = H*5/6, height = H*7/4
