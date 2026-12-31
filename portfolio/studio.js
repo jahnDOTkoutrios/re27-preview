@@ -65,9 +65,15 @@
   const soften = compactSpread && params.get('turn') !== 'classic'
   const corner = () => soften && !narrow.matches && !reduce.matches && innerHeight > 450
     ? Math.min(220,Math.round(innerHeight * .18)) : 0
+  // Opt-in desktop campaign study: start growing as the four prints
+  // reach the bottom of the viewport, instead of lifting them first.
+  const earlyZoom = () => campaignGallery && entrance === 'spread' &&
+    params.get('shadezoom') === 'early' && !narrow.matches && !reduce.matches && innerHeight > 450 &&
+    matchMedia('(hover:hover) and (pointer:fine)').matches
   const opening = () => {
     if (entrance === 'strip') return works[0].offsetWidth
     const turn = corner()
+    if (earlyZoom() && turn) return Math.round(innerHeight * .18)
     return campaignGallery && turn ? Math.min(470,Math.round(innerHeight * .38)) : turn
   }
   // Hold the first full spread briefly in scroll space. The same pixels
@@ -526,9 +532,15 @@
       }
       const grow = campaignGallery && !passing ? opening() : turn
       const inset = entrance === 'strip' ? opening() : 0
+      // Match the compact four-up crop (scale .432, height capped at
+      // 122% of the stage). Begin with its bottom just inside the screen.
+      // The same scroll mapping retraces on reverse scroll.
+      const start = earlyZoom() && !passing
+        ? innerHeight * .96 - .432 * Math.min(innerWidth * .625,pictures.clientHeight * 1.22)
+        : rect.bottom - top
       const t = reduce.matches || (entrance && innerHeight <= 450) || introInside() ? 0
         : compactSpread
-        ? clamp((bottom + grow) / (rect.bottom - top + grow))
+        ? clamp((bottom + grow) / (start + grow))
         : entrance
         ? clamp((bottom + inset) / (rect.height + inset))
         : clamp((bottom - rect.height*.09) / (rect.height + innerHeight*.13))
