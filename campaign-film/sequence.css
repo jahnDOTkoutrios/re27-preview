@@ -397,6 +397,27 @@ html[data-snap=edges] #exploded.parked.in-scene.show-message{touch-action:auto}
     grid-area:1/2;justify-content:start;text-align:left;min-height:0
   }
 }
+/* Selecta Medium: centre the ink bounds, not just the advance width.
+   Keep the glass discs and progress rings in their original positions. */
+.frame-six .dock .tour-index button span:first-child{
+  --letter-x:0em;
+  translate:var(--letter-x) -.005em
+}
+.frame-six .dock .tour-index button:is([data-focus="1"],[data-focus="4"]) span:first-child{
+  --letter-x:-.0175em
+}
+.frame-six .dock .tour-index button[data-focus="3"] span:first-child{--letter-x:-.02em}
+.frame-six .dock .tour-index button[data-focus="5"] span:first-child{--letter-x:-.025em}
+@media(min-width:861px){
+  #exploded[data-overview] .tour-card:not(.part-readout) .part-letter{
+    /* Match the title line centre (.625em) and centre the ink inside the disc. */
+    margin-top:-.45em;padding-bottom:.01em
+  }
+  #exploded[data-overview] :is(#description-1,#description-4) .part-letter{padding-right:.035em}
+  #exploded[data-overview] #description-3 .part-letter{padding-right:.04em}
+  #exploded[data-overview] #description-5 .part-letter{padding-right:.05em}
+}
+
 /* On phones, identify the caption with the same outlined letter as the
    specifications drawings. Keep the description aligned to the page inset. */
 @media(max-width:860px){
