@@ -146,7 +146,20 @@
       }
     }
     const pause = () => { for (const clip of clips.values()) clip.pause() }
+    const replay = clip => {
+      if (!motionAllowed()) return
+      if (clip.currentTime) clip.currentTime = 0
+      clip.play().catch(() => {}) // The poster remains if playback is blocked.
+    }
     if (clips.size) {
+      // Enter once per row. Leaving it lets that film play through independently.
+      for (const [link,clip] of clips) {
+        link.addEventListener('pointerenter', event => {
+          if (event.pointerType === 'touch' || menu.inert || document.hidden) return
+          prepare()
+          replay(clip)
+        })
+      }
       // Warm the tiny silent films once the initial page is painted. A tap
       // can also prepare them immediately, within Safari's user gesture.
       if ('requestIdleCallback' in window) requestIdleCallback(prepare,{timeout:1800})
@@ -167,9 +180,7 @@
       for (const link of frames) {
         const clip = clips.get(link)
         if (clip) {
-          if (!motionAllowed()) continue
-          if (clip.currentTime) clip.currentTime = 0
-          clip.play().catch(() => {}) // Poster remains available if playback is blocked.
+          replay(clip)
           continue
         }
         const img = link.querySelector('img')

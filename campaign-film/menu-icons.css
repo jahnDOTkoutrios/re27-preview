@@ -1,0 +1,74 @@
+#sections .nav-layout a.with-symbol {
+  position:relative;
+  left:3px;
+  overflow:visible
+}
+#sections .with-symbol .studio-symbol {
+  position:absolute;
+  top:50%;
+  left:calc(-.9 * var(--gutter));
+  width:.91em;
+  height:.91em;
+  translate:-50% -50%;
+  color:inherit
+}
+.studio-symbol > i {
+  position:absolute;
+  background:currentColor
+}
+@media (prefers-reduced-motion:no-preference) {
+  .studio-symbol > i {
+    transition-property:inset,width,height,border-radius,scale,rotate,clip-path;
+    transition-duration:.38s;
+    transition-timing-function:cubic-bezier(.68,0,.16,1)
+  }
+}
+
+/* A half disc opens into a shade with the light below it. */
+.symbol-shade .canopy {
+  inset:14% 0 22%;
+  border-radius:50% 50% 0 0 / 80% 80% 0 0;
+  clip-path:polygon(0 0,100% 0,100% 100%,0 100%)
+}
+.symbol-shade .light {inset:69% 38% 7%;border-radius:50%;scale:0}
+.with-symbol:is(:hover,:focus-visible) .canopy {
+  inset:7% 0 38%;
+  border-radius:0;
+  clip-path:polygon(27% 0,73% 0,100% 100%,0 100%)
+}
+.with-symbol:is(:hover,:focus-visible) .light {scale:1;transition-delay:90ms}
+
+/* The full stop resolves into a lowercase i. */
+.symbol-about .dot {inset:9%;border-radius:50%}
+/* Grow from zero height outside the disc so translucent ink never doubles up. */
+.symbol-about .stem {inset:100% 38% 0}
+.with-symbol:is(:hover,:focus-visible) .dot {inset:0 37% 74%}
+.with-symbol:is(:hover,:focus-visible) .stem {inset:39% 38% 0}
+
+/* Two points of contact become a pair of lines in dialogue. */
+.symbol-contact > i {border-radius:1em}
+.symbol-contact .first {inset:30% 58% 30% 2%}
+.symbol-contact .second {inset:30% 2% 30% 58%;transition-delay:45ms}
+.with-symbol:is(:hover,:focus-visible) .first {inset:13% 22% 57% 0}
+.with-symbol:is(:hover,:focus-visible) .second {inset:57% 0 13% 22%}
+
+/* Round only the outer corners. The cross between the tiles stays open. */
+.symbol-services > i {width:40%;height:40%;border-radius:0}
+.symbol-services .nw {top:2%;left:2%;--corner:100% 0 0 0}
+.symbol-services .ne {top:2%;right:2%;--corner:0 100% 0 0}
+.symbol-services .se {bottom:2%;right:2%;--corner:0 0 100% 0}
+.symbol-services .sw {bottom:2%;left:2%;--corner:0 0 0 100%}
+.with-symbol:is(:hover,:focus-visible) .symbol-services > i {
+  border-radius:var(--corner)
+}
+
+/* Trace only the outline study, in the same order as the menu rows. */
+@media (prefers-reduced-motion:no-preference) {
+  #sections.expanded .with-symbol svg.studio-symbol path {
+    animation:studio-trace .46s cubic-bezier(.35,0,.15,1) calc(55ms + (var(--order) - 4) * 48ms) backwards
+  }
+}
+@keyframes studio-trace {
+  from {stroke-dasharray:1 1;stroke-dashoffset:1}
+  to {stroke-dasharray:1 1;stroke-dashoffset:0}
+}

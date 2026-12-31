@@ -652,6 +652,16 @@
   <script src="../frame-six/scene.js?v=47" defer></script><script src="../frame-six/tour.js?v=39" defer></script><script src="../optics.js?v=studio2" defer></script>
   <script src="../frame-pace.js?v=fdmi47" defer></script>
   <script src="../glass-optics.js?v=hover1" defer></script><script src="../frame-glass.js?v=hover1" defer></script>
-  <script src="../portfolio/menus.js?v=8o" defer></script>
+  <script src="../portfolio/menus.js?v=8p" defer></script>
+  <script>
+    const menuStudy = new URLSearchParams(location.search).get('icons') ?? 'outline'
+    if (menuStudy === '1' || menuStudy === 'outline') {
+      const style = document.createElement('link')
+      style.rel = 'stylesheet'
+      style.href = './menu-icons.css?v=5'
+      document.head.append(style)
+      document.addEventListener('DOMContentLoaded', () => import(menuStudy === 'outline' ? './menu-outline.js?v=5' : './menu-icons.js?v=3'), {once:true})
+    }
+  </script>
   <script src="../portfolio/meter.js?v=6" defer></script>
 </body></html>
