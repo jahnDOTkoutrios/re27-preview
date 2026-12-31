@@ -334,6 +334,7 @@
   // The plates keep their static image fallback for printing, reduced motion
   // and standalone use. Only trace a shape when someone can actually see it.
   const artwork=q('#linework').content.querySelectorAll('svg')
+  const traceReady=new WeakMap()
   const trace=new IntersectionObserver(entries=>{
     for(const entry of entries){
       const slot=entry.target
@@ -341,6 +342,7 @@
       const drawing=slot.querySelector('.tracing')||artwork[+slot.dataset.inspect].cloneNode(true)
       if(!drawing.parentNode)slot.prepend(drawing)
       drawing.classList.add('draw')
+      traceReady.get(slot)?.()
       if(!replay)trace.unobserve(slot)
     }
   },{threshold:.14})
@@ -352,10 +354,11 @@
     // Draw over a faint copy without restarting the scroll entrance or
     // touching the gallery. Allocate the extra SVG only on first intent.
     for(const button of all('.frame-six #specifications .spec-figures [data-inspect]')){
-      let ink,over=false,focused=false
+      let ink,over=false,focused=false,active=false,retire=0
       const inspection=q('#inspection')
       function clear(){
-        over=focused=false
+        clearTimeout(retire)
+        over=focused=active=false
         button.classList.remove('retracing')
         ink?.classList.remove('trace-active')
       }
@@ -367,32 +370,47 @@
           // pointerenter. Re-read the actual state on the next paint.
           requestAnimationFrame(()=>{
             if(inspection.open)return
-            over=matchMedia('(hover:hover)').matches&&button.matches(':hover')
+            over=matchMedia('(any-hover:hover)').matches&&button.matches(':hover')
             focused=button.matches(':focus-visible')
             update()
           })
         }
       })
-      function update(){
+      function update(restart=false){
         if(inspection?.open)return
-        const active=over||focused
-        if(active&&!ink){
-          if(reduce.matches||!button.querySelector('.tracing.draw'))return
-          ink=artwork[+button.dataset.inspect].cloneNode(true)
-          ink.classList.add('ink')
-          ink.addEventListener('transitionend',()=>{
-            if(!over&&!focused)ink.classList.remove('trace-active')
-          })
-          button.append(ink)
+        const next=(over||focused)&&!reduce.matches&&!!button.querySelector('.tracing.draw')
+        if(next===active&&!(restart&&next))return
+        active=next
+        clearTimeout(retire)
+        if(next){
+          if(!ink){
+            ink=artwork[+button.dataset.inspect].cloneNode(true)
+            ink.classList.add('ink')
+            button.append(ink)
+          }else if(ink.classList.contains('trace-active')){
+            // A quick return can occur before the previous fade completes.
+            // Commit the inactive style so the CSS trace starts from zero.
+            ink.classList.remove('trace-active')
+            getComputedStyle(ink.querySelector('path')).animationName
+          }
+          ink.classList.add('trace-active')
+          button.classList.add('retracing')
+        }else{
+          button.classList.remove('retracing')
+          // The overlay fades after the original .86s hold and .18s fade.
+          // A canceled transition need not dispatch transitionend.
+          retire=setTimeout(()=>{if(!active)ink?.classList.remove('trace-active')},1040)
         }
-        if(active&&ink)ink.classList.add('trace-active')
-        button.classList.toggle('retracing',!!ink&&active)
       }
-      button.addEventListener('pointerenter',event=>{
-        if(event.pointerType!=='mouse')return
+      traceReady.set(button,update)
+      const enter=event=>{
+        if(event.pointerType!=='mouse'||over||inspection?.open)return
         over=true
-        update()
-      })
+        update(true)
+      }
+      button.addEventListener('pointerenter',enter)
+      // Recover if a modal or scrolling changed hit-testing without an enter.
+      button.addEventListener('pointermove',enter)
       button.addEventListener('pointerleave',()=>{over=false;update()})
       button.addEventListener('focus',()=>{focused=button.matches(':focus-visible');update()})
       button.addEventListener('blur',()=>{focused=false;update()})
