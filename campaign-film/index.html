@@ -83,6 +83,7 @@
   <link rel="stylesheet" href="../portfolio/meter.css?v=4">
   <link rel="stylesheet" href="./sequence.css?v=8zo">
   <link rel="stylesheet" href="./indicators.css?v=8">
+  <link rel="stylesheet" href="./replay-study.css?v=1">
   <script>
     // A direct link below the product must not open the inspection rail
     // while the browser is still laying out its fragment destination.
@@ -91,6 +92,7 @@
       document.documentElement.classList.add('film-home')
     }
     const options = new URLSearchParams(location.search)
+    if (options.get('replay') === 'native') document.documentElement.dataset.replay = 'native'
     if (options.get('return') === 'wipe') document.documentElement.dataset.return = 'wipe'
     const study = options.get('view')
     const root = document.documentElement
@@ -640,11 +642,11 @@
       </div>
     </dialog>
     <script src="../portfolio/compare.js?v=2" defer></script>
-    <script src="../portfolio/studio.js?v=8zs" data-mobile-gallery data-shadezoom-default="early" defer></script>
+    <script src="../portfolio/studio.js?v=8zt" data-mobile-gallery data-shadezoom-default="early" defer></script>
     <script src="../review.js?v=1felvk9" defer></script>
   <script src="../frame-six/frame-details.js?v=20" defer></script><script src="../frame-order.js?v=8z" defer></script>
   <script src="./order-pictures.js?v=2" defer></script>
-  <script src="../frame-six/frame-ui.js?v=43" data-edge-photos defer></script><script src="../frame-six/frame-film.js?v=25" data-chapter-posters defer></script>
+  <script src="../frame-six/frame-ui.js?v=44" data-edge-photos defer></script><script src="../frame-six/frame-film.js?v=25" data-chapter-posters defer></script>
   <script src="../plates.js?v=593mg6" defer></script>
   <script src="../frame-six/motion-tests.js?v=29" defer></script>
   <script src="../frame-six/component-layers.js?v=28" defer></script>

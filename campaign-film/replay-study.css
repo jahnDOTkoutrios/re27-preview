@@ -1,0 +1,18 @@
+/* Experimental footer return: preserve the native root scrollport and
+   keep all full-screen replay artwork in real document coordinates. */
+html[data-replay=native].replay-native {
+  overflow-anchor:none;
+  overscroll-behavior-y:none;
+}
+html[data-replay=native].replay-in-page #contact.bridging .contact-body {
+  position:absolute;
+}
+html[data-replay=native].re27-overlay.replay-in-page #contact.bridging .return-film {
+  position:absolute;
+  height:100lvh;
+}
+/* Move only the rule. Preserve the heading, icon and link positions. */
+html[data-replay=native] .frame-tour #sections[data-nav="3b"][data-picker=bottom] .nav-layout>div:last-child {
+  margin-left:-3px;
+  padding-left:calc(1.8 * var(--gutter) + 3px);
+}

@@ -903,14 +903,20 @@
   function restart(speed = 0) {
     if (returning || document.querySelector('body.section-trip,dialog[open],#sections.expanded,#rev-drawer[open]')) return
     returning = true
+    const guardFilm = campaignReturn && focusReturn
+    const page = document.documentElement
+    const touchLayout = matchMedia('(max-width:860px), (any-pointer:coarse)').matches
+    // Opt-in study: never replace Safari's native document scrollport.
+    // The first opening already paints correctly with that scrollport.
+    const nativeReturn = guardFilm && touchLayout &&
+      page.classList.contains('re27-overlay') && page.dataset.replay === 'native'
     function reset() {
       history.replaceState(null,'','#top')
       window.scrollTo({top:0, behavior:'instant'})
       window.re27Study?.arrive?.(hero, true)
       hero.tabIndex = -1
-      hero.focus({preventScroll:true})
+      if (!nativeReturn) hero.focus({preventScroll:true})
     }
-    const guardFilm = campaignReturn && focusReturn
     if (reduce.matches && !guardFilm) {
       reset()
       returning = false
@@ -919,9 +925,7 @@
     // Suppress only the momentum that triggered this return. A tail
     // reaching the film would otherwise immediately advance to the bulb.
     const lock = new AbortController()
-    const page = document.documentElement
-    const touchLayout = matchMedia('(max-width:860px), (any-pointer:coarse)').matches
-    const holdPage = guardFilm && page.classList.contains('re27-overlay') &&
+    const holdPage = !nativeReturn && guardFilm && page.classList.contains('re27-overlay') &&
       touchLayout && page.clientWidth === innerWidth
     let tail = 0, lastWheel = 0, lastDelta = 0
     const quiet = guardFilm ? 130 : 120
@@ -929,6 +933,7 @@
       clearTimeout(tail)
       lock.abort()
       if (holdPage) page.classList.remove('replay-held')
+      if (nativeReturn) page.classList.remove('replay-native')
       hero.classList.remove('replaying')
     }
     function drain(delay = quiet) {
@@ -961,6 +966,7 @@
       // Stop native momentum under the bridge, before the page jumps.
       // Keep the hero in document coordinates for Safari's toolbars.
       if (holdPage) page.classList.add('replay-held')
+      if (nativeReturn) page.classList.add('replay-native')
       reset()
       // A scroll already running on the compositor can still deliver a
       // final offset after the reset, even with new wheel events blocked.
@@ -1018,7 +1024,7 @@
       }
       hero.classList.add('replaying')
       contact.classList.add('replaying')
-      if (!floating) openFilm(false)
+      if (!floating || nativeReturn) openFilm(false)
       const lift = details.animate([
         {transform:'translateY(' + bounds.top + 'px)'},
         {transform:'translateY(-100%)'}
@@ -1027,11 +1033,16 @@
         {transform,filter},
         {transform:'scale(1)',filter:'blur(0px) brightness(1)'}
       ],{duration:Math.max(560,duration),easing:'cubic-bezier(.27,.56,.3,1)'})
-      const focus = sharpen(reel)
+      // On the native study the poster alone supplies the focus transition.
+      // Leave the actual hero unfiltered in its original document layer.
+      const focus = nativeReturn ? null : sharpen(reel)
       // Continue the gesture on this frame, even when the compositor
       // needs another frame to bring the movie onscreen.
       const start = document.timeline.currentTime
-      if (start != null) lift.startTime = focus.startTime = start
+      if (start != null) {
+        lift.startTime = start
+        if (focus) focus.startTime = start
+      }
       let jump = 0, cover, fade
       function uncover() {
         contact.classList.remove('bridging')
@@ -1044,14 +1055,21 @@
         // own layer across the jump, following the very same focus curve.
         cover = sharpen(poster)
         if (start != null) cover.startTime = start
-        jump = requestAnimationFrame(() => {
+        if (nativeReturn) {
+          // The poster is already at document zero, alongside the real
+          // hero. No fixed, full-width layer has to cross the toolbar.
+          fade = bridge.animate([{opacity:1},{opacity:0}],{delay:110,duration:190,fill:'forwards'})
+          fade.onfinish = uncover
+        } else {
           jump = requestAnimationFrame(() => {
-            jump = 0
-            openFilm(false)
-            fade = bridge.animate([{opacity:1},{opacity:0}],{delay:65,duration:90,fill:'forwards'})
-            fade.onfinish = uncover
+            jump = requestAnimationFrame(() => {
+              jump = 0
+              openFilm(false)
+              fade = bridge.animate([{opacity:1},{opacity:0}],{delay:65,duration:90,fill:'forwards'})
+              fade.onfinish = uncover
+            })
           })
-        })
+        }
       }
       // Let the footer edge clear the centre line before the title appears.
       for (const word of hero.querySelectorAll('h1 span')) {

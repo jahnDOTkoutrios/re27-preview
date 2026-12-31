@@ -353,7 +353,28 @@
     // touching the gallery. Allocate the extra SVG only on first intent.
     for(const button of all('.frame-six #specifications .spec-figures [data-inspect]')){
       let ink,over=false,focused=false
+      const inspection=q('#inspection')
+      function clear(){
+        over=focused=false
+        button.classList.remove('retracing')
+        ink?.classList.remove('trace-active')
+      }
+      document.addEventListener('reviewchange',event=>{
+        if(event.detail?.dialog!==inspection)return
+        clear()
+        if(!event.detail.open){
+          // Native dialog focus restoration need not produce another
+          // pointerenter. Re-read the actual state on the next paint.
+          requestAnimationFrame(()=>{
+            if(inspection.open)return
+            over=matchMedia('(hover:hover)').matches&&button.matches(':hover')
+            focused=button.matches(':focus-visible')
+            update()
+          })
+        }
+      })
       function update(){
+        if(inspection?.open)return
         const active=over||focused
         if(active&&!ink){
           if(reduce.matches||!button.querySelector('.tracing.draw'))return
