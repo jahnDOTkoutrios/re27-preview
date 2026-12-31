@@ -670,17 +670,45 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     // The section and dialog events are dispatched on document without bubbling.
     addEventListener(ev,()=>{if(pull){resetPull();finger=null}},true)
   }
+  // A wheel stream can stay latched to the exhausted inner rail even
+  // after it loses pointer events. Give native page scrolling first refusal.
+  let wheelExit=0
+  function cancelWheelExit(){
+    clearTimeout(wheelExit)
+    wheelExit=0
+  }
+  function lampReady(){
+    return edges&&cards&&engaged&&point===6&&phase===1&&!frame&&!pageFrame&&
+      !tween&&!trial.film&&!trial.crossing&&!dialog()
+  }
+  function watchWheelExit(){
+    if(wheelExit)return
+    const y=scrollY
+    wheelExit=setTimeout(()=>{
+      wheelExit=0
+      if(scrollY===y&&lampReady()&&Math.abs(root.getBoundingClientRect().top)<=1.5)advancePage()
+    },110)
+  }
+  if(edges)for(const type of ['touchstart','pointerdown','keydown','pagehide','hashchange','scroll']){
+    window.addEventListener(type,cancelWheelExit,{passive:true})
+  }
   let panTime=-Infinity,panDelta=0
   function wheel(e){
+    if(e.deltaY<0)cancelWheelExit()
     if(e.ctrlKey||e.shiftKey||e.metaKey||!e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY)||dialog())return
     const dir=Math.sign(e.deltaY),now=performance.now()
+    if(dir>0&&lampReady()){
+      direction=0
+      if(!e.defaultPrevented)watchWheelExit()
+      return
+    }
     const a=action(dir)
     if(pull&&(dir!==pull.dir||!a))resetPull()
     // Let native momentum come to rest at A or F. A new push may
     // leave either end immediately, even before the wheel goes quiet.
     const coasting=edges&&(a==='back'||a==='join')&&!e.deltaMode&&now-panTime<125&&
       Math.sign(panDelta)===dir&&Math.abs(e.deltaY)<Math.abs(panDelta)*1.5+2&&
-      !(panDelta===e.deltaY&&Math.abs(panDelta)>=40)
+      !(panDelta===e.deltaY&&Math.abs(panDelta)>=(a==='join'?4:40))
     const residual=direction===dir&&now-tail<125
     if(edges&&(!a||coasting)){panTime=now;panDelta=e.deltaY}
     if(!a&&!residual){direction=0;return}
