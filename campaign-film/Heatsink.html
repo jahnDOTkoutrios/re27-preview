@@ -115,7 +115,7 @@
     root.dataset.view = ['index','sequence','expand','flow','sideways','cards','compare'].includes(study) ? study : 'gallery'
     root.toggleAttribute('data-foldout',['expand','flow','sideways'].includes(study))
   </script>
-  <link rel="stylesheet" href="./heatsink/material.css?v=1">
+  <link rel="stylesheet" href="./heatsink/material.css?v=2">
 </head>
 <body class="full-frame frame-ten frame-tour frame-six frame-compact-campaign">
   <main>
@@ -648,12 +648,12 @@
     <script src="../review.js?v=1felvk9" defer></script>
   <script src="../frame-six/frame-details.js?v=20" defer></script><script src="../frame-order.js?v=8za" defer></script>
   <script src="./order-pictures.js?v=3" defer></script>
-  <script src="../frame-six/frame-ui.js?v=46" data-edge-photos defer></script><script src="../frame-six/frame-film.js?v=26" data-chapter-posters defer></script>
+  <script src="../frame-six/frame-ui.js?v=47" data-edge-photos defer></script><script src="../frame-six/frame-film.js?v=26" data-chapter-posters defer></script>
   <script src="../plates.js?v=593mg6" defer></script>
   <script src="../frame-six/motion-tests.js?v=29" defer></script>
   <script src="../frame-six/component-layers.js?v=28" defer></script>
   <script src="../frame-six/reassembly.js?v=26" defer></script>
-  <script src="../frame-six/scene.js?v=48" defer></script><script src="../frame-six/tour.js?v=39" defer></script><script src="../optics.js?v=studio2" defer></script>
+  <script src="../frame-six/scene.js?v=49" defer></script><script src="../frame-six/tour.js?v=39" defer></script><script src="../optics.js?v=studio2" defer></script>
   <script src="../frame-pace.js?v=fdmi47" defer></script>
   <script src="../glass-optics.js?v=hover1" defer></script><script src="../frame-glass.js?v=hover1" defer></script>
   <script src="../portfolio/menus.js?v=8p" defer></script>
@@ -680,31 +680,28 @@
     }
   </script>
   <script src="../portfolio/meter.js?v=6" defer></script>
-  <script src="./heatsink/material.js?v=1" defer></script>
+  <script src="./heatsink/material.js?v=2" defer></script>
   <template id="foam-trigger">
     <button type="button" aria-haspopup="dialog" aria-controls="foam" aria-label="Zoom into the heatsink" class="foam-trigger">
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
         <circle cx="8.3" cy="8.3" r="6.35"/><path d="M12.85 12.85L18 18M5 8.3h6.6M8.3 5v6.6"/>
-      </svg><span>Zoom in</span>
+      </svg>
     </button>
   </template>
-  <dialog id="foam" aria-labelledby="foam-title" aria-describedby="foam-note">
+  <dialog id="foam" aria-labelledby="foam-title" autofocus>
     <canvas role="img" aria-label="A rendered view of the Re27 heatsink, from the complete part down to the cut surface of the aluminium foam."></canvas>
     <div class="foam-heading">
       <h2 id="foam-title"><i>D</i>Heatsink</h2>
-      <button class="foam-close" type="button" autofocus aria-label="Close heatsink detail">
+      <button class="foam-close" type="button" aria-label="Close heatsink detail">
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25"><path d="M3 3L13 13M3 13L13 3"/></svg>
       </button>
     </div>
-    <div class="foam-foot">
-      <p id="foam-note" aria-live="polite"></p>
-      <div class="foam-tabs" role="group" aria-label="Magnification">
-        <span aria-hidden="true"></span>
-        <button type="button" aria-pressed="true">Part</button>
-        <button type="button" aria-pressed="false">Cells</button>
-        <button type="button" aria-pressed="false">Surface</button>
-      </div>
-      <div class="foam-scale" title="Approximate scale in the 3D model"><span></span><i></i></div>
+    <div class="foam-depth" role="meter" aria-label="Heatsink magnification" aria-valuemin="1" aria-valuemax="43" aria-valuenow="1">
+      <svg aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.75">
+        <circle cx="32" cy="32" r="26" opacity=".22"/>
+        <circle cx="32" cy="32" r="26" pathLength="100" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="100"/>
+      </svg>
+      <span>1×</span>
     </div>
     <span class="foam-loading" role="status"></span>
   </dialog>

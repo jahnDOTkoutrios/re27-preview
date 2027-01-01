@@ -914,6 +914,10 @@
         sheetPosition?.release()
         lastDelta=0
         holdPage(true)
+      }else if(q('#foam[open]')){
+        // The macro viewer is still covering the page. Let its return
+        // camera move to the assembly without restoring the drawing's Y.
+        sheetPosition?.release()
       }else{
         containMomentum()
         sheetPosition?.settle()

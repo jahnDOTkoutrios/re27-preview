@@ -892,6 +892,36 @@ window.sceneRe27=function({trial,root,bench,model,skip,stops,index,dock,trace,pa
     }
     measure()
     new ResizeObserver(measure).observe(rail)
+    // A full pullback from the material viewer can start in Specifications.
+    // Seat both the document and its native rail under the opaque viewer.
+    if(edges&&!flower&&trial.sequence)trial.returnToPart=i=>{
+      if(!Number.isInteger(i)||i<0||i>intervals)return false
+      stopFlight()
+      resetPull()
+      cancelWheelExit()
+      if(tween)cancel()
+      if(pageFrame){cancelAnimationFrame(pageFrame);endPage()}
+      cancelAnimationFrame(frame)
+      frame=phase=tail=direction=0
+      landing=false
+      join=null
+      if(trial.film)setFilm(false)
+      root.classList.remove('show-message','lighting')
+      root.classList.add('in-scene')
+      engaged=true
+      room(true)
+      scrollTo({top:origin(),behavior:'instant'})
+      point=i
+      measure()
+      scrub(end)
+      savedPart=-1
+      show(point)
+      const url=new URL(location.href)
+      url.hash=root.id
+      url.searchParams.set('part',stops[i].querySelector('span').textContent)
+      history.replaceState(history.state,'',url)
+      return true
+    }
     let timer
     rail.addEventListener('scroll',()=>{
       if(flightFrame||!engaged||tween||!stopHeight)return
