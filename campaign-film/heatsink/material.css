@@ -1,0 +1,120 @@
+/* D sits over the transparent scrolling surface. Leave that surface free to pan. */
+.frame-tour :is(#open-foam,#draw-foam,#foam .foam-close,#foam .foam-tabs){
+  color:#fff;display:flex;align-items:center;justify-content:center;
+  border-radius:99px;box-shadow:var(--edge-light),0 6px 22px #0002;
+  background:var(--lens);background-color:rgba(29,29,30,.68);
+  -webkit-backdrop-filter:var(--polish);backdrop-filter:var(--polish)
+}
+.frame-tour :is(#open-foam,#draw-foam){
+  position:fixed;z-index:5;min-height:44px;padding:0 17px;gap:9px;
+  font-size:var(--fact-size,14px);white-space:nowrap;touch-action:pan-y pinch-zoom;
+  pointer-events:none;opacity:0;visibility:hidden;
+  transition:opacity .15s,visibility 0s .15s,background-color .18s
+}
+#exploded.in-scene:not(.wide-view) #open-foam.ready,
+#inspection[open]:not(.leaving):has([data-slide="3"][aria-pressed=true]) #draw-foam{
+  opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s
+}
+#exploded #open-foam{left:var(--trigger-x);top:var(--trigger-y)}
+#inspection #draw-foam{
+  top:max(16px,env(safe-area-inset-top));right:calc(var(--edge-in,5vw) + 56px)
+}
+#foam{position:fixed;inset:0;border:0;margin:0;padding:0;width:100%;max-width:none;
+  height:100%;max-height:none;overflow:hidden;overscroll-behavior:none;isolation:isolate;
+  color:white;background:#000;outline:0;
+  --gutter:max(32px,env(safe-area-inset-left),env(safe-area-inset-right));
+  --base:max(24px,env(safe-area-inset-bottom));
+  --cap:clamp(17px,1.42vw,26px)
+}
+#foam::backdrop{background:transparent}
+html:has(#foam[open]){overflow:hidden;overscroll-behavior:none}
+#foam canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:zoom-in}
+#foam[data-end] canvas{cursor:zoom-out}
+#foam::before,#foam::after{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+  background:linear-gradient(to bottom,#000a,transparent 19%,transparent 73%,#000c)
+}
+#foam::after{background:linear-gradient(20deg,#0007,transparent 28%);opacity:.75}
+#foam .foam-heading,#foam .foam-foot{
+  pointer-events:none;position:absolute;z-index:2;left:var(--gutter);right:var(--gutter);
+  display:flex;align-items:center;justify-content:space-between;transition:opacity .25s
+}
+#foam :is(button,.foam-tabs){pointer-events:auto;touch-action:manipulation}
+#foam .foam-heading{top:max(32px,env(safe-area-inset-top))}
+#foam .foam-close{width:44px;height:44px;transition:background-color .2s}
+#foam #foam-title{font-size:var(--cap);font-weight:inherit;display:flex;align-items:center;gap:.62em;line-height:1;letter-spacing:inherit;margin:0}
+#foam-title i{font-style:normal;border-radius:50%;display:grid;place-items:center;
+  font-size:.82em;box-shadow:inset 0 0 0 1.25px #fff;width:1.62em;height:1.62em}
+#foam .foam-foot{bottom:var(--base);align-items:flex-end;min-height:54px}
+#foam #foam-note{
+  font-size:var(--cap);font-weight:inherit;line-height:1.19;margin:0;
+  width:min(25ch,calc(50% - 182px));text-align:left;text-wrap:balance
+}
+.frame-tour #foam .foam-foot .foam-tabs{
+  position:absolute;bottom:0;left:50%;transform:translateX(-50%);
+  display:grid;grid-template-columns:repeat(3,1fr);width:min(318px,100%);padding:5px;
+  isolation:isolate;touch-action:none
+}
+#foam .foam-tabs span{
+  position:absolute;left:5px;top:5px;bottom:5px;width:calc((100% - 10px)/3);z-index:-1;
+  background:linear-gradient(160deg,#fff,#e6e6e7);
+  box-shadow:inset 0 1px 3px #fff,inset 0 -1px 3px #0002,0 2px 12px #0002;
+  border-radius:inherit;will-change:transform
+}
+#foam .foam-tabs button{
+  height:44px;justify-content:center;background:none;border:0;border-radius:99px;padding:0;
+  color:#fffd;font-size:16px;line-height:1;transition:color .15s;touch-action:none
+}
+
+#foam .foam-scale{display:grid;justify-items:center;align-content:end;gap:6px;
+  min-width:70px;font-size:14px;line-height:1;padding-bottom:4px}
+#foam .foam-scale i{display:block;height:7px;border:solid white;border-width:0 1px 1px}
+#foam .foam-loading{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);
+  border-radius:40px;padding:12px 18px;background:#000b;color:#fff;font-size:15px;white-space:nowrap}
+#foam .foam-loading:empty{display:none}
+#foam.exiting :is(.foam-heading,.foam-foot),#foam.exiting::before,#foam.exiting::after{opacity:0}
+#foam.exiting::before,#foam.exiting::after{transition:opacity .38s}
+#foam button:focus-visible,.frame-tour .foam-trigger:focus-visible{outline:2px solid #fff;outline-offset:3px}
+@media(any-hover:hover){
+  .frame-tour :is(#open-foam,#draw-foam,#foam .foam-close):hover{background-color:#464648c9}
+  #foam .foam-tabs button[aria-pressed=false]:hover{opacity:.8}
+}
+@media(max-width:1000px),(max-aspect-ratio:1/1){
+  #foam{--gutter:max(20px,env(safe-area-inset-left),env(safe-area-inset-right));--base:max(16px,env(safe-area-inset-bottom))}
+  #foam .foam-heading{top:max(16px,env(safe-area-inset-top))}
+  #foam .foam-foot{padding-bottom:78px}
+  #foam #foam-note{width:min(26ch,calc(100% - 96px));font-size:clamp(16px,3.8vw,20px)}
+  #foam .foam-scale{font-size:13px}
+  #foam::before{background:linear-gradient(#0009,transparent 20%,transparent 60%,#000c)}
+}
+@media(max-width:860px),(max-aspect-ratio:1/1){
+  .frame-tour #open-foam{width:46px;height:46px;padding:0;transform:translate(-50%,-50%)}
+  #open-foam span{display:none}
+}
+@media(max-width:480px){
+  .frame-tour #draw-foam{width:44px;height:44px;padding:0}
+  #draw-foam span{display:none}
+}
+@media(max-height:500px){
+  #foam .foam-heading{top:10px}
+  #foam .foam-foot{padding-bottom:0}
+  #foam #foam-note{font-size:14px;width:calc(50% - 130px)}
+}
+@media(prefers-reduced-motion:reduce){
+  .frame-tour :is(#open-foam,#draw-foam), #foam *{transition:none!important}
+}
+#foam.waiting{background:transparent}
+#foam.waiting :is(canvas,.foam-heading,.foam-foot),#foam.waiting::before,#foam.waiting::after{opacity:0}
+#foam.waiting .foam-heading{opacity:1}
+#foam.waiting #foam-title{visibility:hidden}
+#foam.waiting .foam-heading{top:max(16px,env(safe-area-inset-top));right:var(--edge-in,5vw)}
+#foam .foam-scale{width:min(106px,20.3vw);justify-items:end}
+#foam .foam-scale i{position:relative;border:0;height:1px;background:white;margin:3px 0}
+#foam .foam-scale i::before,#foam .foam-scale i::after{
+  content:"";position:absolute;left:0;top:-3px;width:1px;height:7px;background:currentColor
+}
+#foam .foam-scale i::after{left:auto;right:0}
+#foam .foam-tabs button{mix-blend-mode:difference;color:white;transition:none}
+@media(max-height:500px){
+  .frame-tour #foam .foam-foot .foam-tabs{width:244px}
+}
