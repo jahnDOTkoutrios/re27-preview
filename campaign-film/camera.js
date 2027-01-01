@@ -26,7 +26,7 @@
   const heatsinkPack = key => key >= 24 && key <= 47
   const stopPack = key => key >= 29 && key <= 47
   const packVersion = key => stopPack(key) ? '8zm' : heatsinkPack(key) ? '8zl'
-    : (key >= 48 && key <= 58) || key >= 68 ? '8zb'
+    : key >= 68 ? '8zv' : key >= 48 && key <= 58 ? '8zb'
     : (key >= 8 && key <= 20) || key >= 65 ? '8za'
     : key >= 21 && key <= 23 ? '8z'
     : key >= 59 && key <= 63 ? '8w' : '8'

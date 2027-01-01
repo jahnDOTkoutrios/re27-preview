@@ -31,7 +31,8 @@ window.createMotionRail = function(canvas, {portrait,traverse,still,cover,presen
   let active = false, suspended = false, failed = false, recheck, decoding = false, previous = ''
   const closePage = k => k === 'close' || k[0] === 'j'
   const path = k => k === 's0' ? still(0) : k === 'lit' ? still(840) :
-    root + (closePage(k) ? layout : track) + '/' + k + '.webp'
+    root + (closePage(k) ? layout : track) + '/' + k + '.webp' +
+      (k === 'close' || k === 'j8' || k === 'j9' ? '?v=2' : '')
   const specs = k => (closePage(k) ? finish : rail)[k]
   const bounded = (x,lo,hi) => Math.max(lo,Math.min(hi,x))
   const prime = k => {

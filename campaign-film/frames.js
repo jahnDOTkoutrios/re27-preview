@@ -52,6 +52,9 @@ window.createSequence = function createSequence(canvas, {last, src, fallback, st
     }
     if (!ctx) { resolve(false); return }
     if (ctx.isContextLost?.()) return
+    // Full-frame replacement also clears the transparent background of the
+    // lit poses to black on this opaque canvas, including on reverse seeks.
+    ctx.globalCompositeOperation = 'copy'
     ctx.drawImage(im,0,0)
     painted = next
     replacing = false
