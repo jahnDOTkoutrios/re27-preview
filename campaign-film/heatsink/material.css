@@ -12,6 +12,9 @@
   transform:translate(-50%,-50%) translateY(6px) scale(.78);
   transition:opacity .15s,visibility 0s .15s,transform .18s ease-in,background-color .18s
 }
+/* Keep the button in the native scroll surface without adding rail height. */
+#exploded .foam-anchor{position:sticky;display:block;top:0;height:0;z-index:1;pointer-events:none}
+#exploded .foam-anchor #open-foam{position:absolute}
 #exploded.in-scene:not(.wide-view) #open-foam.ready,
 #inspection[open]:not(.leaving):has([data-slide="3"][aria-pressed=true]) #draw-foam{
   opacity:1;visibility:visible;pointer-events:auto;

@@ -19,17 +19,36 @@
   let portrait, source, fromDrawing, run=0, frame=0, magnification=0, motion, drag
   let align=0,ready=false, leaving=false, waitText
   let W,H,screenHeight,startHeight,startY
-  // Gate heights sampled from the physical camera track in millimetres.
+  // The dedicated 6× exposure is half-frame 51 on both camera tracks.
+  const landing=25.5
+  // Sample each actual gate (µm) so the interpolated scale, indicator and
+  // high-resolution detail agree across the whole move.
   const fields = [
-    [90,89.8,89,86.94,82.49,75.08,65.14,54.22,44.48,36.41,29.23,23.15,18.19,14.26,11.216,8.9,7.15,5.83,4.83,4.08,3.52,3.12,2.83,2.62,2.46,2.33,2.23,2.16,2.12,2.11],
-    [139,138.38,136.4,132,123.9,111.4,95.61,78.98,64.71,53.16,42.9,34.18,27.02,21.29,16.801,13.35,10.74,8.77,7.3,6.19,5.36,4.75,4.32,4,3.76,3.56,3.42,3.32,3.27,3.25]
+    [90000,89986,89947,89882,89796,89676,89517,89307,89030,88672,88216,87644,86938,
+      86084,85066,83871,82492,80922,79160,77211,75084,72792,70355,67796,65142,62423,
+      59674,56928,54220,51584,49057,46677,44477,42395,40351,38353,36407,34518,32690,
+      30927,29232,27607,26052,24567,23154,21799,20496,19254,18080,16978,15951,15000,
+      14123,13313,12559,11855,11193,10569,9977,9419,8900,8416,7965,7544,7151,
+      6785,6444,6125,5829,5552,5294,5054,4830,4622,4428,4248,4081,3925,
+      3781,3647,3523,3408,3302,3205,3116,3034,2959,2891,2830,2774,2720,
+      2669,2622,2576,2534,2493,2456,2420,2387,2356,2327,2300,2274,2251,
+      2230,2211,2193,2177,2163,2150,2140,2131,2123,2117,2113,2111,2110],
+    [139000,138959,138839,138645,138384,138042,137610,137070,136405,135592,134607,133427,132029,
+      130392,128500,126337,123898,121178,118184,114927,111426,107709,103807,99760,95612,91410,
+      87204,83043,78979,75063,71346,67878,64706,61722,58797,55939,53158,50458,47846,
+      45326,42901,40573,38344,36213,34181,32291,30560,28950,27429,25972,24556,23167,
+      21796,20463,19191,17994,16885,15872,14960,14127,13350,12625,11951,11323,10738,
+      10193,9686,9213,8773,8364,7982,7627,7296,6988,6701,6434,6186,5956,
+      5742,5543,5359,5188,5031,4885,4751,4628,4516,4413,4320,4234,4153,
+      4076,4004,3936,3872,3812,3755,3702,3653,3607,3564,3524,3488,3454,
+      3423,3394,3369,3346,3325,3308,3292,3279,3269,3260,3255,3251,3250]
   ]
   // Like the assembly, keep a compact traversal and a small moving window
   // of decoded sheets. Only compressed bytes can be prefetched before entry.
   const slow=save || /2g|3g/.test(navigator.connection?.effectiveType)
   const minimal=matchMedia('(pointer:coarse)').matches ||
     (navigator.deviceMemory||8)<=4 || (navigator.hardwareConcurrency||8)<=4
-  const url=(key,vertical=portrait)=>'./heatsink/'+(vertical?'tall':'wide')+key+'.webp?v=2'
+  const url=(key,vertical=portrait)=>'./heatsink/'+(vertical?'tall':'wide')+key+'.webp?v=3'
   const bytes=new Map(), work=new Map(), decoded=new Map(), dead=new Set()
   let wanted=[], jobs=[], worker, decoding=false, redraw, suspended=true
   let mayTransfer=!!(window.Worker && window.createImageBitmap)
@@ -143,18 +162,21 @@
       else pump()
     })
   }
-  let pack=-1, bearing=1
+  let pack=-1, opening=false
   function detail(i) {
     const group=clamp(Math.floor((i-1)/12),0,9)
     if (suspended || pack===group || !ready) return
-    bearing=group<pack?-1:1
+    const bearing=group<pack?-1:1
     pack=group
     wanted=[];jobs=[]
     const add=(j,hot=true)=>{
-      if (j<0 || j>9) return
+      if (j<0 || j>9 || (opening && j>4)) return
       if (hot) wanted.push('-m'+j)
       jobs.push('-m'+j)
     }
+    // Give the 6× still priority as we approach it, retaining it for
+    // small reversals. The deep end loads only on further exploration.
+    if (group<=5 && (opening || group>=3)) {wanted.push('-6x');jobs.push('-6x')}
     if (group>=8) {wanted.push('-58');jobs.push('-58')}
     if (!save) {
       add(group)
@@ -282,8 +304,8 @@
       letter.replaceChildren('D',ring)
     }
     if (!back) {
-      const opening=folds[0]
-      opening.onfinish=()=>{if (opening===folds[0] && !leaving) resetKeys()}
+      const entry=folds[0]
+      entry.onfinish=()=>{if (entry===folds[0] && !leaving) resetKeys()}
     }
   }
   function returnCamera() {
@@ -334,8 +356,8 @@
   // The shot's field of view is non-linear. Use the same camera coordinates
   // for the rendered frame, the meter and the in-between optical scale.
   function field(n) {
-    const gates=fields[+portrait], v=clamp(n/2,0,29), j=Math.floor(v)
-    return mix(gates[j],gates[Math.min(29,j+1)],v-j)
+    const gates=fields[+portrait], v=clamp(n*2,0,gates.length-1), j=Math.floor(v)
+    return mix(gates[j],gates[Math.min(gates.length-1,j+1)],v-j)
   }
   function paint(n) {
     frame=n
@@ -357,7 +379,7 @@
       else if (get('')) tile(get(''),0,portrait?15:8,portrait?8:15,h,y)
     } else {
       const key='-m'+Math.floor((i-1)/12)
-      const still=i===116 && get('-58')
+      const still=i===landing*2 ? get('-6x') : i===116 && get('-58')
       // Use the neighbouring real pose; fit the angular field between
       // exposures without crossfading or doubling the fine cell edges.
       const fitted=h*field(i/2)/gate
@@ -395,11 +417,13 @@
     }
     motion=requestAnimationFrame(tick)
   }
-  // A click plays the shot, but the first scroll immediately takes over at
-  // the displayed position. No chapters or snap points own the camera.
+  // Only the initial click targets 6×. Scroll or drag can take over at
+  // any position and move freely through the landing in either direction.
   let target=0, following=false, lastTick=0, lastWheel=0, lastDelta=0
   function stop() {
     cancelAnimationFrame(motion)
+    if (opening) pack=-1
+    opening=false
     following=false
     target=frame
   }
@@ -458,13 +482,13 @@
     button.classList.remove('over')
     // D is a range on the unsnapped tour. Re-aim from any point in that
     // interval before taking over the exact registered model camera.
-    if (button!==drawingButton && Math.abs(Number(stage.dataset.frame)-432)>1) {
+    if (button!==drawingButton && Number(stage.dataset.frame)!==432) {
       const start=performance.now()
       find('[data-focus="3"]').dispatchEvent(new Event('locatepart'))
       const settle=now=>{
         align=0
         if (!tour.classList.contains('in-scene') || now-start>1750) return
-        if (Math.abs(Number(stage.dataset.frame)-432)<=1) return open(button)
+        if (Number(stage.dataset.frame)===432) return open(button)
         align=requestAnimationFrame(settle)
       }
       align=requestAnimationFrame(settle)
@@ -476,6 +500,7 @@
     if (fromDrawing && sheet.classList.contains('playing')) sheet.querySelector('[data-slide="3"]').click()
     portrait=tall()
     ready=leaving=false
+    opening=true
     pack=-1
     magnification=0
     drag=null
@@ -527,7 +552,7 @@
       if (id!==run || leaving || !ready) return
       if (!fromDrawing && !slow && !get('-m0') && !dead.has('-m0') && now-start<85)
         motion=requestAnimationFrame(begin)
-      else move(58)
+      else move(landing,null,fromDrawing?1390:870)
     }
     motion=requestAnimationFrame(begin)
   }
@@ -667,13 +692,6 @@
     parent.append(button)
     return button
   }
-  // Anchor both controls to the top-right shoulder of D. The circular rim
-  // projects to an ellipse, leaving room just above its right edge.
-  function position(button,x,y) {
-    const margin=button.offsetWidth/2+16
-    button.style.left=clamp(x,margin,document.documentElement.clientWidth-margin)+'px'
-    button.style.top=Math.max(margin,y)+'px'
-  }
   // Preserve a keyboard-only focus cue without a halo on pointer return.
   const cues=[close]
   const keyboard=on=>cues.forEach(el=>el.classList.toggle('by-key',on))
@@ -684,13 +702,9 @@
   const drawingStage=sheet.querySelector('.drawing-stage')
   function placeDrawing() {
     if (!sheet.open) return
-    const svg=drawingStage.lastElementChild
-    if (!svg) return
     const box=drawingStage.getBoundingClientRect()
-    const h=Math.min(svg.clientHeight,svg.clientWidth*396.52/360.1)
-    const exit=sheet.querySelector('[data-dismiss]')?.getBoundingClientRect()
-    const x=phone.matches && exit?.width ? exit.left+exit.width/2 : box.left+box.width/2+h*.44
-    position(drawingButton,x,box.top+box.height/2-h*.47)
+    drawingButton.style.left=box.left+box.width/2+'px'
+    drawingButton.style.top=box.top+box.height/2+'px'
   }
   new ResizeObserver(placeDrawing).observe(drawingStage)
   new MutationObserver(()=>{
@@ -710,13 +724,30 @@
   for(const e of ['pointerdown','wheel','keydown']) addEventListener(e,()=>{
     if (align) { cancelAnimationFrame(align);align=0 }
   },{capture:true,passive:true})
-  const button=trigger(tour,'open-foam')
+  // A swipe starting on the lens should scroll the same native rail.
+  // Keep the overlay out of the snap positions and expose its real button.
+  const anchor=document.createElement('span')
+  anchor.className='foam-anchor'
+  rail.prepend(anchor)
+  rail.removeAttribute('aria-hidden')
+  const button=trigger(anchor,'open-foam')
   cues.push(button)
+  let stageY,stageH,centreY
+  function follow() {
+    if (!button.classList.contains('ready')) return
+    // Centre of D measured on the 360–504 assembly exposures. The camera
+    // accelerates past D, so a constant screen coordinate drifts off it.
+    const t=clamp((Number(stage.dataset.frame || 432)-432)/72,-1,1)
+    centreY=.49825-t*(.37836+t*(.04796+.00927*t))
+    button.style.top=stageY+stageH*centreY+'px'
+  }
   function place() {
-    const box=stage.getBoundingClientRect()
-    const exit=skip?.getBoundingClientRect()
-    const x=phone.matches && exit?.width ? exit.left+exit.width/2 : box.left+box.width/2+box.height*.331
-    position(button,x,box.top+box.height*.14)
+    const box=stage.getBoundingClientRect(), origin=anchor.getBoundingClientRect()
+    const axis=box.left+box.width/2-origin.left
+    stageY=box.top-origin.top
+    stageH=box.height
+    button.style.left=axis+'px'
+    follow()
   }
   // Follow the selected letter, including the entire interval on either
   // side of pose 432. A changing frame must never reset the entrance.
@@ -726,33 +757,35 @@
       && caption.getAttribute('aria-hidden')==='false'
     if (show===button.classList.contains('ready')) return
     clearTimeout(primeTimer)
+    button.classList.toggle('ready',show)
     if (show) {
       place()
       primeTimer=setTimeout(prime,160)
     } else button.classList.remove('over')
-    button.classList.toggle('ready',show)
   }
+  new MutationObserver(follow).observe(stage,{attributeFilter:['data-frame']})
   const watch=new MutationObserver(sync)
   watch.observe(tour,{attributeFilter:['class']})
   watch.observe(caption,{attributeFilter:['aria-hidden']})
   const resize=new ResizeObserver(place)
   resize.observe(stage)
   resize.observe(document.documentElement)
-  if (skip) resize.observe(skip)
+  resize.observe(rail)
   window.addEventListener('pageshow',sync)
   sync()
   // A tap on the actual model uses the same entry. Never intercept vertical
   // pans or put a hit target over the scrolling rail.
   let tap
   rail.addEventListener('pointerdown',e=>{
-    tap=e.isPrimary && e.button===0 && button.classList.contains('ready') ? [e.clientX,e.clientY] : null
+    tap=!button.contains(e.target) && e.isPrimary && e.button===0 && button.classList.contains('ready') ? [e.clientX,e.clientY] : null
   },{passive:true})
   rail.addEventListener('pointercancel',()=>tap=null)
   rail.addEventListener('click',e=>{
     if (!tap || Math.hypot(e.clientX-tap[0],e.clientY-tap[1])>7 || !button.classList.contains('ready')) return
     tap=null
     const r=stage.getBoundingClientRect()
-    const x=(e.clientX-r.left-r.width/2)/r.height, y=(e.clientY-r.top)/r.height-.5
+    const x=(e.clientX-r.left-r.width/2)/r.height
+    const y=(e.clientY-r.top)/r.height-centreY
     if (Math.abs(y)<.35 && Math.abs(x)<.34-.16*ease((y+.14)/.40)) open(button)
   })
   if (location.hash==='#exploded' && new URLSearchParams(location.search).get('part')==='D') {
