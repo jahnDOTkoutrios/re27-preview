@@ -607,6 +607,7 @@
     resetKeys()
     canvas.width=canvas.height=1
     notify(!!document.querySelector('dialog[open]'))
+    if (!fromDrawing && stage && rail) {place();follow()}
     source.classList.remove('over')
     source.focus({preventScroll:true})
   }
@@ -732,42 +733,49 @@
   rail.removeAttribute('aria-hidden')
   const button=trigger(anchor,'open-foam')
   cues.push(button)
-  let stageY,stageH,centreY
-  function follow() {
-    if (!button.classList.contains('ready')) return
-    // Centre of D measured on the 360–504 assembly exposures. The camera
-    // accelerates past D, so a constant screen coordinate drifts off it.
-    const t=clamp((Number(stage.dataset.frame || 432)-432)/72,-1,1)
-    centreY=.49825-t*(.37836+t*(.04796+.00927*t))
-    button.style.top=stageY+stageH*centreY+'px'
-  }
+  let stageY=0,stageH=0,centreY=.5,selected=false,primeTimer
   function place() {
     const box=stage.getBoundingClientRect(), origin=anchor.getBoundingClientRect()
-    const axis=box.left+box.width/2-origin.left
     stageY=box.top-origin.top
     stageH=box.height
-    button.style.left=axis+'px'
-    follow()
+    button.style.left=box.left+box.width/2-origin.left+'px'
   }
-  // Follow the selected letter, including the entire interval on either
-  // side of pose 432. A changing frame must never reset the entrance.
-  let primeTimer
+  function follow() {
+    if (!selected) return
+    const pose=Number(stage.dataset.frame)
+    if (!Number.isFinite(pose)) return
+    // Fit to the centre of D on the 360–504 assembly exposures. Keep the
+    // fractional motion of the canvas independent of the icon's entrance.
+    const t=clamp((pose-432)/72,-1,1)
+    const offset=-t*(.37836+t*(.04796+.00927*t))
+    centreY=.49825+offset
+    // Enter near centre in either direction. A wider exit band prevents
+    // small reversals from restarting the entrance or hiding the lens.
+    const shown=button.classList.contains('ready')
+    const visible=Math.abs(offset)<(shown ? .14 : .065)
+    // The drawing can select D before the first camera exposure has
+    // removed the hero's offset. Measure once on arrival, never per tick.
+    if (visible && !shown) place()
+    button.style.translate='0 '+(stageY+stageH*centreY)+'px'
+    button.classList.toggle('ready',visible)
+    if (!visible) button.classList.remove('over')
+  }
   function sync() {
-    const show=tour.classList.contains('in-scene') && !tour.classList.contains('wide-view')
+    const active=tour.classList.contains('in-scene') && !tour.classList.contains('wide-view')
       && caption.getAttribute('aria-hidden')==='false'
-    if (show===button.classList.contains('ready')) return
+    if (active===selected) return
+    selected=active
     clearTimeout(primeTimer)
-    button.classList.toggle('ready',show)
-    if (show) {
-      place()
+    if (active) {
+      follow()
       primeTimer=setTimeout(prime,160)
-    } else button.classList.remove('over')
+    } else button.classList.remove('ready','over')
   }
   new MutationObserver(follow).observe(stage,{attributeFilter:['data-frame']})
   const watch=new MutationObserver(sync)
   watch.observe(tour,{attributeFilter:['class']})
   watch.observe(caption,{attributeFilter:['aria-hidden']})
-  const resize=new ResizeObserver(place)
+  const resize=new ResizeObserver(()=>{if (selected) {place();follow()}})
   resize.observe(stage)
   resize.observe(document.documentElement)
   resize.observe(rail)
@@ -777,11 +785,11 @@
   // pans or put a hit target over the scrolling rail.
   let tap
   rail.addEventListener('pointerdown',e=>{
-    tap=!button.contains(e.target) && e.isPrimary && e.button===0 && button.classList.contains('ready') ? [e.clientX,e.clientY] : null
+    tap=!button.contains(e.target) && e.isPrimary && e.button===0 && selected ? [e.clientX,e.clientY] : null
   },{passive:true})
   rail.addEventListener('pointercancel',()=>tap=null)
   rail.addEventListener('click',e=>{
-    if (!tap || Math.hypot(e.clientX-tap[0],e.clientY-tap[1])>7 || !button.classList.contains('ready')) return
+    if (!tap || Math.hypot(e.clientX-tap[0],e.clientY-tap[1])>7 || !selected) return
     tap=null
     const r=stage.getBoundingClientRect()
     const x=(e.clientX-r.left-r.width/2)/r.height

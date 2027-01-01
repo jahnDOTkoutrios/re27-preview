@@ -9,12 +9,12 @@
 .frame-tour :is(#open-foam,#draw-foam){
   position:fixed;z-index:5;touch-action:pan-y pinch-zoom;
   pointer-events:none;opacity:0;visibility:hidden;
-  transform:translate(-50%,-50%) translateY(6px) scale(.78);
+  transform:translate(-50%,-50%) scale(.78);
   transition:opacity .15s,visibility 0s .15s,transform .18s ease-in,background-color .18s
 }
 /* Keep the button in the native scroll surface without adding rail height. */
 #exploded .foam-anchor{position:sticky;display:block;top:0;height:0;z-index:1;pointer-events:none}
-#exploded .foam-anchor #open-foam{position:absolute}
+#exploded .foam-anchor #open-foam{position:absolute;top:0;will-change:translate}
 #exploded.in-scene:not(.wide-view) #open-foam.ready,
 #inspection[open]:not(.leaving):has([data-slide="3"][aria-pressed=true]) #draw-foam{
   opacity:1;visibility:visible;pointer-events:auto;
@@ -162,8 +162,8 @@ html:has(#foam[open]){overflow:hidden;overscroll-behavior:none}
     animation:lens-reflection .64s .16s cubic-bezier(.32,.06,.29,1)
   }
   @keyframes lens-arrive{
-    0%{opacity:0;transform:translate(-50%,-50%) translateY(12px) scale(.54)}
-    48%{opacity:1;transform:translate(-50%,-50%) translateY(-2px) scale(1.09)}
+    0%{opacity:0;transform:translate(-50%,-50%) scale(.54)}
+    48%{opacity:1;transform:translate(-50%,-50%) scale(1.09)}
     78%{transform:translate(-50%,-50%) scale(.982)}
     100%{transform:translate(-50%,-50%) scale(1)}
   }

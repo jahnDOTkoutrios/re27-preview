@@ -103,7 +103,8 @@
   function present(i) {
     placeLens(i)
     drawn = i
-    stage.dataset.frame = Math.round(i)
+    // The inspection controls track the same fractional pose as the canvas.
+    stage.dataset.frame = i
     if (!cover.hidden) {
       canvas.style.visibility = 'visible'
       cover.hidden = true
@@ -140,7 +141,9 @@
     // Browsers can round the last native scroll position to a pixel.
     // Keep the exact inspection render at the end of a button flight.
     const anchor = Math.round(frame/step)*step
-    if (frame<=base && Math.abs(frame-anchor)<.2) frame=anchor
+    // D also carries the magnifier. Its flight already ends on the exact
+    // pose. Snapping nearby scroll values would create a one-pixel stall.
+    if (frame<=base && anchor!==3*step && Math.abs(frame-anchor)<.2) frame=anchor
     if (inRange && (entering || !trial.film)) {
       prepare()
       player.seek(frame)
