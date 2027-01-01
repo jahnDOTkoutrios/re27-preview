@@ -10,7 +10,8 @@
   const reduce = matchMedia('(prefers-reduced-motion:reduce)')
   const save = navigator.connection?.saveData
   const meter = modal.querySelector('.foam-depth')
-  const arc = meter.querySelector('circle:last-child'), readout = meter.querySelector('span')
+  const arc = meter.querySelector('circle:last-child'), readout = meter.querySelector('.foam-value')
+  const digits = readout.firstElementChild
   const status = modal.querySelector('.foam-loading')
   const close = modal.querySelector('.foam-close')
   const clamp = (x,a=0,b=1) => Math.min(b,Math.max(a,x))
@@ -464,7 +465,7 @@
     if (value!==magnification) {
       magnification=value
       meter.setAttribute('aria-valuenow',value)
-      readout.textContent=value+'×'
+      digits.textContent=value
     }
   }
   function move(to,done,ms) {

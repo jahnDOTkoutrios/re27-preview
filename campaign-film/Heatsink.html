@@ -120,7 +120,7 @@
     root.dataset.view = ['index','sequence','expand','flow','sideways','cards','compare'].includes(study) ? study : 'gallery'
     root.toggleAttribute('data-foldout',['expand','flow','sideways'].includes(study))
   </script>
-  <link rel="stylesheet" href="./heatsink/material.css?v=7">
+  <link rel="stylesheet" href="./heatsink/material.css?v=8">
 </head>
 <body class="full-frame frame-ten frame-tour frame-six frame-compact-campaign">
   <main>
@@ -685,7 +685,7 @@
     }
   </script>
   <script src="../portfolio/meter.js?v=6" defer></script>
-  <script src="./heatsink/material.js?v=7" defer></script>
+  <script src="./heatsink/material.js?v=8" defer></script>
   <template id="foam-trigger">
     <button type="button" aria-haspopup="dialog" aria-controls="foam" aria-label="Zoom into the heatsink" class="foam-trigger">
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
@@ -705,7 +705,7 @@
             <circle cx="32" cy="32" r="26" opacity=".22"/>
             <circle cx="32" cy="32" r="26" pathLength="100" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="100"/>
           </svg>
-          <span>1×</span>
+          <span class="foam-value"><span>1</span><span>×</span></span>
           <span class="foam-letter" aria-hidden="true">D</span>
         </div>
       </div>
