@@ -1,5 +1,5 @@
 /* Both the technical drawing and the assembly use the same lens. */
-.frame-tour :is(#open-foam,#draw-foam,#foam .foam-close){
+.frame-tour :is(#open-foam,#draw-foam,#foam .foam-close,#foam .foam-fade){
   color:#fff;display:grid;place-items:center;border-radius:50%;
   width:46px;height:46px;box-sizing:border-box;padding:0;border:0;
   background:var(--lens);background-color:rgba(29,29,30,.68);
@@ -9,9 +9,11 @@
 .frame-tour :is(#open-foam,#draw-foam){
   position:fixed;z-index:5;touch-action:pan-y pinch-zoom;
   pointer-events:none;opacity:0;visibility:hidden;
-  transform:translate(-50%,-50%) scale(.78);
-  transition:opacity .15s,visibility 0s .15s,transform .18s ease-in,background-color .18s
+  transform:translate(-50%,-50%) scale(.93);
+  transition:opacity .19s ease-out,visibility 0s .19s,transform .19s ease-out,background-color .18s,scale .16s
 }
+#foam .foam-fade{position:absolute;z-index:2;pointer-events:none}
+#inspection[open]:has(~#foam[open]) #draw-foam{opacity:0!important;transition:none;animation:none!important}
 /* Keep the button in the native scroll surface without adding rail height. */
 #exploded .foam-anchor{position:sticky;display:block;top:0;height:0;z-index:1;pointer-events:none}
 #exploded .foam-anchor #open-foam{position:absolute;top:0;will-change:translate}
@@ -19,9 +21,9 @@
 #inspection[open]:not(.leaving):has([data-slide="3"][aria-pressed=true]) #draw-foam{
   opacity:1;visibility:visible;pointer-events:auto;
   transform:translate(-50%,-50%) scale(1);
-  transition:opacity .28s ease-out,transform .48s cubic-bezier(.21,.84,.21,1),background-color .18s
+  transition:opacity .28s ease-out,transform .48s cubic-bezier(.21,.84,.21,1),background-color .18s,scale .16s
 }
-.frame-tour :is(#open-foam,#draw-foam) svg{display:block;translate:1px 1px}
+.frame-tour :is(#open-foam,#draw-foam,#foam .foam-fade) svg{display:block;translate:1px 1px}
 #foam{
   position:fixed;inset:calc(-1 * var(--bleed)) 0 auto;border:0;margin:0;padding:0;width:100%;max-width:none;
   height:calc(100% + 2 * var(--bleed));max-height:none;overflow:hidden;overscroll-behavior:none;isolation:isolate;
@@ -32,11 +34,11 @@
 html:has(#foam[open]){overflow:hidden;overscroll-behavior:none}
 #foam canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:zoom-in}
 #foam[data-end] canvas{cursor:zoom-out}
-/* The close control occupies the assembly's exit, even while the camera moves. */
+/* The close control occupies the assembly's exit on desktop. */
 .frame-tour #foam .foam-close{
   position:absolute;z-index:3;top:var(--exit-y,max(32px,env(safe-area-inset-top)));
   right:var(--exit-x,max(32px,env(safe-area-inset-right)));
-  width:44px;height:44px;touch-action:manipulation;transition:background-color .2s;
+  width:44px;height:44px;touch-action:manipulation;transition:background-color .2s,scale .16s;
   background:var(--smoke);box-shadow:var(--lip);
   -webkit-backdrop-filter:var(--diffusion);backdrop-filter:var(--diffusion)
 }
@@ -69,7 +71,7 @@ html:has(#foam[open]){overflow:hidden;overscroll-behavior:none}
 }
 #foam .foam-caption p{grid-column:2;max-width:30ch}
 #foam .foam-keys{
-  position:absolute;left:50%;bottom:calc(var(--bottom) + 23px);pointer-events:none;
+  position:absolute;left:50%;bottom:var(--key-axis);pointer-events:none;
   font-size:var(--controls);width:0;height:0;z-index:2
 }
 .frame-tour #foam .foam-depth,#foam .foam-key{
@@ -102,11 +104,19 @@ html:has(#foam[open]){overflow:hidden;overscroll-behavior:none}
   .frame-tour :is(#open-foam,#draw-foam).over:not(.by-key),
   .frame-tour #foam .foam-close:hover:not(.by-key){background-color:#464648c9}
 }
+#foam{--key-axis:calc(var(--bottom) + 23px)}
+@media(max-width:860px),(pointer:coarse){
+  .frame-tour :is(#open-foam,#draw-foam,#foam .foam-close):is(.pressed,:active){
+    scale:.94;transition-duration:.07s
+  }
+}
+@media(max-width:860px),(pointer:coarse) and (max-height:500px){
+  .frame-tour #foam .foam-close{
+    right:max(var(--pad),env(safe-area-inset-right));top:auto;bottom:calc(var(--key-axis) - 22px)
+  }
+}
 @media(max-width:860px){
   #foam{--dial:58px}
-  .frame-tour #foam .foam-close{
-    right:var(--exit-x,var(--pad));top:var(--exit-y,calc(max(12px,env(safe-area-inset-top)) - 6px))
-  }
   #foam .foam-caption{
     inset:var(--copy-y,auto) 0 var(--copy-bottom,calc(var(--bottom) + var(--key) + 20px));width:auto;
     grid-template-columns:auto 1fr;align-items:center;column-gap:.45em;row-gap:6px;
@@ -134,16 +144,25 @@ html:has(#foam[open]){overflow:hidden;overscroll-behavior:none}
 /* Paint actual camera pixels beyond both changing iOS browser bars. The
    visible controls stay in the inner viewport with the original safe insets. */
 @media(pointer:coarse),(max-width:860px){
-  #foam{
-    --bleed:max(96px,100lvh - 100svh,env(safe-area-inset-top),env(safe-area-inset-bottom));
-    /* As with the campaign sheets, the fixed layer ends at Safari’s bars.
-       Anchor the canvas in the document while retaining the modal top layer. */
+  #foam,.frame-tour>.foam-image{
+    --bleed:max(112px,100lvh - 100svh,env(safe-area-inset-top),env(safe-area-inset-bottom));
     position:absolute;top:calc(var(--page-y,0px) - var(--bleed));
     height:calc(100dvh + 2 * var(--bleed));touch-action:none
   }
+  .frame-tour>.foam-image{left:0;width:100%;z-index:2147483647;pointer-events:none;display:block}
+  #foam.page-camera{background:transparent}
+  #foam.page-camera canvas{opacity:0}
+  #foam.page-camera::backdrop,
+  .frame-tour:has(>#foam.page-camera[open]:not(.waiting)) #inspection::backdrop{display:none}
+  .frame-tour:has(>#foam.waiting)>.foam-image{visibility:hidden}
+  /* Keep Safari from extending a viewport-pinned background over the
+     camera. Preserve all boxes for the return to the model or drawing. */
+  .frame-tour:has(>#foam.page-camera[open]:not(.waiting))>:is(main,.dock,#inspection){
+    opacity:0!important;transition:none!important
+  }
   @supports (-webkit-touch-callout:none) and (overscroll-behavior:contain){
     html:has(#foam[open]){overflow:visible;overscroll-behavior-y:none}
-    .frame-six:has(#foam[open])>main,#foam::backdrop{touch-action:none}
+    .frame-six:has(#foam[open])>main{touch-action:none}
   }
 }
 @media(prefers-reduced-motion:no-preference){

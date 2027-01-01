@@ -3,7 +3,8 @@
   const find = s => document.querySelector(s)
   const tour = find('#exploded'), stage = tour.querySelector('.optic-pass')
   const sheet = find('#inspection'), modal = find('#foam')
-  const canvas = modal.querySelector('canvas'), ctx = canvas.getContext('2d',{alpha:false})
+  const canvas = modal.querySelector('canvas')
+  let surface=canvas, ctx=canvas.getContext('2d',{alpha:false})
   if (!ctx || !modal.showModal) return
   const caption = find('#description-3'), rail = tour.querySelector('.part-rail')
   const reduce = matchMedia('(prefers-reduced-motion:reduce)')
@@ -48,7 +49,11 @@
   const slow=save || /2g|3g/.test(navigator.connection?.effectiveType)
   const minimal=matchMedia('(pointer:coarse)').matches ||
     (navigator.deviceMemory||8)<=4 || (navigator.hardwareConcurrency||8)<=4
-  const url=(key,vertical=portrait)=>'./heatsink/'+(vertical?'tall':'wide')+key+'.webp?v=3'
+  const url=(key,vertical=portrait)=>'./heatsink/'+(vertical?'tall':'wide')+key+'.webp?v=4'
+  // Six 1280×720 exposures per sheet keep both axes below 4096px.
+  const perSheet=6
+  const groupFor=i=>Math.max(0,Math.floor((i-1)/perSheet))
+  const landingPack=groupFor(landing*2), lastPack=groupFor(116)
   const bytes=new Map(), work=new Map(), decoded=new Map(), dead=new Set()
   let wanted=[], jobs=[], worker, decoding=false, redraw, suspended=true
   let mayTransfer=!!(window.Worker && window.createImageBitmap)
@@ -109,7 +114,7 @@
     finally {URL.revokeObjectURL(im.src)}
   }
   function release(all=false) {
-    for (const [key,im] of decoded) if (all || (key!=='' && key!=='-drawing' && !wanted.includes(key))) {
+    for (const [key,im] of decoded) if (all || (key!=='' && !key.startsWith('-drawing') && !wanted.includes(key))) {
       im.close?.()
       decoded.delete(key)
     }
@@ -164,20 +169,21 @@
   }
   let pack=-1, opening=false
   function detail(i) {
-    const group=clamp(Math.floor((i-1)/12),0,9)
+    const first=fromDrawing ? groupFor(29) : 0
+    const group=Math.max(first,groupFor(i))
     if (suspended || pack===group || !ready) return
     const bearing=group<pack?-1:1
     pack=group
     wanted=[];jobs=[]
     const add=(j,hot=true)=>{
-      if (j<0 || j>9 || (opening && j>4)) return
+      if (j<first || j>lastPack || (opening && j>landingPack)) return
       if (hot) wanted.push('-m'+j)
       jobs.push('-m'+j)
     }
     // Give the 6× still priority as we approach it, retaining it for
     // small reversals. The deep end loads only on further exploration.
-    if (group<=5 && (opening || group>=3)) {wanted.push('-6x');jobs.push('-6x')}
-    if (group>=8) {wanted.push('-58');jobs.push('-58')}
+    if (opening || Math.abs(group-landingPack)<=1) {wanted.push('-6x');jobs.push('-6x')}
+    if (group>=lastPack-2) {wanted.push('-58');jobs.push('-58')}
     if (!save) {
       add(group)
       if (!slow) {
@@ -193,6 +199,7 @@
   // original words without moving either of those nodes out of the tour.
   const view=modal.querySelector('.foam-view')
   const phone=matchMedia('(max-width:860px)')
+  const bottomExit=matchMedia('(max-width:860px), (pointer:coarse) and (max-height:500px)')
   const skip=tour.querySelector('.skip-parts')
   const copy=caption.cloneNode(true)
   copy.removeAttribute('id')
@@ -202,13 +209,39 @@
   copy.querySelector('p').id='foam-copy'
   view.prepend(copy)
 
+  // Safari can end the native modal surface at its floating toolbars. Paint
+  // the camera straight into the page on touch layouts. The top layer keeps
+  // the accessible image, its gesture target, controls and native focus trap.
+  const edgeLayout=matchMedia('(pointer:coarse), (max-width:860px)')
+  function usePageCamera(on) {
+    if (on===(surface!==canvas)) return
+    if (on) {
+      const page=document.createElement('canvas')
+      const context=page.getContext('2d',{alpha:false})
+      if (!context) return
+      page.className='foam-image'
+      page.setAttribute('aria-hidden','true')
+      canvas.width=canvas.height=1
+      surface=page
+      ctx=context
+      document.body.append(page)
+    } else {
+      surface.remove()
+      surface.width=surface.height=1
+      surface=canvas
+      ctx=canvas.getContext('2d')
+    }
+    modal.classList.toggle('page-camera',on)
+  }
   function pinView() {
-    modal.style.setProperty('--page-y',Math.max(0,scrollY)+'px')
+    const y=Math.max(0,scrollY)+'px'
+    modal.style.setProperty('--page-y',y)
+    if (surface!==canvas) surface.style.setProperty('--page-y',y)
   }
   function alignView() {
     const bounds=view.getBoundingClientRect()
     const x=skip?.getBoundingClientRect()
-    if (x?.width && x.top>=0 && x.bottom<=bounds.bottom+1) {
+    if (!bottomExit.matches && x?.width && x.top>=0 && x.bottom<=bounds.bottom+1) {
       view.style.setProperty('--exit-x',bounds.right-x.right+'px')
       view.style.setProperty('--exit-y',x.top-bounds.top+'px')
     } else {
@@ -273,6 +306,27 @@
       const offset=getComputedStyle(links[i].firstElementChild).getPropertyValue('--letter-x')
       face.style.setProperty('--offset',offset||'0em')
       face.hidden=false
+      if (bottomExit.matches && i===5) {
+        // Carry F's glass to the exit and exchange just the glyph.
+        const end=close.getBoundingClientRect()
+        const tx=end.left+end.width/2-origin.left, ty=end.top+end.height/2-origin.top
+        const ratio=key.width/end.width
+        animate(face,[
+          {transform:'translate('+x+'px,'+y+'px)',opacity:1},
+          {opacity:1,offset:.4},{opacity:0,offset:.64},
+          {transform:'translate('+tx+'px,'+ty+'px) scale('+(1/ratio)+')',opacity:0}
+        ])
+        animate(face.firstElementChild,[{opacity:1},{opacity:1,offset:.2},{opacity:0,offset:.52},{opacity:0}])
+        animate(close,[
+          {transform:'translate('+(x-tx)+'px,'+(y-ty)+'px) scale('+ratio+')',opacity:0},
+          {opacity:0,offset:.4},{opacity:1,offset:.64},{transform:'none',opacity:1}
+        ])
+        animate(close.firstElementChild,[
+          {opacity:0,transform:'rotate(-35deg) scale(.7)'},
+          {opacity:0,offset:.36},{opacity:1,transform:'none'}
+        ])
+        return
+      }
       animate(face,[
         {transform:'translate('+x+'px,'+y+'px)',opacity:1},
         {transform:'translate('+x*.59+'px,'+y*.75+'px) scale(.88)',opacity:.92,offset:.37},
@@ -326,14 +380,15 @@
   }
 
   function measure() {
+    usePageCamera(edgeLayout.matches)
     pinView()
     W=modal.clientWidth; H=modal.clientHeight
     screenHeight=view.clientHeight
     const cameraTop=modal.getBoundingClientRect().top
     alignView()
     const dpr=Math.min(devicePixelRatio||1, 2688/Math.max(W,H), 3)
-    canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr)
-    ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0)
+    surface.width=Math.round(W*dpr);surface.height=Math.round(H*dpr)
+    ctx.setTransform(surface.width/W,0,0,surface.height/H,0,0)
     ctx.imageSmoothingQuality='high'
     if (fromDrawing) {
       const box=(sheet.querySelector('.drawing-stage svg:last-child') || sheet).getBoundingClientRect()
@@ -359,6 +414,15 @@
     const gates=fields[+portrait], v=clamp(n*2,0,gates.length-1), j=Math.floor(v)
     return mix(gates[j],gates[Math.min(gates.length-1,j+1)],v-j)
   }
+  // Invert the optical path so doubling finger spacing doubles actual
+  // magnification, including on the slower approach to the surface.
+  function frameAtField(width) {
+    const gates=fields[+portrait]
+    if (width>=gates[0]) return 0
+    const i=gates.findIndex(v=>v<=width)
+    if (i<0) return 58
+    return (i-1+(gates[i-1]-width)/(gates[i-1]-gates[i]))/2
+  }
   function paint(n) {
     frame=n
     // Fit from the wider pose so the interpolated field always covers the viewport.
@@ -372,19 +436,19 @@
     ctx.fillStyle='#000';ctx.fillRect(0,0,W,H)
     if (drawing) {
       const j=clamp(Math.round((n+24)/2),0,19)
-      tile(get('-drawing'),j,portrait?5:4,portrait?4:5,h,y)
+      tile(get('-drawing'+Math.floor(j/10)),j%10,portrait?5:2,portrait?2:5,h,y)
     } else if (i===0) {
       const im=stage.querySelector('canvas')
       if (im?.width && im.style.visibility==='visible') tile(im,0,1,1,h*1.75/(portrait?139/90:1),y-h*.25/(portrait?139/90:1))
       else if (get('')) tile(get(''),0,portrait?15:8,portrait?8:15,h,y)
     } else {
-      const key='-m'+Math.floor((i-1)/12)
+      const key='-m'+groupFor(i)
       const still=i===landing*2 ? get('-6x') : i===116 && get('-58')
       // Use the neighbouring real pose; fit the angular field between
       // exposures without crossfading or doubling the fine cell edges.
       const fitted=h*field(i/2)/gate
       if (still) tile(still,0,1,1,fitted,y)
-      else if (get(key)) tile(get(key),(i-1)%12,portrait?3:4,portrait?4:3,fitted,y)
+      else if (get(key)) tile(get(key),(i-1)%perSheet,portrait?2:3,portrait?3:2,fitted,y)
       else tile(get(''),i-1,portrait?15:8,portrait?8:15,fitted,y)
     }
     if (i>0) detail(i)
@@ -477,18 +541,20 @@
     expire()
   }
   const notify = open => document.dispatchEvent(new CustomEvent('reviewchange',{detail:{open,dialog:modal}}))
+  // A CSS scroll pixel can straddle the exact centre exposure.
+  const onAxis=()=>Math.abs(Number(stage.dataset.frame)-432)<.15
   async function open(button) {
     if (modal.open || align) return
     button.classList.remove('over')
     // D is a range on the unsnapped tour. Re-aim from any point in that
     // interval before taking over the exact registered model camera.
-    if (button!==drawingButton && Number(stage.dataset.frame)!==432) {
+    if (button!==drawingButton && !onAxis()) {
       const start=performance.now()
       find('[data-focus="3"]').dispatchEvent(new Event('locatepart'))
       const settle=now=>{
         align=0
         if (!tour.classList.contains('in-scene') || now-start>1750) return
-        if (Number(stage.dataset.frame)===432) return open(button)
+        if (onAxis()) return open(button)
         align=requestAnimationFrame(settle)
       }
       align=requestAnimationFrame(settle)
@@ -503,7 +569,7 @@
     opening=true
     pack=-1
     magnification=0
-    drag=null
+    clearTouch()
     lastWheel=lastDelta=0
     frame=fromDrawing?-24:0
     status.textContent=''
@@ -511,10 +577,33 @@
     modal.classList.toggle('from-drawing',fromDrawing)
     resetKeys()
     modal.classList.toggle('waiting',fromDrawing)
+    const lensBox=button.getBoundingClientRect()
+    // Focusing the exit at the bottom of an absolute dialog can scroll
+    // the document to centre it. Retain the original assembly registration.
+    const pageY=scrollY
     pinView()
     modal.showModal()
+    if (scrollY!==pageY) window.scrollTo({top:pageY,behavior:'instant'})
     notify(true)
     measure()
+    // The real lens is now behind the modal. Fade its face at the exact
+    // tap position, without delaying the camera or intercepting touches.
+    if (!reduce.matches && lensBox.width && button.animate) {
+      const ghost=button.cloneNode(true)
+      ghost.removeAttribute('id')
+      ghost.removeAttribute('style')
+      ghost.className='foam-fade'
+      ghost.inert=true
+      ghost.setAttribute('aria-hidden','true')
+      const box=modal.getBoundingClientRect()
+      ghost.style.left=lensBox.left-box.left+'px'
+      ghost.style.top=lensBox.top-box.top+'px'
+      ghost.style.width=lensBox.width+'px'
+      ghost.style.height=lensBox.height+'px'
+      modal.append(ghost)
+      const fade=ghost.animate([{opacity:1},{opacity:0}],{duration:170,fill:'forwards'})
+      fade.onfinish=()=>ghost.remove()
+    }
     dead.clear()
     suspended=document.hidden
     if (!fromDrawing) {
@@ -532,7 +621,8 @@
         pump()
       })
     }
-    const images=await Promise.all([preview,fromDrawing?resident('-drawing',id):true])
+    const images=await Promise.all(fromDrawing
+      ? [preview,resident('-drawing0',id),resident('-drawing1',id)] : [preview])
     if (id!==run || !modal.open || leaving) return
     clearTimeout(waitText)
     if (!images.every(Boolean)) {
@@ -560,7 +650,7 @@
     if (leaving) return
     stop()
     leaving=true
-    drag=null
+    clearTouch()
     modal.classList.add('exiting')
     clearTimeout(waitText)
     if (!ready && fromDrawing) modal.close()
@@ -572,7 +662,7 @@
     if (leaving) return
     if (!fromDrawing || !stage || !rail || !window.re27Study?.returnToPart) return exit()
     stop()
-    drag=null
+    clearTouch()
     leaving=true
     modal.classList.add('exiting')
     modal.classList.remove('from-drawing')
@@ -583,7 +673,7 @@
       const start=performance.now()
       const reveal=now=>{
         if (!modal.open) return
-        if (Number(stage.dataset.frame)!==432 && now-start<1100) {
+        if (!onAxis() && now-start<1100) {
           motion=requestAnimationFrame(reveal)
           return
         }
@@ -599,12 +689,15 @@
   close.onclick=exit
   modal.onclose=()=>{
     ++run
+    clearTouch()
     clearTimeout(waitText)
     stop()
     ready=false
     pause(true)
     releaseWheel()
     resetKeys()
+    modal.querySelector('.foam-fade')?.remove()
+    usePageCamera(false)
     canvas.width=canvas.height=1
     notify(!!document.querySelector('dialog[open]'))
     if (!fromDrawing && stage && rail) {place();follow()}
@@ -637,9 +730,34 @@
       else drive(by[e.key])
     }
   }
+  // A trackpad reports its pinch as pixel wheel events in Chromium and
+  // as a cumulative scale in Safari. Touchscreens use the pointer pair below.
+  let trackpadWidth
+  modal.addEventListener('gesturestart',e=>{
+    if (!ready || leaving || drag || matchMedia('(pointer:coarse)').matches) return
+    e.preventDefault()
+    stop()
+    trackpadWidth=field(frame)
+  },{passive:false})
+  modal.addEventListener('gesturechange',e=>{
+    if (!trackpadWidth || drag || leaving || !(e.scale>0)) return
+    e.preventDefault()
+    paint(frameAtField(trackpadWidth/e.scale))
+  },{passive:false})
+  modal.addEventListener('gestureend',()=>{
+    if (trackpadWidth && !drag && frame===0) zoomOut()
+    trackpadWidth=null
+  })
   modal.addEventListener('wheel',e=>{
-    if (e.ctrlKey || e.metaKey) return
+    if (e.metaKey || (e.ctrlKey && e.deltaMode!==0)) return
     if (e.cancelable) e.preventDefault()
+    if (e.ctrlKey) {
+      if (!ready || leaving || drag || trackpadWidth) return
+      stop()
+      paint(frameAtField(field(frame)*Math.exp(e.deltaY/100)))
+      if (frame===0) zoomOut()
+      return
+    }
     const dy=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY
     if (!dy) return
     lastWheel=performance.now()
@@ -648,16 +766,43 @@
     const pixels=dy*(e.deltaMode===1?16:e.deltaMode===2?screenHeight:1)
     drive(pixels*58/clamp(screenHeight*.92,510,970))
   },{passive:false})
+  const touches=new Map()
+  let pinch
+  function clearTouch() {
+    touches.clear()
+    trackpadWidth=null
+    pinch=drag=null
+  }
+  function span() {
+    const [a,b]=touches.values()
+    return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))
+  }
   canvas.onpointerdown=e=>{
-    if (e.button!==0 || !e.isPrimary || !ready || leaving) return
-    canvas.setPointerCapture(e.pointerId)
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false}
+    if (e.button!==0 || !ready || leaving || touches.size>=2 ||
+        (!e.isPrimary && !touches.size) || (touches.size && e.pointerType!=='touch')) return
+    const point={id:e.pointerId,x:e.clientX,y:e.clientY}
+    touches.set(point.id,point)
+    canvas.setPointerCapture(point.id)
+    if (touches.size===2) {
+      stop()
+      pinch={span:span(),width:field(frame)}
+      drag.moved=true
+    } else drag={...point,moved:false}
   }
   canvas.onpointermove=e=>{
+    const point=touches.get(e.pointerId)
+    if (!point) return
+    point.x=e.clientX;point.y=e.clientY
+    if (pinch) {
+      const distance=span()
+      paint(frameAtField(pinch.width*pinch.span/distance))
+      if (frame===0 || frame===58) pinch={span:distance,width:field(frame)}
+      return
+    }
     if (e.pointerId!==drag?.id) return
     const x=drag.x-e.clientX, y=drag.y-e.clientY
-    if (!drag.moved && Math.max(Math.abs(x),Math.abs(y))<5) return
-    if (!drag.moved) {
+    if (drag.start===undefined) {
+      if (Math.max(Math.abs(x),Math.abs(y))<5) return
       stop()
       drag.start=Math.max(frame,0)
       drag.horizontal=Math.abs(x)>Math.abs(y)
@@ -666,11 +811,17 @@
     paint(clamp(drag.start+58*(drag.horizontal?x/W:y/screenHeight)*1.55,0,58))
   }
   canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{
-    if (e.pointerId!==drag?.id) return
+    if (!touches.delete(e.pointerId)) return
+    if (pinch) {
+      pinch=null
+      // Rebase the remaining finger, without turning its release into a tap.
+      drag={...touches.values().next().value,moved:true}
+      return
+    }
     const moved=drag.moved
     drag=null
     if (moved) {
-      if (frame===0) zoomOut()
+      if (frame===0 && e.type==='pointerup') zoomOut()
     } else if (e.type==='pointerup') {
       stop()
       if (frame>=57.75) zoomOut()
@@ -678,9 +829,18 @@
     }
   }
 
+  function pressFeedback(el) {
+    el.addEventListener('pointerdown',e=>{
+      if (e.pointerType==='touch' && e.isPrimary) el.classList.add('pressed')
+    })
+    for (const type of ['pointerup','pointercancel','lostpointercapture','pointerleave','blur'])
+      el.addEventListener(type,()=>el.classList.remove('pressed'))
+  }
+  pressFeedback(close)
   function trigger(parent,id) {
     const button=find('#foam-trigger').content.firstElementChild.cloneNode(true)
     button.id=id
+    pressFeedback(button)
     // Restoring focus or removing a dialog can synthesize :hover. Only
     // real mouse movement over the exposed lens should light the glass.
     button.addEventListener('pointermove',e=>{
@@ -752,7 +912,7 @@
     // Enter near centre in either direction. A wider exit band prevents
     // small reversals from restarting the entrance or hiding the lens.
     const shown=button.classList.contains('ready')
-    const visible=Math.abs(offset)<(shown ? .14 : .065)
+    const visible=Math.abs(offset)<(shown ? .235 : .065)
     // The drawing can select D before the first camera exposure has
     // removed the hero's offset. Measure once on arrival, never per tick.
     if (visible && !shown) place()

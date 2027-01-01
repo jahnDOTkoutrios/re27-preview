@@ -1,3 +1,12 @@
+/* Suppress the iOS link and image preview on press and hold, including
+   the photographs inside the A closer look buttons. */
+@supports (-webkit-touch-callout: none) {
+  .frame-compact-campaign :is(a[href], button),
+  .frame-compact-campaign :is(a[href], button) img {
+    -webkit-touch-callout: none;
+  }
+}
+
 /* The shader supplies the entire pointer reflection. Preserve keyboard focus. */
 .frame-tour nav.dock .nav-pair [data-hover-glass]::after { content: none }
 .frame-tour nav.dock .nav-pair button.chapter-label:hover:not(:focus-visible) {

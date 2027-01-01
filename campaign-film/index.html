@@ -82,9 +82,14 @@
   <link rel="stylesheet" href="../portfolio/menus.css?v=11">
   <link rel="stylesheet" href="../portfolio/meter.css?v=4">
   <link rel="stylesheet" href="./sequence.css?v=8zu">
-  <link rel="stylesheet" href="./indicators.css?v=10">
+  <link rel="stylesheet" href="./indicators.css?v=11">
   <link rel="stylesheet" href="./replay-study.css?v=1">
   <script>
+    // Leave native editing actions available in form controls.
+    document.addEventListener('contextmenu', event => {
+      if (event.target.isContentEditable || event.target.closest?.('input,textarea,select')) return
+      event.preventDefault()
+    }, true)
     // A direct link below the product must not open the inspection rail
     // while the browser is still laying out its fragment destination.
     if (window.re27Study && !window.re27Study.freeScroll && /^#(collaborations|about|contact|versions|specifications|finale)$/.test(location.hash)) {
@@ -115,7 +120,7 @@
     root.dataset.view = ['index','sequence','expand','flow','sideways','cards','compare'].includes(study) ? study : 'gallery'
     root.toggleAttribute('data-foldout',['expand','flow','sideways'].includes(study))
   </script>
-  <link rel="stylesheet" href="./heatsink/material.css?v=5">
+  <link rel="stylesheet" href="./heatsink/material.css?v=6">
 </head>
 <body class="full-frame frame-ten frame-tour frame-six frame-compact-campaign">
   <main>
@@ -680,7 +685,7 @@
     }
   </script>
   <script src="../portfolio/meter.js?v=6" defer></script>
-  <script src="./heatsink/material.js?v=5" defer></script>
+  <script src="./heatsink/material.js?v=6" defer></script>
   <template id="foam-trigger">
     <button type="button" aria-haspopup="dialog" aria-controls="foam" aria-label="Zoom into the heatsink" class="foam-trigger">
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
