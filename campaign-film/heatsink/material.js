@@ -376,7 +376,11 @@
         if (folds.length) duration=Math.max(foldMs,time)
       }
     }
-    move(to,()=>modal.close(),duration)
+    move(to,()=>{
+      // Drop the document camera in the same paint as the modal keys.
+      usePageCamera(false)
+      modal.close()
+    },duration)
   }
 
   function measure() {

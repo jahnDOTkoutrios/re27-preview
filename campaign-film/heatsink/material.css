@@ -141,6 +141,11 @@ html:has(#foam[open]){overflow:hidden;overscroll-behavior:none}
 @media(max-width:740px){
   #foam .foam-caption{padding-left:calc(var(--pad) + clamp(5px,1.6vw,8px))}
 }
+/* Restore the real keys under the still-opaque camera before the last
+     frame. The dialog's close event runs after it leaves the top layer. */
+.frame-tour:has(>#foam.exiting[open])>nav.dock.show-parts{
+  opacity:1!important;transition:none!important
+}
 /* Paint actual camera pixels beyond both changing iOS browser bars. The
    visible controls stay in the inner viewport with the original safe insets. */
 @media(pointer:coarse),(max-width:860px){
@@ -154,10 +159,11 @@ html:has(#foam[open]){overflow:hidden;overscroll-behavior:none}
   #foam.page-camera canvas{opacity:0}
   #foam.page-camera::backdrop,
   .frame-tour:has(>#foam.page-camera[open]:not(.waiting)) #inspection::backdrop{display:none}
-  .frame-tour:has(>#foam.waiting)>.foam-image{visibility:hidden}
+  .frame-tour:not(:has(>#foam[open]:not(.waiting)))>.foam-image{display:none}
   /* Keep Safari from extending a viewport-pinned background over the
      camera. Preserve all boxes for the return to the model or drawing. */
-  .frame-tour:has(>#foam.page-camera[open]:not(.waiting))>:is(main,.dock,#inspection){
+  .frame-tour:has(>#foam.page-camera[open]:not(.waiting))>:is(main,#inspection),
+  .frame-tour:has(>#foam.page-camera[open]:not(.waiting,.exiting))>.dock{
     opacity:0!important;transition:none!important
   }
   @supports (-webkit-touch-callout:none) and (overscroll-behavior:contain){
