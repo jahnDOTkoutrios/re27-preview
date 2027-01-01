@@ -1,5 +1,5 @@
 /* Both the technical drawing and the assembly use the same lens. */
-.frame-tour :is(#open-foam,#draw-foam,#foam .foam-close,#foam .foam-depth){
+.frame-tour :is(#open-foam,#draw-foam,#foam .foam-close){
   color:#fff;display:grid;place-items:center;border-radius:50%;
   width:46px;height:46px;box-sizing:border-box;padding:0;border:0;
   background:var(--lens);background-color:rgba(29,29,30,.68);
@@ -20,59 +20,154 @@
 }
 .frame-tour :is(#open-foam,#draw-foam) svg{display:block;translate:1px 1px}
 #foam{
-  position:fixed;inset:0;border:0;margin:0;padding:0;width:100%;max-width:none;
-  height:100%;max-height:none;overflow:hidden;overscroll-behavior:none;isolation:isolate;
+  position:fixed;inset:calc(-1 * var(--bleed)) 0 auto;border:0;margin:0;padding:0;width:100%;max-width:none;
+  height:calc(100% + 2 * var(--bleed));max-height:none;overflow:hidden;overscroll-behavior:none;isolation:isolate;
   color:white;background:#000;outline:none;
-  --gutter:max(32px,env(safe-area-inset-left),env(safe-area-inset-right));
-  --cap:clamp(17px,1.42vw,26px)
+  --bleed:0px;--dial:64px
 }
 #foam::backdrop{background:transparent}
 html:has(#foam[open]){overflow:hidden;overscroll-behavior:none}
 #foam canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:zoom-in}
 #foam[data-end] canvas{cursor:zoom-out}
-#foam::before{
-  content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
-  background:linear-gradient(to bottom,#0009,transparent 12%);transition:opacity .25s
+/* The close control occupies the assembly's exit, even while the camera moves. */
+.frame-tour #foam .foam-close{
+  position:absolute;z-index:3;top:var(--exit-y,max(32px,env(safe-area-inset-top)));
+  right:var(--exit-x,max(32px,env(safe-area-inset-right)));
+  width:44px;height:44px;touch-action:manipulation;transition:background-color .2s;
+  background:var(--smoke);box-shadow:var(--lip);
+  -webkit-backdrop-filter:var(--diffusion);backdrop-filter:var(--diffusion)
 }
-#foam .foam-heading{
-  pointer-events:none;position:absolute;z-index:2;left:var(--gutter);right:var(--gutter);
-  display:flex;align-items:center;justify-content:space-between;transition:opacity .25s;
-  top:max(32px,env(safe-area-inset-top))
+#foam .foam-close::before{content:"";position:absolute;inset:-6px}
+#foam .foam-view{position:absolute;inset:var(--bleed) 0;z-index:1;pointer-events:none}
+#foam .foam-view button{pointer-events:auto}
+/* Keep the model's type and line breaks. Grade only the area behind the
+   caption, with the strength increasing as the aluminium fills the screen. */
+#foam .foam-caption{
+  position:absolute;top:var(--copy-y,43%);left:var(--copy-x,var(--pad));
+  width:var(--copy-width,min(30%,434px));display:grid;grid-template-columns:auto 1fr;
+  align-items:start;column-gap:clamp(12px,1vw,19px);isolation:isolate;
+  text-align:left;text-shadow:0 1px 5px #0009
 }
-#foam .foam-close{width:44px;height:44px;pointer-events:auto;touch-action:manipulation;transition:background-color .2s}
-#foam #foam-title{font-size:var(--cap);font-weight:inherit;display:flex;align-items:center;gap:.62em;line-height:1;letter-spacing:inherit;margin:0}
-#foam-title i{font-style:normal;border-radius:50%;display:grid;place-items:center;
-  font-size:.82em;box-shadow:inset 0 0 0 1.25px #fff;width:1.62em;height:1.62em}
+#foam .foam-caption::before{
+  content:"";position:absolute;pointer-events:none;z-index:-1;
+  inset:-26vh -14vw -26vh calc(-1 * var(--pad) - 1px);
+  background:radial-gradient(ellipse 97% 50% at 0% 50%,#000d 5%,#0009 52%,transparent 100%);
+  opacity:var(--shade,0)
+}
+#foam .foam-caption .part-letter{
+  display:grid;place-items:center;grid-column:1;grid-row:1/3;
+  font-size:var(--fact-size);line-height:1;width:2.15em;height:2.15em;
+  margin-top:-.45em;padding:0 .04em .01em 0;border-radius:50%;
+  background:var(--smoke);box-shadow:inset 0 0 0 1px #ffffff30
+}
+#foam .foam-caption h4{
+  grid-column:2;margin:0 0 .85em;font-size:var(--fact-size);
+  line-height:1.25;letter-spacing:.015em;color:#fffb
+}
+#foam .foam-caption p{grid-column:2;max-width:30ch}
+#foam .foam-keys{
+  position:absolute;left:50%;bottom:calc(var(--bottom) + 23px);pointer-events:none;
+  font-size:var(--controls);width:0;height:0;z-index:2
+}
+.frame-tour #foam .foam-depth,#foam .foam-key{
+  position:absolute;left:0;top:0;display:grid;place-items:center;
+  translate:-50% -50%;border-radius:50%;line-height:1;letter-spacing:0;
+  background:var(--smoke);box-shadow:var(--lip);
+  -webkit-backdrop-filter:var(--diffusion);backdrop-filter:var(--diffusion)
+}
+#foam .foam-key{width:var(--disc,46px);height:var(--disc,46px)}
+#foam .foam-key span{translate:var(--offset,0em) -.005em}
 .frame-tour #foam .foam-depth{
-  position:absolute;pointer-events:none;z-index:2;left:50%;bottom:max(26px,env(safe-area-inset-bottom));
-  transform:translateX(-50%);width:64px;height:64px;font-size:15px;line-height:1;
-  font-variant-numeric:tabular-nums;transition:opacity .24s
+  width:var(--dial);height:var(--dial);font-size:15px;
+  font-variant-numeric:tabular-nums;z-index:1
 }
-#foam .foam-depth svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+#foam .foam-depth svg,#foam .foam-letter{
+  position:absolute;inset:0;width:100%;height:100%
+}
+#foam .foam-depth svg{transform:rotate(-90deg)}
+#foam .foam-letter{display:grid;place-items:center;translate:-.02em -.005em}
 #foam .foam-loading{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);
   border-radius:40px;padding:12px 18px;background:#000b;color:#fff;font-size:15px;white-space:nowrap}
 #foam .foam-loading:empty{display:none}
-@starting-style{
-  #foam[open] .foam-heading,#foam[open] .foam-depth,#foam[open]::before{opacity:0}
-}
-#foam.exiting .foam-heading,#foam.exiting .foam-depth,#foam.exiting::before{opacity:0}
 #foam.waiting{background:transparent}
-#foam.waiting :is(canvas,#foam-title,.foam-depth),#foam.waiting::before{opacity:0}
-#foam.waiting .foam-heading{top:max(16px,env(safe-area-inset-top));right:var(--edge-in,5vw)}
+#foam.waiting :is(canvas,.foam-keys,.foam-caption){opacity:0}
+#foam.from-drawing :is(.foam-caption,.foam-keys){transition:opacity .25s}
+#foam.from-drawing.exiting :is(.foam-caption,.foam-keys){opacity:0}
 .frame-tour :is(#open-foam,#draw-foam,#foam .foam-close):focus{outline:none}
-.frame-tour :is(#open-foam,#draw-foam,#foam .foam-close):focus-visible{background:#f6f6f6;color:#111}
+.frame-tour :is(#open-foam,#draw-foam,#foam .foam-close).by-key:focus-visible{background:#f6f6f6;color:#111}
 @media(any-hover:hover){
-  .frame-tour :is(#open-foam,#draw-foam,#foam .foam-close):hover:not(:focus-visible){background-color:#464648c9}
+  .frame-tour :is(#open-foam,#draw-foam).over:not(.by-key),
+  .frame-tour #foam .foam-close:hover:not(.by-key){background-color:#464648c9}
 }
-@media(max-width:1000px),(max-aspect-ratio:1/1){
-  #foam{--gutter:max(20px,env(safe-area-inset-left),env(safe-area-inset-right))}
-  #foam .foam-heading{top:max(16px,env(safe-area-inset-top))}
-  .frame-tour #foam .foam-depth{width:58px;height:58px;font-size:14px;bottom:max(20px,env(safe-area-inset-bottom))}
+@media(max-width:860px){
+  #foam{--dial:58px}
+  .frame-tour #foam .foam-close{
+    right:var(--exit-x,var(--pad));top:var(--exit-y,calc(max(12px,env(safe-area-inset-top)) - 6px))
+  }
+  #foam .foam-caption{
+    inset:var(--copy-y,auto) 0 var(--copy-bottom,calc(var(--bottom) + var(--key) + 20px));width:auto;
+    grid-template-columns:auto 1fr;align-items:center;column-gap:.45em;row-gap:6px;
+    padding-inline:var(--pad)
+  }
+  #foam .foam-caption .part-letter{
+    position:relative;grid-row:1;width:1.58em;height:1.58em;padding:0;margin:0;
+    color:#fffb;box-shadow:none;letter-spacing:0;background:none
+  }
+  #foam .foam-caption .part-letter::before{
+    content:"";position:absolute;inset:0;border-radius:50%;
+    box-shadow:inset 0 0 0 .12em currentColor;transform:translate(-.25px,-.5px)
+  }
+  #foam .foam-caption h4{grid-row:1;margin:0}
+  #foam .foam-caption p{grid-column:1/-1;grid-row:2;max-width:100%;min-height:2lh}
+  #foam .foam-caption::before{
+    inset:-18svh 0 calc(-110px - var(--bottom) - var(--bleed));
+    background:linear-gradient(transparent,#000b 18svh,#000a 80%,#0006)
+  }
+  .frame-tour #foam .foam-depth{font-size:14px}
 }
-@media(max-height:500px){
-  #foam .foam-heading{top:10px}
-  .frame-tour #foam .foam-depth{bottom:12px}
+@media(max-width:740px){
+  #foam .foam-caption{padding-left:calc(var(--pad) + clamp(5px,1.6vw,8px))}
+}
+/* Paint actual camera pixels beyond both changing iOS browser bars. The
+   visible controls stay in the inner viewport with the original safe insets. */
+@media(pointer:coarse),(max-width:860px){
+  #foam{
+    --bleed:max(96px,100lvh - 100svh,env(safe-area-inset-top),env(safe-area-inset-bottom));
+    /* As with the campaign sheets, the fixed layer ends at Safari’s bars.
+       Anchor the canvas in the document while retaining the modal top layer. */
+    position:absolute;top:calc(var(--page-y,0px) - var(--bleed));
+    height:calc(100dvh + 2 * var(--bleed));touch-action:none
+  }
+  @supports (-webkit-touch-callout:none) and (overscroll-behavior:contain){
+    html:has(#foam[open]){overflow:visible;overscroll-behavior-y:none}
+    .frame-six:has(#foam[open])>main,#foam::backdrop{touch-action:none}
+  }
+}
+@media(prefers-reduced-motion:no-preference){
+  .frame-tour :is(#open-foam,#draw-foam){overflow:hidden}
+  .frame-tour :is(#open-foam,#draw-foam)::after{
+    content:"";position:absolute;inset:-10% -35%;pointer-events:none;
+    background:linear-gradient(110deg,transparent 31%,#fff2 45%,#fff5 50%,transparent 67%);
+    transform:translateX(-100%)
+  }
+  #exploded.in-scene:not(.wide-view) #open-foam.ready,
+  #inspection[open]:not(.leaving):has([data-slide="3"][aria-pressed=true]) #draw-foam{
+    animation:lens-arrive .62s cubic-bezier(.21,.75,.26,1)
+  }
+  #exploded.in-scene:not(.wide-view) #open-foam.ready::after,
+  #inspection[open]:not(.leaving):has([data-slide="3"][aria-pressed=true]) #draw-foam::after{
+    animation:lens-reflection .64s .16s cubic-bezier(.32,.06,.29,1)
+  }
+  @keyframes lens-arrive{
+    0%{opacity:0;transform:translate(-50%,-50%) translateY(12px) scale(.54)}
+    48%{opacity:1;transform:translate(-50%,-50%) translateY(-2px) scale(1.09)}
+    78%{transform:translate(-50%,-50%) scale(.982)}
+    100%{transform:translate(-50%,-50%) scale(1)}
+  }
+  @keyframes lens-reflection{to{transform:translateX(100%)}}
 }
 @media(prefers-reduced-motion:reduce){
   .frame-tour :is(#open-foam,#draw-foam), #foam *,#foam::before{transition:none!important}
 }
+#foam .foam-key[hidden],#foam .foam-letter[hidden]{display:none}
+#foam .foam-letter svg{transform:none}

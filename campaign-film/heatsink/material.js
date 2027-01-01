@@ -18,7 +18,7 @@
   const tall = () => innerWidth/innerHeight < .94
   let portrait, source, fromDrawing, run=0, frame=0, magnification=0, motion, drag
   let align=0,ready=false, leaving=false, waitText
-  let W,H,startHeight,startY
+  let W,H,screenHeight,startHeight,startY
   // Gate heights sampled from the physical camera track in millimetres.
   const fields = [
     [90,89.8,89,86.94,82.49,75.08,65.14,54.22,44.48,36.41,29.23,23.15,18.19,14.26,11.216,8.9,7.15,5.83,4.83,4.08,3.52,3.12,2.83,2.62,2.46,2.33,2.23,2.16,2.12,2.11],
@@ -167,8 +167,148 @@
     release()
     pump()
   }
+  // The native dialog sits above the dock and its live region. Reuse the
+  // original words without moving either of those nodes out of the tour.
+  const view=modal.querySelector('.foam-view')
+  const phone=matchMedia('(max-width:860px)')
+  const skip=tour.querySelector('.skip-parts')
+  const copy=caption.cloneNode(true)
+  copy.removeAttribute('id')
+  copy.removeAttribute('aria-hidden')
+  copy.classList.add('foam-caption')
+  copy.querySelector('h4').id='foam-title'
+  copy.querySelector('p').id='foam-copy'
+  view.prepend(copy)
+
+  function pinView() {
+    modal.style.setProperty('--page-y',Math.max(0,scrollY)+'px')
+  }
+  function alignView() {
+    const bounds=view.getBoundingClientRect()
+    const x=skip?.getBoundingClientRect()
+    if (x?.width && x.top>=0 && x.bottom<=bounds.bottom+1) {
+      view.style.setProperty('--exit-x',bounds.right-x.right+'px')
+      view.style.setProperty('--exit-y',x.top-bounds.top+'px')
+    } else {
+      view.style.removeProperty('--exit-x')
+      view.style.removeProperty('--exit-y')
+    }
+    if (!fromDrawing) {
+      const ref=(phone.matches && tour.querySelector('.part-readout')) || caption
+      const b=ref.getBoundingClientRect()
+      if (b.width && b.height) {
+        copy.style.setProperty('--copy-width',b.width+'px')
+        copy.style.setProperty('--copy-x',b.left-bounds.left+'px')
+        copy.style.setProperty('--copy-y',b.top-bounds.top+'px')
+        copy.style.setProperty('--copy-bottom','auto')
+      }
+    } else copy.removeAttribute('style')
+  }
+
+  // D is the actual meter during the transition. Its neighbours are inert
+  // glass faces, so keyboard focus never enters a second set of controls.
+  const row=modal.querySelector('.foam-keys')
+  const letter=meter.querySelector('.foam-letter')
+  const links=[...document.querySelectorAll('.tour-index [data-focus]')]
+  const faces=links.map((link,i)=>{
+    if (i===3) return meter
+    const face=document.createElement('span')
+    face.className='foam-key'
+    face.setAttribute('aria-hidden','true')
+    face.append(link.firstElementChild.cloneNode(true))
+    row.append(face)
+    return face
+  })
+  let folds=[]
+  const foldMs=460
+  function resetKeys() {
+    for (const a of folds) {a.onfinish=null;a.cancel()}
+    folds=[]
+    row.style.cssText=''
+    letter.hidden=true
+    for (const el of faces) if (el!==meter) el.hidden=true
+  }
+  function foldKeys(back=false,delay=0) {
+    resetKeys()
+    if (reduce.matches || !row.animate || links.length!==6) return
+    const boxes=links.map(el=>el.getBoundingClientRect())
+    const key=boxes[3]
+    if (!key.width || !key.height || !links[3].closest('.show-parts')) return
+    const origin=row.getBoundingClientRect()
+    const size=meter.offsetWidth
+    const scale=key.width/size
+    const y=key.top+key.height/2-origin.top
+    const dx=b=>b.left+b.width/2-origin.left
+    const animate=(el,frames)=>{
+      const a=el.animate(frames,{duration:foldMs,delay,fill:'both',
+        direction:back?'reverse':'normal',easing:'cubic-bezier(.44,0,.23,1)'})
+      folds.push(a)
+    }
+    row.style.setProperty('--disc',key.width+'px')
+    faces.forEach((face,i)=>{
+      if (face===meter) return
+      const x=dx(boxes[i])
+      const offset=getComputedStyle(links[i].firstElementChild).getPropertyValue('--letter-x')
+      face.style.setProperty('--offset',offset||'0em')
+      face.hidden=false
+      animate(face,[
+        {transform:'translate('+x+'px,'+y+'px)',opacity:1},
+        {transform:'translate('+x*.59+'px,'+y*.75+'px) scale(.88)',opacity:.92,offset:.37},
+        {transform:'translate(0,0) scale(.52)',opacity:0,offset:.79},
+        {transform:'scale(.52)',opacity:0}
+      ])
+    })
+    letter.hidden=false
+    const x=dx(key)
+    const font=parseFloat(getComputedStyle(links[3]).fontSize)
+    letter.style.fontSize=font/scale+'px'
+    animate(meter,[
+      {transform:'translate('+x+'px,'+y+'px) scale('+scale+')'},
+      {transform:'scale(1.025)',offset:.84},
+      {transform:'none'}
+    ])
+    animate(letter,[{opacity:1},{opacity:1,offset:.38},{opacity:0,offset:.67},{opacity:0}])
+    animate(readout,[{opacity:0},{opacity:0,offset:.55},{opacity:1}])
+    const ring=meter.querySelector('svg')
+    animate(ring,[{opacity:0},{opacity:0,offset:.34},{opacity:1}])
+    // Match the live progress ring, including a partially selected frame.
+    const prior=links[3].querySelector('.part-progress')
+    if (prior) {
+      const ring=prior.cloneNode(true)
+      const style=getComputedStyle(prior)
+      ring.style.strokeDashoffset=style.strokeDashoffset
+      ring.style.opacity=style.opacity
+      ring.removeAttribute('class')
+      letter.replaceChildren('D',ring)
+    }
+    if (!back) {
+      const opening=folds[0]
+      opening.onfinish=()=>{if (opening===folds[0] && !leaving) resetKeys()}
+    }
+  }
+  function returnCamera() {
+    const to=fromDrawing?-24:0
+    const time=reduce.matches?0:Math.abs(frame-to)*13+130
+    let duration=time
+    if (!fromDrawing && !reduce.matches) {
+      if (folds.length) {
+        // Closing on the first few frames should retrace the partial fold.
+        duration=Math.max(time,folds[0].currentTime||0)
+        for (const a of folds) {a.onfinish=null;a.reverse()}
+      } else {
+        foldKeys(true,Math.max(0,time-foldMs))
+        if (folds.length) duration=Math.max(foldMs,time)
+      }
+    }
+    move(to,()=>modal.close(),duration)
+  }
+
   function measure() {
+    pinView()
     W=modal.clientWidth; H=modal.clientHeight
+    screenHeight=view.clientHeight
+    const cameraTop=modal.getBoundingClientRect().top
+    alignView()
     const dpr=Math.min(devicePixelRatio||1, 2688/Math.max(W,H), 3)
     canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr)
     ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0)
@@ -177,11 +317,11 @@
       const box=(sheet.querySelector('.drawing-stage svg:last-child') || sheet).getBoundingClientRect()
       const h=Math.min(box.height,box.width*396.52/360.1)
       startHeight=h*(portrait?3840/1908:2160/1605)
-      startY=box.top+box.height/2-startHeight*(portrait?92/3840:2/2160)
+      startY=box.top-cameraTop+box.height/2-startHeight*(portrait?92/3840:2/2160)
     } else {
       const box=stage.getBoundingClientRect()
       startHeight=box.height*(portrait?139/90:1)
-      startY=box.top+box.height/2
+      startY=box.top-cameraTop+box.height/2
     }
   }
   function tile(im,n,cols,rows,h,y) {
@@ -203,6 +343,7 @@
     const i=Math.floor(n*2), end=portrait?9/16:16/9
     const drawing=fromDrawing && i<=28
     const move=fromDrawing ? ease((n+8)/31) : ease(n/23)
+    copy.style.setProperty('--shade',ease((n-6)/14).toFixed(3))
     const y=mix(startY,H/2,move)
     const h=mix(startHeight,Math.max(H,W/end),move)
     const gate=field(n)
@@ -236,11 +377,11 @@
       readout.textContent=value+'×'
     }
   }
-  function move(to,done) {
+  function move(to,done,ms) {
     cancelAnimationFrame(motion)
     const first=frame
-    const duration=Math.min(1980,Math.abs(first-to)*(leaving?13:23)+130)
-    if (reduce.matches || Math.abs(first-to)<.01) {paint(to);done?.();return}
+    const duration=ms??Math.min(1980,Math.abs(first-to)*(leaving?13:23)+130)
+    if (reduce.matches || !duration || (!ms && Math.abs(first-to)<.01)) {paint(to);done?.();return}
     let begin
     function tick(now) {
       begin??=now
@@ -314,6 +455,7 @@
   const notify = open => document.dispatchEvent(new CustomEvent('reviewchange',{detail:{open,dialog:modal}}))
   async function open(button) {
     if (modal.open || align) return
+    button.classList.remove('over')
     // D is a range on the unsnapped tour. Re-aim from any point in that
     // interval before taking over the exact registered model camera.
     if (button!==drawingButton && Math.abs(Number(stage.dataset.frame)-432)>1) {
@@ -341,13 +483,19 @@
     frame=fromDrawing?-24:0
     status.textContent=''
     modal.classList.remove('exiting')
+    modal.classList.toggle('from-drawing',fromDrawing)
+    resetKeys()
     modal.classList.toggle('waiting',fromDrawing)
+    pinView()
     modal.showModal()
     notify(true)
     measure()
     dead.clear()
     suspended=document.hidden
-    if (!fromDrawing) paint(0)
+    if (!fromDrawing) {
+      paint(0)
+      foldKeys()
+    }
     waitText=setTimeout(()=>status.textContent='Loading detail…',400)
     const preview=resident('',id)
     // Fetch the first matched exposures alongside the compact pass. They
@@ -360,7 +508,7 @@
       })
     }
     const images=await Promise.all([preview,fromDrawing?resident('-drawing',id):true])
-    if (id!==run || !modal.open) return
+    if (id!==run || !modal.open || leaving) return
     clearTimeout(waitText)
     if (!images.every(Boolean)) {
       modal.classList.remove('waiting')
@@ -389,8 +537,9 @@
     leaving=true
     drag=null
     modal.classList.add('exiting')
-    if (!ready) modal.close()
-    else move(fromDrawing?-24:0,()=>modal.close())
+    clearTimeout(waitText)
+    if (!ready && fromDrawing) modal.close()
+    else returnCamera()
   }
   // The X always goes back to the source. Zooming all the way out continues
   // into the assembly even when we entered through the specification drawing.
@@ -401,6 +550,7 @@
     drag=null
     leaving=true
     modal.classList.add('exiting')
+    modal.classList.remove('from-drawing')
     sheet.addEventListener('close',()=>{
       if (!modal.open) return
       window.re27Study.returnToPart(3)
@@ -414,7 +564,7 @@
         }
         fromDrawing=false
         measure()
-        move(0,()=>modal.close())
+        returnCamera()
       }
       motion=requestAnimationFrame(reveal)
     },{once:true})
@@ -429,15 +579,21 @@
     ready=false
     pause(true)
     releaseWheel()
+    resetKeys()
     canvas.width=canvas.height=1
     notify(!!document.querySelector('dialog[open]'))
+    source.classList.remove('over')
     source.focus({preventScroll:true})
   }
-  window.addEventListener('resize',()=>{
+  function resizeView() {
     if (!modal.open) return
     measure()
-    if (ready) paint(frame)
-  })
+    // The artwork can resize independently of the key animation.
+    if (ready || !fromDrawing) paint(frame)
+  }
+  window.addEventListener('scroll',()=>{if (modal.open) pinView()},{passive:true})
+  window.addEventListener('resize',resizeView)
+  window.visualViewport?.addEventListener('resize',resizeView)
   document.addEventListener('visibilitychange',()=>{
     if (document.hidden) pause(!modal.open)
     else if (modal.open) {
@@ -463,8 +619,8 @@
     lastWheel=performance.now()
     lastDelta=e.deltaMode?0:e.deltaY
     if (!ready || leaving || drag) return
-    const pixels=dy*(e.deltaMode===1?16:e.deltaMode===2?H:1)
-    drive(pixels*58/clamp(H*.92,510,970))
+    const pixels=dy*(e.deltaMode===1?16:e.deltaMode===2?screenHeight:1)
+    drive(pixels*58/clamp(screenHeight*.92,510,970))
   },{passive:false})
   canvas.onpointerdown=e=>{
     if (e.button!==0 || !e.isPrimary || !ready || leaving) return
@@ -481,7 +637,7 @@
       drag.horizontal=Math.abs(x)>Math.abs(y)
       drag.moved=true
     }
-    paint(clamp(drag.start+58*(drag.horizontal?x/W:y/H)*1.55,0,58))
+    paint(clamp(drag.start+58*(drag.horizontal?x/W:y/screenHeight)*1.55,0,58))
   }
   canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{
     if (e.pointerId!==drag?.id) return
@@ -499,6 +655,14 @@
   function trigger(parent,id) {
     const button=find('#foam-trigger').content.firstElementChild.cloneNode(true)
     button.id=id
+    // Restoring focus or removing a dialog can synthesize :hover. Only
+    // real mouse movement over the exposed lens should light the glass.
+    button.addEventListener('pointermove',e=>{
+      if (e.pointerType==='mouse' && !e.buttons && !modal.open && !align)
+        button.classList.add('over')
+    })
+    for (const event of ['pointerleave','pointerdown','pointercancel','blur'])
+      button.addEventListener(event,()=>button.classList.remove('over'))
     button.onclick=()=>open(button)
     parent.append(button)
     return button
@@ -510,7 +674,13 @@
     button.style.left=clamp(x,margin,document.documentElement.clientWidth-margin)+'px'
     button.style.top=Math.max(margin,y)+'px'
   }
+  // Preserve a keyboard-only focus cue without a halo on pointer return.
+  const cues=[close]
+  const keyboard=on=>cues.forEach(el=>el.classList.toggle('by-key',on))
+  document.addEventListener('keydown',e=>{if(e.key==='Tab')keyboard(true)},true)
+  document.addEventListener('pointerdown',()=>keyboard(false),true)
   const drawingButton=trigger(sheet,'draw-foam')
+  cues.push(drawingButton)
   const drawingStage=sheet.querySelector('.drawing-stage')
   function placeDrawing() {
     if (!sheet.open) return
@@ -518,7 +688,9 @@
     if (!svg) return
     const box=drawingStage.getBoundingClientRect()
     const h=Math.min(svg.clientHeight,svg.clientWidth*396.52/360.1)
-    position(drawingButton,box.left+box.width/2+h*.44,box.top+box.height/2-h*.47)
+    const exit=sheet.querySelector('[data-dismiss]')?.getBoundingClientRect()
+    const x=phone.matches && exit?.width ? exit.left+exit.width/2 : box.left+box.width/2+h*.44
+    position(drawingButton,x,box.top+box.height/2-h*.47)
   }
   new ResizeObserver(placeDrawing).observe(drawingStage)
   new MutationObserver(()=>{
@@ -539,27 +711,35 @@
     if (align) { cancelAnimationFrame(align);align=0 }
   },{capture:true,passive:true})
   const button=trigger(tour,'open-foam')
+  cues.push(button)
   function place() {
     const box=stage.getBoundingClientRect()
-    const right=box.left+box.width/2+box.height*.331
-    const top=box.top+box.height*.14
-    position(button,right,top)
+    const exit=skip?.getBoundingClientRect()
+    const x=phone.matches && exit?.width ? exit.left+exit.width/2 : box.left+box.width/2+box.height*.331
+    position(button,x,box.top+box.height*.14)
   }
-  let timer
+  // Follow the selected letter, including the entire interval on either
+  // side of pose 432. A changing frame must never reset the entrance.
+  let primeTimer
   function sync() {
-    clearTimeout(timer)
-    const d=tour.classList.contains('in-scene') && caption.getAttribute('aria-hidden')==='false'
-    const still=d && Math.abs(Number(stage.dataset.frame)-432)<69
-    if (!still) button.classList.remove('ready')
-    if (still) timer=setTimeout(()=>{place();button.classList.add('ready');prime()},130)
+    const show=tour.classList.contains('in-scene') && !tour.classList.contains('wide-view')
+      && caption.getAttribute('aria-hidden')==='false'
+    if (show===button.classList.contains('ready')) return
+    clearTimeout(primeTimer)
+    if (show) {
+      place()
+      primeTimer=setTimeout(prime,160)
+    } else button.classList.remove('over')
+    button.classList.toggle('ready',show)
   }
   const watch=new MutationObserver(sync)
-  watch.observe(stage,{attributeFilter:['data-frame']})
   watch.observe(tour,{attributeFilter:['class']})
   watch.observe(caption,{attributeFilter:['aria-hidden']})
   const resize=new ResizeObserver(place)
   resize.observe(stage)
   resize.observe(document.documentElement)
+  if (skip) resize.observe(skip)
+  window.addEventListener('pageshow',sync)
   sync()
   // A tap on the actual model uses the same entry. Never intercept vertical
   // pans or put a hit target over the scrolling rail.
