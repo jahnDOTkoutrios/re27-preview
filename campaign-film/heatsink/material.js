@@ -465,7 +465,7 @@
     if (value!==magnification) {
       magnification=value
       meter.setAttribute('aria-valuenow',value)
-      digits.textContent=value
+      digits.textContent=value.toFixed(value<10?1:0)
     }
   }
   function move(to,done,ms) {
